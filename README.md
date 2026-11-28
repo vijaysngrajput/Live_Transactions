@@ -6,7 +6,7 @@
 
 The payments lead of a wallet app asks that at any moment of the day. You answer it seven times. Each time a part crashes, arrives late or arrives twice, and you count exactly what it cost.
 
-![The flow page: the pipeline is running, the reader is stopped, and four messages are lost](images/m1_flow.png)
+![The flow page: the reader is stopped, and four messages wait in the file](images/m1_flow.png)
 
 *The flow page of milestone 1. It opens on the business, with the pipeline already running on real transactions. Then it stops the reader, and you watch what that costs.*
 

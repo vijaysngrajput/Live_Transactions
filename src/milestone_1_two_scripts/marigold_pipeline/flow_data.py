@@ -211,7 +211,7 @@ def chapters() -> list[dict]:
             "Each dot below is one real transaction of one Friday lunchtime. The payments lead watches the number on the right: how much money moved in each minute.",
             "points": [],
             "words": ["Event", "Stream"],
-            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 30, "loop": True, "watch": None, "verdict": "",
+            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 12, "loop": True, "watch": None, "verdict": "",
         },
         {
             "id": "running", "tone": "story", "scenario": "quiet", "kicker": "The pipeline",
@@ -223,7 +223,7 @@ def chapters() -> list[dict]:
                 "The dark line on each bar is the answer key. The bar reaches it, minute after minute.",
             ],
             "words": ["Producer", "Consumer", "Batch and streaming"],
-            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 30, "loop": True, "watch": None, "verdict": "",
+            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 12, "loop": True, "watch": None, "verdict": "",
         },
         {
             "id": "stop", "tone": "fault", "scenario": "stop_direct", "kicker": "Fault 1",

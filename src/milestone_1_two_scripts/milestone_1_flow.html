@@ -26,42 +26,35 @@
 
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .page { max-width: 1280px; margin: 0 auto; padding: 24px 24px 56px; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 24px 24px 56px; }
   code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
   .num { font-variant-numeric: tabular-nums; }
 
   .eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
   h1 { margin: 0 0 6px; font: 600 32px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
-  .lede { margin: 0 0 14px; max-width: 84ch; color: var(--muted); font-size: 16px; }
+  .lede { margin: 0 0 16px; max-width: 84ch; color: var(--muted); font-size: 16px; }
 
-  /* The chapters: the business, the pipeline running, then the faults */
-  .chapters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-  .chap {
-    display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 6px 10px;
-    font: inherit; color: var(--ink); text-align: left; cursor: pointer;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-  }
-  .chap small { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .chap b { font-size: 13.5px; font-weight: 600; line-height: 1.25; }
-  .chap.t-fault small { color: var(--neg); } .chap.t-fix small { color: var(--pos); }
-  .chap:hover { border-color: var(--accent); }
-  .chap[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  .chap[aria-pressed="true"] small { color: inherit; opacity: .85; }
+  /* The story: six parts, as one line of steps */
+  .chapters { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-bottom: 12px; }
+  .chap { padding: 4px 12px; font: inherit; font-size: 13.5px; font-weight: 500; color: var(--muted); cursor: pointer; background: transparent; border: 1px solid transparent; border-radius: 999px; }
+  .chap b { margin-right: 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chap:hover { color: var(--ink); border-color: var(--line); }
+  .chap.t-fault b { color: var(--neg); } .chap.t-fix b { color: var(--pos); }
+  .chap[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .chap[aria-pressed="true"] b { color: inherit; }
   :is(.chap, .btn):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .story { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 22px; margin: 10px 0 12px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-  .story.fault { border-color: var(--neg); } .story.fix { border-color: var(--pos); }
+  .story { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 28px; margin-bottom: 14px; }
   .story > div { min-width: 0; }
-  .kicker { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .story.fault .kicker { color: var(--neg); } .story.fix .kicker { color: var(--pos); }
-  .story h2 { margin: 0 0 6px; font: 600 23px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
+  .kicker { margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .story.t-fault .kicker { color: var(--neg); } .story.t-fix .kicker { color: var(--pos); }
+  .story h2 { margin: 0 0 6px; font: 600 25px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
   .story p { margin: 0; }
   .story ul { margin: 0; padding-left: 18px; }
   .story li { margin-bottom: 4px; }
-  .story pre { margin: 8px 0 0; padding: 8px 12px; overflow-x: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; line-height: 1.45; }
-  blockquote { margin: 0 0 8px; padding: 8px 14px; border-left: 4px solid var(--accent); background: var(--bg); border-radius: 0 10px 10px 0; font: 500 16px/1.4 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
-  .people { display: grid; gap: 4px; font-size: 13.5px; }
-  .people b { font-weight: 600; }
+  .story pre { margin: 8px 0 0; padding: 8px 12px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; line-height: 1.45; }
+  blockquote { margin: 0 0 8px; padding: 2px 0 2px 14px; border-left: 4px solid var(--accent); font: 500 17px/1.4 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .people { display: grid; gap: 3px; font-size: 13.5px; }
   .people span { color: var(--muted); }
   .wordline { margin-top: 8px; font-size: 13px; color: var(--muted); }
   .wordline b { color: var(--accent); }
@@ -71,77 +64,72 @@
   .btn:disabled { opacity: .45; cursor: default; }
   .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
-  /* The pipeline, running */
-  .stage { padding: 12px 14px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-  .stagebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
-  .live { display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px; border-radius: 999px; background: var(--tag-bg); font-size: 12.5px; font-weight: 600; }
+  /* The pipeline: one drawn scene, and the dashboard it feeds */
+  .stage { padding: 14px 18px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  .stage.t-fault { border-color: var(--neg); } .stage.t-fix { border-color: var(--pos); }
+  .stagebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .live { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
   .live i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-  .live.on i { background: var(--neg); animation: pulse 1.2s ease infinite; }
-  @keyframes pulse { 50% { opacity: .25; } }
-  .clock { font: 600 26px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .live.on { color: var(--neg); }
+  .live.on i { background: var(--neg); animation: pulse 1.4s ease infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .clock { font: 600 28px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
   .day { color: var(--muted); font-size: 13px; }
-  .bar { flex: 1 1 160px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .bar { flex: 1 1 120px; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
 
-  .diagram { position: relative; }
-  .lane { display: grid; align-items: stretch; grid-template-columns: minmax(0, 1.05fr) 22px minmax(0, .8fr) 22px minmax(0, .9fr) 22px minmax(0, .9fr) 22px minmax(0, 1.5fr); }
-  .box { position: relative; display: flex; flex-direction: column; min-height: 232px; padding: 10px; background: var(--bg); border: 2px solid var(--line); border-radius: 12px; transition: border-color .3s, background .3s; }
-  .box.changed { border-color: var(--accent); }
-  .box.bad { border-color: var(--neg); background: var(--neg-soft); }
-  .box.wait { border-color: var(--warn); background: var(--warn-soft); }
-  .role { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .name { margin: 1px 0 4px; font-size: 15px; font-weight: 600; line-height: 1.2; }
-  .tool { align-self: flex-start; padding: 1px 7px; border-radius: 6px; background: var(--tag-bg); color: var(--muted); font: 500 11.5px ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-  .box.changed .tool { background: var(--accent-soft); color: var(--accent); }
-  .big { margin-top: 10px; font: 600 26px/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
-  .small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
-  .state { align-self: flex-start; margin-top: 8px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--pos-soft); color: var(--pos); }
-  .state.bad { background: var(--neg); color: var(--bg); }
-  .ticker { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 11.5px; line-height: 1.3; font-variant-numeric: tabular-nums; }
-  .ticker li { padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .ticker li.bad, .ticker li.twice { border-color: var(--neg); color: var(--neg); background: var(--neg-soft); }
-  .ticker li.wait { border-color: var(--warn); background: var(--warn-soft); }
-  .join { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .flow { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 0 26px; align-items: stretch; margin-top: 4px; }
+  .scene { position: relative; min-width: 0; }
+  canvas { display: block; width: 100%; height: 250px; }
+  .stations { position: relative; height: 62px; }
+  .station { position: absolute; top: 0; width: 20%; transform: translateX(-50%); text-align: center; line-height: 1.3; }
+  .station .role { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .station .name { display: block; font-size: 14px; font-weight: 600; }
+  .station .tool { display: inline-block; font: 500 11.5px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+  .station.changed .tool { color: var(--accent); font-weight: 600; }
+  .station.bad .name, .station.bad .tool { color: var(--neg); }
 
-  /* The dashboard box: what the payments lead looks at */
-  .dash-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 8px; }
-  .dash-head .big { margin: 0; }
-  .keyline { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .keyline b { color: var(--ink); }
-  .keyline.bad, .keyline.bad b { color: var(--neg); }
-  .chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; height: 92px; margin-top: 10px; }
-  .col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
-  .col .fill { border-radius: 4px 4px 0 0; background: var(--accent); min-height: 2px; }
+  .dash { min-width: 0; padding-left: 26px; border-left: 1px solid var(--line); display: flex; flex-direction: column; }
+  .dash .role { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .dash .name { font-size: 14px; font-weight: 600; }
+  .money { margin-top: 8px; font: 600 34px/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .money.bad { color: var(--neg); }
+  .keyline { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 40px; }
+  .keyline.bad { color: var(--neg); }
+  .chart { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end; min-height: 110px; margin-top: 6px; }
+  .col { position: relative; height: 100%; }
+  .col .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; border-radius: 4px 4px 0 0; background: var(--accent); transition: height .5s ease, background .3s; }
   .col.bad .fill { background: var(--neg); }
   .col.wait .fill { background: var(--warn); }
-  .col .mark { position: absolute; left: -2px; right: -2px; height: 3px; border-radius: 2px; background: var(--ink); }
-  .labels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 3px; font-size: 11px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
-  .labels span.bad { color: var(--neg); font-weight: 600; }
+  .col .mark { position: absolute; left: -3px; right: -3px; bottom: 0; height: 3px; border-radius: 2px; background: var(--ink); transition: bottom .5s ease; }
+  .col.empty .mark { display: none; }
+  .labels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 4px; font-size: 11.5px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; min-height: 18px; }
+  .labels span.now { color: var(--ink); font-weight: 600; }
 
-  /* Messages on their way */
-  .dot { position: absolute; left: 0; top: 0; z-index: 3; width: 11px; height: 11px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent); pointer-events: none; }
-  .dot.t { background: var(--warn); } .dot.r { background: var(--muted); }
-  .dot.bad { background: var(--neg); }
-
-  .under { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
-  .counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .count { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-  .count b { display: block; font: 600 24px/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
-  .count span { color: var(--muted); font-size: 12.5px; }
-  .count.bad { border-color: var(--neg); background: var(--neg-soft); } .count.bad b { color: var(--neg); }
-  .count.good { border-color: var(--pos); background: var(--pos-soft); } .count.good b { color: var(--pos); }
-  .count.wait { border-color: var(--warn); background: var(--warn-soft); } .count.wait b { color: var(--warn); }
-  .watch { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-variant-numeric: tabular-nums; }
-  .watch b { font-size: 17px; }
-  .watch.bad { border-color: var(--neg); background: var(--neg-soft); } .watch.bad b.d { color: var(--neg); }
-  .strips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .strips span { padding: 2px 10px; border: 1.5px dashed var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+  /* The newest messages, and the count so far */
+  .under { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 6px 26px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .ticker { margin: 0; padding: 0; list-style: none; font: 12.5px/1.6 ui-monospace, Menlo, Consolas, monospace; color: var(--muted); min-height: 80px; }
+  .ticker li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ticker li:first-child { color: var(--ink); }
+  .ticker li.bad, .ticker li.twice { color: var(--neg); font-weight: 600; }
+  .ticker li.wait { color: var(--warn); font-weight: 600; }
+  .tally { display: flex; flex-wrap: wrap; gap: 6px 26px; align-content: start; }
+  .tally div { min-width: 0; }
+  .tally b { display: block; font: 600 28px/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; color: var(--pos); }
+  .tally span { color: var(--muted); font-size: 12.5px; }
+  .tally .plain b { color: var(--ink); }
+  .tally .bad b { color: var(--neg); }
+  .tally .wait b { color: var(--warn); }
+  .watch { grid-column: 1 / -1; margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .watch b { font-size: 16px; }
+  .watch.bad b.d { color: var(--neg); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; color: var(--muted); font-size: 12px; }
   .legend i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--accent); }
   .legend i.t { background: var(--warn); } .legend i.r { background: var(--muted); } .legend i.bad { background: var(--neg); }
   .legend i.key { width: 14px; height: 3px; border-radius: 2px; background: var(--ink); vertical-align: middle; }
+  .legend .later { margin-left: auto; }
 
-  h2.section { margin: 34px 0 4px; font: 600 24px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  h2.section { margin: 36px 0 4px; font: 600 24px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
   .section-note { margin: 0 0 10px; color: var(--muted); max-width: 80ch; }
   .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -155,27 +143,28 @@
   .wrong b { color: var(--neg); }
   .wrong span { display: block; margin-top: 2px; font-size: 15px; }
   .wrong small { display: block; margin-top: 2px; color: var(--muted); font-size: 13.5px; }
-  .words { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .wordcard { padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .words { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 28px; }
+  .wordcard { padding: 6px 0; border-top: 1px solid var(--line); }
   .wordcard b { color: var(--accent); }
   .wordcard span { display: block; font-size: 13.5px; }
-  .wordcard.on { border-color: var(--accent); box-shadow: var(--shadow); }
+  .wordcard.on b::after { content: " · in this part"; font-weight: 500; font-size: 12px; color: var(--muted); }
   .foot { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; max-width: 92ch; }
   kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font: 12px ui-monospace, Menlo, Consolas, monospace; }
 
-  @media (max-width: 1000px) {
-    .chapters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .story, .under { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .lane { grid-template-columns: minmax(0, 1fr); }
-    .box { min-height: 0; }
-    .join { min-height: 22px; transform: rotate(90deg); }
+  @media (max-width: 900px) {
+    .story, .flow, .under { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .dash { padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+    .chart { min-height: 120px; }
     .words { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .station .tool { font-size: 10.5px; }
   }
-  @media (max-width: 640px) {
+  @media (max-width: 600px) {
     .page { padding: 18px 14px 40px; }
     h1 { font-size: 26px; }
-    .chapters, .counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .words { grid-template-columns: minmax(0, 1fr); }
+    .station .name { font-size: 12px; }
+    .station .role { display: none; }
+    canvas { height: 210px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -214,7 +203,7 @@
     </div>
   </section>
 
-  <main class="stage" aria-label="The pipeline, running">
+  <main class="stage" id="stage" aria-label="The pipeline, running">
     <div class="stagebar">
       <span class="live" id="live"><i></i><span id="live-text"></span></span>
       <span class="clock" id="clock" title="The stream's own clock"></span>
@@ -223,56 +212,41 @@
       <button class="btn" id="play" type="button">Pause</button>
     </div>
 
-    <div class="diagram" id="diagram">
-      <div class="lane">
-        <section class="box" id="b-phones" aria-label="Phones">
-          <span class="role">send</span><span class="name">Phones</span><span class="tool">sender</span>
-          <span class="big num" id="n-sent"></span><span class="small">messages sent so far</span>
-          <ul class="ticker" id="ticker" aria-label="The newest messages"></ul>
-        </section>
-        <div class="join" aria-hidden="true">→</div>
-        <section class="box" id="b-transport" aria-label="Transport">
-          <span class="role">carries</span><span class="name">Transport</span><span class="tool" id="t-transport"></span>
-          <span class="big num" id="n-transport"></span><span class="small" id="l-transport"></span>
-        </section>
-        <div class="join" aria-hidden="true">→</div>
-        <section class="box" id="b-processor" aria-label="Processor">
-          <span class="role">adds up</span><span class="name">Processor</span><span class="tool" id="t-processor"></span>
-          <span class="big num" id="n-counted"></span><span class="small">times a transaction was counted</span>
-          <span class="state" id="reader-state"></span>
-        </section>
-        <div class="join" aria-hidden="true">→</div>
-        <section class="box" id="b-store" aria-label="Store">
-          <span class="role">serves</span><span class="name">Store</span><span class="tool">SQLite</span>
-          <span class="big num" id="n-rows"></span><span class="small">rows in money_per_minute</span>
-          <span class="small" style="margin-top:8px"><b class="num" id="n-wallets"></b> rows in wallet_balance. Two small tables, already added up.</span>
-        </section>
-        <div class="join" aria-hidden="true">→</div>
-        <section class="box" id="b-dashboard" aria-label="Dashboard">
-          <span class="role">shows</span><span class="name">Dashboard: money paid in shops, per minute</span>
-          <div class="dash-head">
-            <span class="big num" id="n-money"></span>
-            <span class="keyline" id="keyline"></span>
-          </div>
-          <div class="chart" id="chart" aria-hidden="true"></div>
-          <div class="labels" id="labels"></div>
-        </section>
+    <div class="flow">
+      <div class="scene">
+        <canvas id="scene" role="img" aria-label="Messages travel from the phones, through the transport, to the reader, and into the store"></canvas>
+        <div class="stations">
+          <div class="station" id="st-phones" aria-label="Phones" style="left:8%"><span class="role">send</span><span class="name">Phones</span><span class="tool">sender</span></div>
+          <div class="station" id="st-transport" aria-label="Transport" style="left:40%"><span class="role">carries</span><span class="name">Transport</span><span class="tool" id="t-transport"></span></div>
+          <div class="station" id="st-processor" aria-label="Processor" style="left:71%"><span class="role">adds up</span><span class="name">Processor</span><span class="tool" id="t-processor"></span></div>
+          <div class="station" id="st-store" aria-label="Store" style="left:91%"><span class="role">serves</span><span class="name">Store</span><span class="tool">SQLite</span></div>
+        </div>
+      </div>
+      <div class="dash" id="st-dashboard" aria-label="Dashboard">
+        <span class="role">shows</span>
+        <span class="name">Dashboard: money paid in shops, per minute</span>
+        <span class="money num" id="n-money"></span>
+        <span class="keyline" id="keyline"></span>
+        <div class="chart" id="chart" aria-hidden="true"></div>
+        <div class="labels" id="labels"></div>
       </div>
     </div>
 
     <div class="under">
-      <div class="counts" aria-label="The dashboard against the answer key, so far">
-        <div class="count" id="c-lost"><b class="num"></b><span>lost, so far today</span></div>
-        <div class="count" id="c-twice"><b class="num"></b><span>counted twice, so far today</span></div>
-        <div class="count" id="c-wait"><b class="num"></b><span>waiting to be read</span></div>
-        <div class="count" id="c-crash"><b class="num"></b><span>reader crashes</span></div>
+      <ul class="ticker" id="ticker" aria-label="The newest messages"></ul>
+      <div class="tally" aria-label="The count so far today">
+        <div class="plain"><b class="num" id="n-sent"></b><span>sent by the phones</span></div>
+        <div class="plain"><b class="num" id="n-counted"></b><span>counted by the reader</span></div>
+        <div id="c-lost"><b class="num"></b><span>lost</span></div>
+        <div id="c-twice"><b class="num"></b><span>counted twice</span></div>
+        <div id="c-wait" class="plain"><b class="num"></b><span>waiting in the file</span></div>
       </div>
-      <div class="watch" id="watch" hidden></div>
+      <p class="watch" id="watch" hidden></p>
     </div>
-    <div class="strips" id="strips" aria-label="Side strips: not built yet"></div>
     <p class="legend">
       <span><i></i>a payment</span><span><i class="t"></i>a top-up</span><span><i class="r"></i>a refund</span>
       <span><i class="bad"></i>lost, or counted twice</span><span><i class="key"></i>the answer key</span>
+      <span class="later" id="strips"></span>
     </p>
   </main>
 
@@ -283,7 +257,7 @@
   <p class="wrong"><b>Still wrong at the end of this milestone.</b> <span id="wrong-text"></span><small id="next-text"></small></p>
 
   <h2 class="section">The words on this page</h2>
-  <p class="section-note">You meet each one where it happens. The words of the part you are on are marked.</p>
+  <p class="section-note">You meet each one where it happens.</p>
   <div class="words" id="words"></div>
 
   <p class="foot">Use <kbd>←</kbd> and <kbd>→</kbd> to change part, and <kbd>Space</kbd> to play or pause. Every message on this page is a message of the fixed stream. How many times each one is counted was written by <code>marigold_pipeline/flow_data.py</code> from a real run of this milestone's code, and a test checks that it still matches. All data is fictional. Marigold Pay does not exist.</p>
@@ -14561,7 +14535,7 @@
    ],
    "from": 1920000,
    "to": 2580000,
-   "speed": 30,
+   "speed": 12,
    "loop": true,
    "watch": null,
    "verdict": ""
@@ -14584,7 +14558,7 @@
    ],
    "from": 1920000,
    "to": 2580000,
-   "speed": 30,
+   "speed": 12,
    "loop": true,
    "watch": null,
    "verdict": ""
@@ -14936,13 +14910,22 @@
   var FACTORS = { correct: 'Correct', fresh: 'Fresh', fast: 'Fast', survives: 'Survives', cost: 'Cost', effort: 'Effort' };
   var KIND = { t: 'adds', p: 'pays', r: 'gets back' };
   var state = { chapter: 0, clock: 0, playing: !reduceMotion, ended: false, last: null };
-  var chapEls = [], wordEls = {}, lastSpawn = 0;
+  var chapEls = [], wordEls = {}, cols = [], labels = [], shown = {};
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
     if (text != null) e.textContent = text;
     return e;
+  }
+  // Write to the page only when something changed. That is what keeps it calm.
+  function put(id, text, cls) {
+    var key = text + '|' + cls;
+    if (shown[id] === key) return;
+    shown[id] = key;
+    var node = $(id);
+    node.textContent = text;
+    if (cls !== undefined) node.className = cls;
   }
   function money(cents) {
     var a = Math.abs(cents);
@@ -14964,23 +14947,35 @@
   $('question').textContent = DATA.question;
   $('wrong-text').textContent = DATA.still_wrong;
   $('next-text').textContent = 'Next: ' + DATA.next;
+  $('strips').textContent = 'Not built yet: ' + DATA.strips.join(' · ').toLowerCase();
   DATA.people.forEach(function (p) {
     var row = el('div');
-    row.appendChild(el('b', null, p.who + ' reads ' + p.reads.charAt(0).toLowerCase() + p.reads.slice(1) + '. '));
+    row.appendChild(el('b', null, p.who + ': ' + p.reads.charAt(0).toLowerCase() + p.reads.slice(1) + '. '));
     row.appendChild(el('span', null, p.hurt));
     $('people').appendChild(row);
   });
-  DATA.strips.forEach(function (name) { $('strips').appendChild(el('span', null, name + ': not yet')); });
 
   DATA.chapters.forEach(function (c, i) {
     var b = el('button', 'chap t-' + c.tone);
     b.type = 'button';
-    b.appendChild(el('small', null, (i + 1) + ' · ' + c.kicker));
-    b.appendChild(el('b', null, c.title));
+    b.appendChild(el('b', null, String(i + 1)));
+    b.appendChild(document.createTextNode(c.kicker));
+    b.title = c.title;
     b.addEventListener('click', function () { open(i); });
     $('chapters').appendChild(b);
     chapEls.push(b);
   });
+
+  for (var n = 0; n < 6; n++) {
+    var col = el('div', 'col empty'), fill = el('div', 'fill'), mark = el('div', 'mark');
+    col.appendChild(fill);
+    col.appendChild(mark);
+    $('chart').appendChild(col);
+    cols.push({ col: col, fill: fill, mark: mark, was: '' });
+    var label = el('span');
+    $('labels').appendChild(label);
+    labels.push(label);
+  }
 
   DATA.scorecard.forEach(function (row, i) {
     var tr = el('tr');
@@ -15012,16 +15007,16 @@
 
   function snapshot(clock) {
     var sc = scenario(), ch = chapter();
-    var s = { sent: 0, counted: 0, lost: 0, twice: 0, waiting: 0, crashes: 0, dash: {}, key: {}, cells: {}, wallets: {}, watchDash: 0, watchKey: 0, recent: [] };
+    var s = { sent: 0, counted: 0, lost: 0, twice: 0, waiting: 0, dash: {}, key: {}, watchDash: 0, watchKey: 0, recent: [], lines: [] };
     for (var i = 0; i < EV.length; i++) {
       var e = EV[i];
-      if (e[6] <= clock && e[1] === 'p') {                 // the answer key: the minute it happened in
+      if (e[5] > clock) break;                             // the messages are in the order they were sent
+      s.sent++;
+      var n = times(e, sc), signed = e[1] === 'p' ? -e[2] : e[2], wallet = e[0].slice(0, 4);
+      if (e[1] === 'p') {                                  // the answer key: the minute it happened in
         var km = Math.floor(e[6] / 60000);
         s.key[km] = (s.key[km] || 0) + e[2];
       }
-      if (e[5] > clock) continue;
-      s.sent++;
-      var n = times(e, sc), signed = e[1] === 'p' ? -e[2] : e[2], wallet = e[0].slice(0, 4);
       if (wallet === ch.watch) s.watchKey += signed;
       var fate = '';
       if (countedAt(e, sc) > clock) { s.waiting++; fate = 'wait'; }
@@ -15029,60 +15024,214 @@
         s.counted += n;
         if (n === 0) { s.lost++; fate = 'bad'; }
         if (n === 2) { s.twice++; fate = 'twice'; }
-        if (n > 0) s.wallets[wallet] = 1;
         if (wallet === ch.watch) s.watchDash += signed * n;
         if (e[1] === 'p' && n > 0) {                       // the store: the minute it reached us
           var m = Math.floor(e[5] / 60000);
           s.dash[m] = (s.dash[m] || 0) + e[2] * n;
-          s.cells[m + '/' + e[3]] = 1;
         }
       }
-      if (sc.crash_on.indexOf(e[0]) !== -1) { s.crashes++; s.lastCrash = e[5]; }
       s.recent.push([e, fate]);
       if (s.recent.length > 4) s.recent.shift();
+      s.lines.push(fate);
     }
     return s;
   }
 
-  // ---- Messages on their way --------------------------------------------------
+  // ---- The scene: phones, a line, the reader, the store ------------------------
 
-  function centre(id) {
-    var base = $('diagram').getBoundingClientRect(), r = $(id).getBoundingClientRect();
-    return [r.left - base.left + r.width / 2, r.top - base.top + Math.min(r.height / 2, 150)];
+  var canvas = $('scene'), ctx = canvas.getContext('2d'), W = 0, H = 0, colours = {};
+  var dots = [], tapeLen = 0, headAt = 0, flashUntil = 0, pulse = { minute: 0, wallet: 0 }, lastSpawn = 0;
+  var SLOTS = 22, X = { phone: .08, merge: .17, tape1: .22, tape2: .58, gap: .63, reader: .71, store: .91 };
+
+  function readColours() {
+    var css = getComputedStyle(document.documentElement);
+    ['bg', 'surface', 'ink', 'muted', 'line', 'accent', 'accent-soft', 'neg', 'neg-soft', 'pos', 'warn', 'warn-soft'].forEach(function (name) {
+      colours[name] = css.getPropertyValue('--' + name).trim();
+    });
   }
-  function fly(kind, bad, path, delay) {
-    if (reduceMotion || document.hidden) return;
-    var dot = el('span', 'dot ' + kind + (bad ? ' bad' : ''));
-    $('diagram').appendChild(dot);
-    var jitter = (Math.random() - .5) * 46;
-    var frames = path.map(function (id) { var c = centre(id); return { transform: 'translate(' + c[0] + 'px,' + (c[1] + jitter) + 'px)' }; });
-    var anim = dot.animate(frames, { duration: 420 * (path.length - 1), delay: delay || 0, easing: 'ease-in-out', fill: 'both' });
-    anim.onfinish = function () { dot.remove(); };
+  function resize() {
+    var ratio = window.devicePixelRatio || 1, box = canvas.getBoundingClientRect();
+    W = box.width; H = box.height;
+    canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+  function mid() { return H * .5; }
+  function phoneY(e) { return mid() + ((parseInt(e[0].slice(1, 4), 10) % 4) - 1.5) * (H * .17); }
+  function cellW() { return W * (X.tape2 - X.tape1) / SLOTS; }
+
+  // A dot follows a list of points. Each leg takes `ms` of real time.
+  function send(kind, bad, points, ms, delay, onEnd, fall) {
+    if (reduceMotion || document.hidden) { if (onEnd) onEnd(); return; }
+    dots.push({ kind: kind, bad: bad, points: points, ms: ms, start: performance.now() + (delay || 0), onEnd: onEnd, fall: fall });
+  }
+  function arc(x1, y1, x2, y2, lift) {
+    var out = [];
+    for (var i = 0; i <= 10; i++) {
+      var t = i / 10;
+      out.push([x1 + (x2 - x1) * t, y1 + (y2 - y1) * t - Math.sin(Math.PI * t) * lift]);
+    }
+    return out;
+  }
+  function intoStore(e) {
+    return function () { pulse.wallet = performance.now(); if (e[1] === 'p') pulse.minute = performance.now(); };
+  }
+
+  function launch(e) {
+    var sc = scenario(), n = times(e, sc), down = inDown(e, sc), y = mid(), py = phoneY(e);
+    var start = [[W * X.phone + 16, py], [W * X.merge, y]];
+    var toStore = [[W * X.reader, y], [W * X.store - 20, y]];
+    if (!sc.keeps) {
+      if (down) send(e[1], true, start.concat([[W * X.gap, y]]), 520, 0, null, true);           // falls off the open end
+      else send(e[1], false, start.concat([[W * X.reader, y], [W * X.store - 20, y]]), 520, 0, intoStore(e));
+      return;
+    }
+    // With the file: over the top, and onto the end of the tape.
+    var end = W * X.tape2 - cellW() / 2;
+    send(e[1], false, start.concat(arc(W * X.merge, y, end, y - 13, H * .22).slice(1)), 60, 0, null);
+    if (down) return;                                                                             // it waits there
+    if (n === 0) { setTimeout(function () { flashUntil = performance.now() + 1500; }, 900); return; }
+    send(e[1], false, [[end, y]].concat(toStore), 380, 760, intoStore(e));
+    if (n === 2) {
+      setTimeout(function () { flashUntil = performance.now() + 1500; }, 1300);
+      send(e[1], true, [[end, y]].concat(toStore), 380, 2500, intoStore(e));                     // read a second time
+    }
+  }
+  function release(waiting) {
+    for (var i = 0; i < waiting.length; i++) {
+      var x = W * X.tape2 - cellW() * (waiting.length - i - .5);
+      send(waiting[i][1], false, [[x, mid()], [W * X.reader, mid()], [W * X.store - 20, mid()]], 380, 250 + i * 330, intoStore(waiting[i]));
+    }
   }
   function spawn(from, to) {
-    var sc = scenario(), made = 0;
-    for (var i = 0; i < EV.length && made < 40; i++) {
-      var e = EV[i], n = times(e, sc), down = inDown(e, sc);
-      if (e[5] > from && e[5] <= to) {
-        made++;
-        if (down && !sc.keeps) fly(e[1], true, ['b-phones', 'b-transport']);                 // nobody is listening
-        else if (down) fly(e[1], false, ['b-phones', 'b-transport']);                        // waits in the file
-        else if (n === 0) fly(e[1], true, ['b-phones', 'b-transport', 'b-processor']);       // the crash loses it
-        else {
-          fly(e[1], false, ['b-phones', 'b-transport', 'b-processor', 'b-store']);
-          if (n === 2) fly(e[1], true, ['b-transport', 'b-processor', 'b-store'], 1500);     // read a second time
-        }
+    var sc = scenario(), made = 0, waiting = [];
+    for (var i = 0; i < EV.length; i++) {
+      var e = EV[i];
+      if (e[5] > to) break;
+      if (inDown(e, sc)) waiting.push(e);
+      if (e[5] > from && made < 30) { made++; launch(e); }
+    }
+    if (sc.keeps && sc.down && sc.down[1] > from && sc.down[1] <= to) release(waiting);
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function table(x, y, lit) {
+    ctx.fillStyle = lit ? colours['accent-soft'] : colours.bg;
+    ctx.strokeStyle = lit ? colours.accent : colours.muted;
+    ctx.lineWidth = 1.5;
+    roundRect(x - 20, y - 14, 40, 28, 4); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 20, y - 5); ctx.lineTo(x + 20, y - 5);
+    ctx.moveTo(x - 20, y + 4); ctx.lineTo(x + 20, y + 4);
+    ctx.moveTo(x - 4, y - 14); ctx.lineTo(x - 4, y + 14);
+    ctx.stroke();
+  }
+  function text(words, x, y, colour, bold) {
+    ctx.fillStyle = colour;
+    ctx.font = (bold ? '600 ' : '') + '12px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(words, x, y);
+  }
+
+  function draw(s, now) {
+    var sc = scenario(), y = mid();
+    var down = !!sc.down && state.clock >= sc.down[0] && state.clock < sc.down[1];
+    var crashed = now < flashUntil;
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = 'round';
+
+    // The lines from the four phones to where they meet.
+    ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
+    for (var p = 0; p < 4; p++) {
+      var py = y + (p - 1.5) * (H * .17);
+      ctx.beginPath(); ctx.moveTo(W * X.phone + 16, py); ctx.lineTo(W * X.merge, y); ctx.stroke();
+      ctx.fillStyle = colours.bg; ctx.strokeStyle = colours.muted; ctx.lineWidth = 1.5;
+      roundRect(W * X.phone - 9, py - 15, 18, 30, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = colours.muted; ctx.fillRect(W * X.phone - 3, py + 9, 6, 1.5);
+      ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
+    }
+
+    if (!sc.keeps) {
+      // Nothing between them: one bare line to the reader. When the reader is down, the line is open.
+      var open = down ? W * X.gap : W * X.reader - 26;
+      ctx.strokeStyle = down ? colours.neg : colours.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(W * X.merge, y); ctx.lineTo(open, y); ctx.stroke();
+      if (down) {
+        ctx.beginPath(); ctx.moveTo(open, y - 9); ctx.lineTo(open, y + 9); ctx.stroke();
+        text('nobody is listening', (open + W * X.merge) / 2, y - 16, colours.neg, true);
       }
-      if (down && sc.keeps && sc.down[1] > from && sc.down[1] <= to) fly(e[1], false, ['b-transport', 'b-processor', 'b-store'], made * 160);
+      if (s.lost) text(s.lost + ' lost here', W * X.gap, y + H * .34, colours.neg, true);
+    } else {
+      // The file: a tape of lines. A new line is added at the right end. The marker is the reader's place.
+      var cw = cellW(), right = W * X.tape2;
+      tapeLen += (s.lines.length - tapeLen) * (reduceMotion ? 1 : .2);
+      var read = s.lines.length - s.waiting;
+      headAt += (read - headAt) * (reduceMotion ? 1 : .18);
+      ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(W * X.merge, y); ctx.lineTo(W * X.tape1 - 4, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(right + 4, y); ctx.lineTo(W * X.reader - 26, y); ctx.stroke();
+      ctx.save();
+      ctx.beginPath(); ctx.rect(W * X.tape1 - 2, y - 30, right - W * X.tape1 + 4, 60); ctx.clip();
+      for (var j = Math.max(0, s.lines.length - SLOTS - 2); j < s.lines.length; j++) {
+        var cx = right - (tapeLen - j) * cw, fate = s.lines[j];
+        ctx.fillStyle = fate === 'wait' ? colours['warn-soft'] : (fate === 'bad' || fate === 'twice' ? colours['neg-soft'] : colours.bg);
+        ctx.strokeStyle = fate === 'wait' ? colours.warn : (fate === 'bad' || fate === 'twice' ? colours.neg : colours.muted);
+        ctx.lineWidth = 1.2;
+        roundRect(cx + 1.5, y - 13, cw - 3, 26, 3); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+      var hx = Math.max(W * X.tape1, right - (tapeLen - headAt) * cw);
+      ctx.fillStyle = down ? colours.neg : colours.accent;
+      ctx.beginPath(); ctx.moveTo(hx, y + 18); ctx.lineTo(hx - 7, y + 30); ctx.lineTo(hx + 7, y + 30); ctx.closePath(); ctx.fill();
+      text("the reader's place", hx, y + 46, down ? colours.neg : colours.accent, true);
+      text('events.log: ' + s.lines.length.toLocaleString('en-US') + ' lines' + (s.waiting ? ', ' + s.waiting + ' not read yet' : ''), (W * X.tape1 + right) / 2, y - 26, s.waiting ? colours.warn : colours.muted, !!s.waiting);
+    }
+
+    // The reader, and the two tables it writes.
+    ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(W * X.reader + 26, y); ctx.lineTo(W * X.store - 26, y); ctx.stroke();
+    var bad = down || crashed;
+    ctx.fillStyle = bad ? colours['neg-soft'] : colours['accent-soft'];
+    ctx.strokeStyle = bad ? colours.neg : colours.accent; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(W * X.reader, y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    text('+', W * X.reader, y + 5, bad ? colours.neg : colours.accent, true);
+    text(down ? 'STOPPED' : (crashed ? 'CRASHED' : 'running'), W * X.reader, y - 34, bad ? colours.neg : colours.pos, true);
+    table(W * X.store, y - 19, now - pulse.minute < 350);
+    table(W * X.store, y + 19, now - pulse.wallet < 350);
+
+    // The messages on their way.
+    for (var i = dots.length - 1; i >= 0; i--) {
+      var d = dots[i], t = (now - d.start) / d.ms;
+      if (t < 0) continue;
+      var leg = Math.floor(t), last = d.points.length - 1, x, yy, alpha = 1;
+      if (leg >= last) {
+        if (!d.fall || t - last > 1.6) { if (d.onEnd) d.onEnd(); dots.splice(i, 1); continue; }
+        var f = t - last;                                  // off the open end: it drops, and fades
+        x = d.points[last][0] + f * 14; yy = d.points[last][1] + f * f * H * .16; alpha = 1 - f / 1.6;
+      } else {
+        var a = d.points[leg], b = d.points[leg + 1], k = t - leg;
+        k = k * k * (3 - 2 * k);
+        x = a[0] + (b[0] - a[0]) * k; yy = a[1] + (b[1] - a[1]) * k;
+      }
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = d.bad ? colours.neg : (d.kind === 't' ? colours.warn : d.kind === 'r' ? colours.muted : colours.accent);
+      ctx.beginPath(); ctx.arc(x, yy, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
     }
   }
 
-  // ---- Rendering ---------------------------------------------------------------
+  // ---- The words and the numbers around the scene -------------------------------
 
   function renderStory() {
     var c = chapter(), sc = scenario();
     chapEls.forEach(function (b, i) { b.setAttribute('aria-pressed', String(i === state.chapter)); });
-    $('story').className = 'story ' + c.tone;
+    $('story').className = 'story t-' + c.tone;
+    $('stage').className = 'stage t-' + c.tone;
     $('s-kicker').textContent = 'Part ' + (state.chapter + 1) + ' of ' + DATA.chapters.length + ' · ' + c.kicker;
     $('s-title').textContent = c.title;
     $('s-text').textContent = c.text;
@@ -15103,94 +15252,78 @@
     $('again').textContent = c.tone === 'story' ? 'Start again' : (c.tone === 'fix' ? 'Play the fix again' : 'Play the fault again');
     $('t-transport').textContent = sc.transport;
     $('t-processor').textContent = sc.processor;
-    $('b-transport').classList.toggle('changed', sc.keeps);
-    $('b-processor').classList.toggle('changed', sc.keeps);
+    $('st-transport').classList.toggle('changed', sc.keeps);
+    $('st-processor').classList.toggle('changed', sc.keeps);
     $('speed').textContent = c.speed + ' times faster than real';
+    $('c-wait').hidden = !sc.keeps;
   }
 
-  function renderStage() {
-    var c = chapter(), sc = scenario(), s = snapshot(state.clock);
+  function renderNumbers(s) {
+    var c = chapter(), sc = scenario();
     var down = !!sc.down && state.clock >= sc.down[0] && state.clock < sc.down[1];
-    var crashed = s.lastCrash !== undefined && state.clock - s.lastCrash < 4000;
-
-    $('clock').textContent = hhmmss(state.clock);
+    put('clock', hhmmss(state.clock));
     $('progress').style.width = Math.min(100, (state.clock - c.from) / (c.to - c.from) * 100) + '%';
+    put('live-text', state.playing ? 'LIVE' : (state.ended ? 'ENDED' : 'PAUSED'));
     $('live').className = 'live' + (state.playing ? ' on' : '');
-    $('live-text').textContent = state.playing ? 'LIVE' : (state.ended ? 'ENDED' : 'PAUSED');
-    $('play').textContent = state.playing ? 'Pause' : (state.ended ? 'Play again' : 'Play');
+    put('play', state.playing ? 'Pause' : (state.ended ? 'Play again' : 'Play'));
+    $('st-transport').classList.toggle('bad', !sc.keeps && down);
+    $('st-processor').classList.toggle('bad', down);
 
-    $('n-sent').textContent = s.sent.toLocaleString('en-US');
-    $('ticker').textContent = '';
-    s.recent.slice().reverse().forEach(function (pair) {
-      var e = pair[0], what = { bad: 'LOST · ', wait: 'WAITING · ', twice: 'TWICE · ' }[pair[1]] || '';
-      var where = e[4] ? ' at ' + DATA.merchants[e[4]] : '';
-      $('ticker').appendChild(el('li', pair[1], what + hhmmss(e[5]) + ' ' + e[0].slice(0, 4) + ' ' + KIND[e[1]] + ' ' + money(e[2]) + where));
+    put('n-sent', s.sent.toLocaleString('en-US'));
+    put('n-counted', s.counted.toLocaleString('en-US'));
+    [['c-lost', s.lost, 'bad'], ['c-twice', s.twice, 'bad'], ['c-wait', s.waiting, 'wait']].forEach(function (row) {
+      var box = $(row[0]), cls = row[1] ? row[2] : (row[0] === 'c-wait' ? 'plain' : '');
+      if (box.firstChild.textContent !== String(row[1])) box.firstChild.textContent = row[1];
+      if (box.className !== cls) box.className = cls;
     });
 
-    var transport = $('b-transport');
-    transport.classList.toggle('bad', !sc.keeps && down);
-    transport.classList.toggle('wait', sc.keeps && s.waiting > 0);
-    if (sc.keeps) {
-      $('n-transport').textContent = s.sent.toLocaleString('en-US');
-      $('l-transport').textContent = 'lines in the file. ' + (s.waiting ? s.waiting + ' not read yet' : 'All of them read');
-    } else {
-      $('n-transport').textContent = s.lost;
-      $('l-transport').textContent = down ? 'messages with nowhere to wait: gone' : (s.lost ? 'messages were lost here' : 'kept here. A message goes straight to the reader');
+    var newest = s.recent.length ? s.recent[s.recent.length - 1][0][0] + s.recent[s.recent.length - 1][1] + s.sent : '';
+    if (shown.ticker !== newest) {
+      shown.ticker = newest;
+      $('ticker').textContent = '';
+      s.recent.slice().reverse().forEach(function (pair) {
+        var e = pair[0], what = { bad: 'LOST     ', wait: 'WAITING  ', twice: 'TWICE    ' }[pair[1]] || '';
+        var where = e[4] ? ' at ' + DATA.merchants[e[4]] : ' to the wallet';
+        $('ticker').appendChild(el('li', pair[1], what + hhmmss(e[5]) + '  ' + e[0].slice(0, 4) + ' ' + KIND[e[1]] + ' ' + money(e[2]) + where));
+      });
     }
 
-    $('n-counted').textContent = s.counted.toLocaleString('en-US');
-    $('b-processor').classList.toggle('bad', down || crashed);
-    $('reader-state').className = 'state' + (down || crashed ? ' bad' : '');
-    $('reader-state').textContent = down ? 'STOPPED' : (crashed ? 'crashed, and started again' : 'running');
-
-    $('n-rows').textContent = Object.keys(s.cells).length;
-    $('n-wallets').textContent = Object.keys(s.wallets).length;
-
-    // The dashboard: this minute so far, and the minutes before it, each beside the answer key.
-    var now = Math.floor(state.clock / 60000), first = Math.max(Math.floor(c.from / 60000), now - 5), most = 1, m;
-    for (m = first; m <= now; m++) most = Math.max(most, s.dash[m] || 0, s.key[m] || 0);
-    $('chart').textContent = '';
-    $('labels').textContent = '';
-    for (m = now - 5; m <= now; m++) {
-      if (m < first) {                                     // before this part began: an empty place
-        $('chart').appendChild(el('div', 'col'));
-        $('labels').appendChild(el('span', null, ''));
-        continue;
-      }
-      var d = s.dash[m] || 0, k = s.key[m] || 0;
-      var tone = d === k ? '' : (s.waiting ? 'wait' : 'bad');
-      var col = el('div', 'col ' + tone), fill = el('div', 'fill'), mark = el('div', 'mark');
-      fill.style.height = (d / most * 100) + '%';
-      mark.style.bottom = 'calc(' + (k / most * 100) + '% - 1px)';
-      col.appendChild(fill);
-      col.appendChild(mark);
-      $('chart').appendChild(col);
-      $('labels').appendChild(el('span', tone === 'bad' ? 'bad' : null, hhmmss(m * 60000).slice(0, 5) + (m === now ? ' now' : '')));
+    // The dashboard: this minute so far, and the five before it, each beside the answer key.
+    var now = Math.floor(state.clock / 60000), first = Math.floor(c.from / 60000), most = 1, m;
+    for (m = Math.max(first, now - 5); m <= now; m++) most = Math.max(most, s.dash[m] || 0, s.key[m] || 0);
+    for (var i = 0; i < 6; i++) {
+      m = now - 5 + i;
+      var part = cols[i], d = s.dash[m] || 0, k = s.key[m] || 0, empty = m < first;
+      var tone = empty ? 'empty' : (d === k ? '' : (s.waiting ? 'wait' : 'bad'));
+      var look = tone + '|' + (empty ? 0 : d) + '|' + (empty ? 0 : k) + '|' + most + '|' + m;
+      if (part.was === look) continue;
+      part.was = look;
+      part.col.className = 'col ' + tone;
+      part.fill.style.height = empty ? '0' : (d / most * 100) + '%';
+      part.mark.style.bottom = empty ? '0' : 'calc(' + (k / most * 100) + '% - 1px)';
+      labels[i].textContent = empty ? '' : hhmmss(m * 60000).slice(0, 5);
+      labels[i].className = m === now ? 'now' : '';
     }
-    var dNow = s.dash[now] || 0, kNow = s.key[now] || 0;
-    $('n-money').textContent = money(dNow);
-    $('keyline').className = 'keyline' + (dNow !== kNow && !s.waiting ? ' bad' : '');
-    $('keyline').textContent = '';
-    $('keyline').appendChild(document.createTextNode('in minute ' + hhmmss(now * 60000).slice(0, 5) + ' so far · answer key '));
-    $('keyline').appendChild(el('b', null, money(kNow)));
-    $('keyline').appendChild(document.createTextNode(dNow === kNow ? ' · equal' : (s.waiting ? ' · the reader is behind' : ' · ' + (dNow > kNow ? '+' : '') + money(dNow - kNow))));
-    $('b-dashboard').classList.toggle('bad', dNow !== kNow && !s.waiting);
+    var dNow = s.dash[now] || 0, kNow = s.key[now] || 0, wrong = dNow !== kNow && !s.waiting;
+    put('n-money', money(dNow), 'money num' + (wrong ? ' bad' : ''));
+    put('keyline', 'in minute ' + hhmmss(now * 60000).slice(0, 5) + ' so far. The answer key says ' + money(kNow) +
+      (dNow === kNow ? ': equal.' : (s.waiting ? '. The reader is behind.' : ': ' + (dNow > kNow ? '+' : '') + money(dNow - kNow) + '.')), 'keyline' + (wrong ? ' bad' : ''));
 
-    [['c-lost', s.lost, 'bad'], ['c-twice', s.twice, 'bad'], ['c-wait', s.waiting, 'wait'], ['c-crash', s.crashes, 'wait']].forEach(function (row, i) {
-      var box = $(row[0]);
-      box.firstChild.textContent = row[1];
-      box.className = 'count' + (row[1] ? ' ' + row[2] : (i < 2 ? ' good' : ''));
-    });
-
-    var watch = $('watch');
-    watch.hidden = !c.watch;
+    $('watch').hidden = !c.watch;
     if (c.watch) {
-      watch.className = 'watch' + (s.watchDash !== s.watchKey && !s.waiting ? ' bad' : '');
-      watch.textContent = '';
-      watch.appendChild(document.createTextNode('Wallet ' + c.watch + ', as its customer sees it now: '));
-      watch.appendChild(el('b', 'd num', money(s.watchDash)));
-      watch.appendChild(document.createTextNode(' · it should be '));
-      watch.appendChild(el('b', 'num', money(s.watchKey)));
+      var off = s.watchDash !== s.watchKey && !s.waiting;
+      var line = c.watch + '|' + s.watchDash + '|' + s.watchKey + '|' + off;
+      if (shown.watch !== line) {
+        shown.watch = line;
+        var watch = $('watch');
+        watch.className = 'watch' + (off ? ' bad' : '');
+        watch.textContent = '';
+        watch.appendChild(document.createTextNode('Wallet ' + c.watch + ', as its customer sees it now: '));
+        watch.appendChild(el('b', 'd num', money(s.watchDash)));
+        watch.appendChild(document.createTextNode('. It should be '));
+        watch.appendChild(el('b', 'num', money(s.watchKey)));
+        watch.appendChild(document.createTextNode('.'));
+      }
     }
   }
 
@@ -15199,17 +15332,18 @@
   function frame(now) {
     var c = chapter();
     if (state.playing && state.last !== null) {
-      var before = state.clock;
       state.clock += Math.min(100, now - state.last) * c.speed;
       if (state.clock >= c.to) {
         if (c.loop) { state.clock = c.from; lastSpawn = c.from; }
         else { state.clock = c.to; state.playing = false; state.ended = true; }
       }
-      spawn(Math.max(Math.min(before, state.clock), lastSpawn), state.clock);
+      spawn(lastSpawn, state.clock);
       lastSpawn = state.clock;
-      renderStage();
     }
     state.last = now;
+    var s = snapshot(state.clock);
+    renderNumbers(s);
+    draw(s, now);
     requestAnimationFrame(frame);
   }
 
@@ -15220,19 +15354,20 @@
     lastSpawn = state.clock;
     state.ended = false;
     state.playing = !reduceMotion && at === undefined;
-    Array.prototype.forEach.call(document.querySelectorAll('.dot'), function (d) { d.remove(); });
+    dots = []; flashUntil = 0;
+    var s = snapshot(state.clock);
+    tapeLen = s.lines.length; headAt = s.lines.length - s.waiting;
+    cols.forEach(function (part) { part.was = ''; });
     renderStory();
-    renderStage();
   }
   function togglePlay() {
-    if (state.ended) { open(state.chapter); state.playing = true; renderStage(); return; }
+    if (state.ended) { open(state.chapter); state.playing = true; return; }
     state.playing = !state.playing;
-    renderStage();
   }
 
   $('back').addEventListener('click', function () { if (state.chapter > 0) open(state.chapter - 1); });
   $('next').addEventListener('click', function () { if (state.chapter < DATA.chapters.length - 1) open(state.chapter + 1); });
-  $('again').addEventListener('click', function () { open(state.chapter); state.playing = true; renderStage(); });
+  $('again').addEventListener('click', function () { open(state.chapter); state.playing = true; });
   $('play').addEventListener('click', togglePlay);
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -15240,6 +15375,8 @@
     if (e.key === 'ArrowLeft' && state.chapter > 0) open(state.chapter - 1);
     if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); togglePlay(); }
   });
+  window.addEventListener('resize', resize);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColours);
 
   // A link can open the page at one part, stopped at one moment: milestone_1_flow.html#part=stop&at=12:20:08
   var start = 0, at;
@@ -15251,6 +15388,8 @@
       at = ((+t[0] - 11) * 3600 + (+t[1] - 30) * 60 + (+t[2] || 0)) * 1000;
     }
   });
+  readColours();
+  resize();
   open(start, at);
   requestAnimationFrame(frame);
 })();

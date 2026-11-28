@@ -4,7 +4,7 @@
 
 This folder is self-contained. Nothing in it imports from another milestone. **It needs no Docker.**
 
-![The flow page of milestone 1: the pipeline is running, the reader is stopped, and four messages are lost](../../images/m1_flow.png)
+![The flow page of milestone 1: the reader is stopped, and four messages wait in the file](../../images/m1_flow.png)
 
 ## Why this milestone exists
 
