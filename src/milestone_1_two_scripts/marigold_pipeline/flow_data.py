@@ -201,8 +201,8 @@ def chapters() -> list[dict]:
     victim = by_id("W106-0007")
     top_up = next(t for t in down if t.kind == "top_up")
     minute = "2026-11-27T12:20"
-    stop = {"from": ms(planted.at(12, 19, 40)), "to": ms(planted.at(12, 20, 40)), "speed": 4}
-    crash = {"from": ms(planted.at(12, 20, 14)), "to": ms(planted.at(12, 20, 52)), "speed": 3}
+    stop = {"from": ms(planted.at(12, 19, 50)), "to": ms(planted.at(12, 20, 26)), "speed": 1.5}
+    crash = {"from": ms(planted.at(12, 20, 26)), "to": ms(planted.at(12, 20, 46)), "speed": 1}
     return [
         {
             "id": "business", "tone": "story", "scenario": "quiet", "kicker": "The business",
@@ -211,7 +211,7 @@ def chapters() -> list[dict]:
             "Each dot below is one real transaction of one Friday lunchtime. The payments lead watches the number on the right: how much money moved in each minute.",
             "points": [],
             "words": ["Event", "Stream"],
-            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 12, "loop": True, "watch": None, "verdict": "",
+            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 6, "loop": True, "watch": None, "verdict": "",
         },
         {
             "id": "running", "tone": "story", "scenario": "quiet", "kicker": "The pipeline",
@@ -223,7 +223,7 @@ def chapters() -> list[dict]:
                 "The dark line on each bar is the answer key. The bar reaches it, minute after minute.",
             ],
             "words": ["Producer", "Consumer", "Batch and streaming"],
-            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 12, "loop": True, "watch": None, "verdict": "",
+            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 6, "loop": True, "watch": None, "verdict": "",
         },
         {
             "id": "stop", "tone": "fault", "scenario": "stop_direct", "kicker": "Fault 1",

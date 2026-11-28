@@ -80,9 +80,9 @@
 
   .flow { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 0 26px; align-items: stretch; margin-top: 4px; }
   .scene { position: relative; min-width: 0; }
-  canvas { display: block; width: 100%; height: 250px; }
+  canvas { display: block; width: 100%; height: 270px; }
   .stations { position: relative; height: 62px; }
-  .station { position: absolute; top: 0; width: 20%; transform: translateX(-50%); text-align: center; line-height: 1.3; }
+  .station { position: absolute; top: 0; width: 22%; transform: translateX(-50%); text-align: center; line-height: 1.3; }
   .station .role { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .station .name { display: block; font-size: 14px; font-weight: 600; }
   .station .tool { display: inline-block; font: 500 11.5px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
@@ -214,12 +214,12 @@
 
     <div class="flow">
       <div class="scene">
-        <canvas id="scene" role="img" aria-label="Messages travel from the phones, through the transport, to the reader, and into the store"></canvas>
+        <canvas id="scene" role="img" aria-label="Messages travel from the phones to script 1, the sender. Then through the transport to script 2, the reader, which writes the store"></canvas>
         <div class="stations">
-          <div class="station" id="st-phones" aria-label="Phones" style="left:8%"><span class="role">send</span><span class="name">Phones</span><span class="tool">sender</span></div>
-          <div class="station" id="st-transport" aria-label="Transport" style="left:40%"><span class="role">carries</span><span class="name">Transport</span><span class="tool" id="t-transport"></span></div>
-          <div class="station" id="st-processor" aria-label="Processor" style="left:71%"><span class="role">adds up</span><span class="name">Processor</span><span class="tool" id="t-processor"></span></div>
-          <div class="station" id="st-store" aria-label="Store" style="left:91%"><span class="role">serves</span><span class="name">Store</span><span class="tool">SQLite</span></div>
+          <div class="station" id="st-phones" aria-label="Phones" style="left:12%"><span class="role">send</span><span class="name">Phones</span><span class="tool">script 1: the sender</span></div>
+          <div class="station" id="st-transport" aria-label="Transport" style="left:45%"><span class="role">carries</span><span class="name">Transport</span><span class="tool" id="t-transport"></span></div>
+          <div class="station" id="st-processor" aria-label="Processor" style="left:75.5%"><span class="role">adds up</span><span class="name">Processor</span><span class="tool" id="t-processor"></span></div>
+          <div class="station" id="st-store" aria-label="Store" style="left:95%"><span class="role">serves</span><span class="name">Store</span><span class="tool">SQLite</span></div>
         </div>
       </div>
       <div class="dash" id="st-dashboard" aria-label="Dashboard">
@@ -14535,7 +14535,7 @@
    ],
    "from": 1920000,
    "to": 2580000,
-   "speed": 12,
+   "speed": 6,
    "loop": true,
    "watch": null,
    "verdict": ""
@@ -14558,7 +14558,7 @@
    ],
    "from": 1920000,
    "to": 2580000,
-   "speed": 12,
+   "speed": 6,
    "loop": true,
    "watch": null,
    "verdict": ""
@@ -14579,9 +14579,9 @@
    "words": [
     "Long-running process"
    ],
-   "from": 2980000,
-   "to": 3040000,
-   "speed": 4,
+   "from": 2990000,
+   "to": 3026000,
+   "speed": 1.5,
    "loop": false,
    "watch": "W037",
    "verdict": "lost 4"
@@ -14603,9 +14603,9 @@
     "Log",
     "Offset"
    ],
-   "from": 2980000,
-   "to": 3040000,
-   "speed": 4,
+   "from": 2990000,
+   "to": 3026000,
+   "speed": 1.5,
    "loop": false,
    "watch": "W037",
    "verdict": "lost 0"
@@ -14626,9 +14626,9 @@
     "At-least-once"
    ],
    "code": "count(event)          # 1. count\n                      #    a crash here counts the transaction twice\nsave_place(next)      # 2. save the place",
-   "from": 3014000,
-   "to": 3052000,
-   "speed": 3,
+   "from": 3026000,
+   "to": 3046000,
+   "speed": 1,
    "loop": false,
    "watch": "W106",
    "verdict": "counted twice 3"
@@ -14649,9 +14649,9 @@
     "At-most-once"
    ],
    "code": "save_place(next)      # 1. save the place\n                      #    a crash here loses the transaction\ncount(event)          # 2. count",
-   "from": 3014000,
-   "to": 3052000,
-   "speed": 3,
+   "from": 3026000,
+   "to": 3046000,
+   "speed": 1,
    "loop": false,
    "watch": "W106",
    "verdict": "lost 3"
@@ -15040,12 +15040,12 @@
   // ---- The scene: phones, a line, the reader, the store ------------------------
 
   var canvas = $('scene'), ctx = canvas.getContext('2d'), W = 0, H = 0, colours = {};
-  var dots = [], tapeLen = 0, headAt = 0, flashUntil = 0, pulse = { minute: 0, wallet: 0 }, lastSpawn = 0;
-  var SLOTS = 22, X = { phone: .08, merge: .17, tape1: .22, tape2: .58, gap: .63, reader: .71, store: .91 };
+  var dots = [], tapeLen = 0, headAt = 0, flashUntil = 0, busyUntil = 0, pulse = { minute: 0, wallet: 0 }, lastSpawn = 0;
+  var SLOTS = 18, LEG = 800, X = { phone: .045, sender: .2, tape1: .315, tape2: .575, gap: .61, reader: .755, store: .95 };
 
   function readColours() {
     var css = getComputedStyle(document.documentElement);
-    ['bg', 'surface', 'ink', 'muted', 'line', 'accent', 'accent-soft', 'neg', 'neg-soft', 'pos', 'warn', 'warn-soft'].forEach(function (name) {
+    ['bg', 'surface', 'ink', 'muted', 'line', 'accent', 'accent-soft', 'neg', 'neg-soft', 'pos', 'warn', 'warn-soft', 'tag-bg'].forEach(function (name) {
       colours[name] = css.getPropertyValue('--' + name).trim();
     });
   }
@@ -15056,8 +15056,10 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   }
   function mid() { return H * .5; }
-  function phoneY(e) { return mid() + ((parseInt(e[0].slice(1, 4), 10) % 4) - 1.5) * (H * .17); }
+  function phoneY(e) { return mid() + ((parseInt(e[0].slice(1, 4), 10) % 4) - 1.5) * (H * .16); }
   function cellW() { return W * (X.tape2 - X.tape1) / SLOTS; }
+  function senderW() { return Math.min(112, W * .15); }
+  function readerW() { return Math.min(138, W * .19); }
 
   // A dot follows a list of points. Each leg takes `ms` of real time.
   function send(kind, bad, points, ms, delay, onEnd, fall) {
@@ -15075,32 +15077,49 @@
   function intoStore(e) {
     return function () { pulse.wallet = performance.now(); if (e[1] === 'p') pulse.minute = performance.now(); };
   }
+  function work(delay) { setTimeout(function () { busyUntil = performance.now() + 700; }, delay); }
+  function crash(delay) { setTimeout(function () { flashUntil = performance.now() + 2600; }, delay); }
 
   function launch(e) {
     var sc = scenario(), n = times(e, sc), down = inDown(e, sc), y = mid(), py = phoneY(e);
-    var start = [[W * X.phone + 16, py], [W * X.merge, y]];
-    var toStore = [[W * X.reader, y], [W * X.store - 20, y]];
+    var sOut = W * X.sender + senderW() / 2, rIn = W * X.reader - readerW() / 2, rOut = W * X.reader + readerW() / 2;
+    var toSender = [[W * X.phone + 14, py], [W * X.sender - senderW() / 2, y]];
+    var toStore = [[rOut, y], [W * X.store - 22, y]];
+    send(e[1], false, toSender, LEG, 0, null);                                                    // the phone, to script 1
     if (!sc.keeps) {
-      if (down) send(e[1], true, start.concat([[W * X.gap, y]]), 520, 0, null, true);           // falls off the open end
-      else send(e[1], false, start.concat([[W * X.reader, y], [W * X.store - 20, y]]), 520, 0, intoStore(e));
+      if (down) send(e[1], true, [[sOut, y], [W * X.gap, y]], LEG, LEG, null, true);              // nobody is listening
+      else {
+        send(e[1], false, [[sOut, y], [rIn, y]], LEG, LEG, null);
+        work(LEG * 2);
+        send(e[1], false, toStore, LEG * .7, LEG * 2 + 250, intoStore(e));
+      }
       return;
     }
-    // With the file: over the top, and onto the end of the tape.
+    // With the file: script 1 adds the message at the end of the tape.
     var end = W * X.tape2 - cellW() / 2;
-    send(e[1], false, start.concat(arc(W * X.merge, y, end, y - 13, H * .22).slice(1)), 60, 0, null);
+    send(e[1], false, [[sOut, y]].concat(arc(sOut, y, end, y - 14, H * .2).slice(1)), LEG / 9, LEG, null);
     if (down) return;                                                                             // it waits there
-    if (n === 0) { setTimeout(function () { flashUntil = performance.now() + 1500; }, 900); return; }
-    send(e[1], false, [[end, y]].concat(toStore), 380, 760, intoStore(e));
+    var read = LEG * 2 + 200;
+    send(e[1], n === 0, [[end, y], [rIn, y]], LEG * .8, read, null);                              // script 2 reads the line
+    if (n === 0) { crash(read + LEG * .8); return; }
+    work(read + LEG * .8);
+    send(e[1], false, toStore, LEG * .7, read + LEG * .8 + 250, intoStore(e));
     if (n === 2) {
-      setTimeout(function () { flashUntil = performance.now() + 1500; }, 1300);
-      send(e[1], true, [[end, y]].concat(toStore), 380, 2500, intoStore(e));                     // read a second time
+      crash(read + LEG * 1.6);
+      var again = read + LEG * 1.6 + 2800;                                                        // started again: the same line
+      send(e[1], true, [[end, y], [rIn, y]], LEG * .8, again, null);
+      work(again + LEG * .8);
+      send(e[1], true, toStore, LEG * .7, again + LEG * .8 + 250, intoStore(e));
     }
   }
   function release(waiting) {
-    for (var i = 0; i < waiting.length; i++) {
-      var x = W * X.tape2 - cellW() * (waiting.length - i - .5);
-      send(waiting[i][1], false, [[x, mid()], [W * X.reader, mid()], [W * X.store - 20, mid()]], 380, 250 + i * 330, intoStore(waiting[i]));
-    }
+    var y = mid(), rIn = W * X.reader - readerW() / 2, rOut = W * X.reader + readerW() / 2;
+    waiting.forEach(function (e, i) {
+      var x = W * X.tape2 - cellW() * (waiting.length - i - .5), at = 500 + i * 900;
+      send(e[1], false, [[x, y], [rIn, y]], LEG * .8, at, null);
+      work(at + LEG * .8);
+      send(e[1], false, [[rOut, y], [W * X.store - 22, y]], LEG * .7, at + LEG * .8 + 250, intoStore(e));
+    });
   }
   function spawn(from, to) {
     var sc = scenario(), made = 0, waiting = [];
@@ -15131,50 +15150,68 @@
     ctx.moveTo(x - 4, y - 14); ctx.lineTo(x - 4, y + 14);
     ctx.stroke();
   }
-  function text(words, x, y, colour, bold) {
+  function text(words, x, y, colour, bold, mono, align) {
     ctx.fillStyle = colour;
-    ctx.font = (bold ? '600 ' : '') + '12px system-ui, -apple-system, "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
+    ctx.font = (bold ? '600 ' : '') + (mono ? '11.5px ui-monospace, Menlo, Consolas, monospace' : '12px system-ui, -apple-system, "Segoe UI", sans-serif');
+    ctx.textAlign = align || 'center';
     ctx.fillText(words, x, y);
+  }
+  // One script, drawn as a small program window: a title bar with its file name, and its lines of code.
+  function script(cx, w, tag, name, lines, tone, status) {
+    var h = 30 + lines.length * 17, x = cx - w / 2, y = mid() - h / 2;
+    var edge = tone === 'bad' ? colours.neg : colours.ink;
+    ctx.fillStyle = tone === 'bad' ? colours['neg-soft'] : colours.surface;
+    ctx.strokeStyle = edge; ctx.lineWidth = 2;
+    roundRect(x, y, w, h, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = edge;
+    roundRect(x, y, w, 20, 7); ctx.fill();
+    ctx.fillRect(x, y + 12, w, 8);
+    text(name, cx, y + 14, tone === 'bad' ? colours['neg-soft'] : colours.surface, true, true);
+    lines.forEach(function (line, i) {
+      var ly = y + 36 + i * 17;
+      if (line.on) { ctx.fillStyle = line.bad ? colours['neg-soft'] : colours['accent-soft']; ctx.fillRect(x + 2, ly - 12, w - 4, 16); }
+      text(line.text, x + 9, ly, line.bad ? colours.neg : (line.on ? colours.accent : colours.muted), !!line.on, true, 'left');
+    });
+    text(tag, cx, y - 22, colours.muted, true);
+    if (status) text(status.text, cx, y - 7, status.bad ? colours.neg : colours.pos, true);
+    return h;
   }
 
   function draw(s, now) {
     var sc = scenario(), y = mid();
     var down = !!sc.down && state.clock >= sc.down[0] && state.clock < sc.down[1];
-    var crashed = now < flashUntil;
+    var crashed = now < flashUntil, busy = now < busyUntil;
+    var sw = senderW(), rw = readerW();
+    var sOut = W * X.sender + sw / 2, rIn = W * X.reader - rw / 2, rOut = W * X.reader + rw / 2;
     ctx.clearRect(0, 0, W, H);
     ctx.lineCap = 'round';
 
-    // The lines from the four phones to where they meet.
-    ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
+    // The phones, and their lines to script 1.
     for (var p = 0; p < 4; p++) {
-      var py = y + (p - 1.5) * (H * .17);
-      ctx.beginPath(); ctx.moveTo(W * X.phone + 16, py); ctx.lineTo(W * X.merge, y); ctx.stroke();
-      ctx.fillStyle = colours.bg; ctx.strokeStyle = colours.muted; ctx.lineWidth = 1.5;
-      roundRect(W * X.phone - 9, py - 15, 18, 30, 4); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = colours.muted; ctx.fillRect(W * X.phone - 3, py + 9, 6, 1.5);
+      var py = y + (p - 1.5) * (H * .16);
       ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(W * X.phone + 14, py); ctx.lineTo(W * X.sender - sw / 2, y); ctx.stroke();
+      ctx.fillStyle = colours.bg; ctx.strokeStyle = colours.muted; ctx.lineWidth = 1.5;
+      roundRect(W * X.phone - 8, py - 14, 16, 28, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = colours.muted; ctx.fillRect(W * X.phone - 3, py + 8, 6, 1.5);
     }
 
     if (!sc.keeps) {
-      // Nothing between them: one bare line to the reader. When the reader is down, the line is open.
-      var open = down ? W * X.gap : W * X.reader - 26;
+      // Nothing between the two scripts: one bare line. When the reader is down, the line is open.
+      var open = down ? W * X.gap : rIn;
       ctx.strokeStyle = down ? colours.neg : colours.line; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(W * X.merge, y); ctx.lineTo(open, y); ctx.stroke();
-      if (down) {
-        ctx.beginPath(); ctx.moveTo(open, y - 9); ctx.lineTo(open, y + 9); ctx.stroke();
-        text('nobody is listening', (open + W * X.merge) / 2, y - 16, colours.neg, true);
-      }
-      if (s.lost) text(s.lost + ' lost here', W * X.gap, y + H * .34, colours.neg, true);
+      ctx.beginPath(); ctx.moveTo(sOut, y); ctx.lineTo(open, y); ctx.stroke();
+      if (down) { ctx.beginPath(); ctx.moveTo(open, y - 9); ctx.lineTo(open, y + 9); ctx.stroke(); }
+      text(down ? 'nobody is listening' : 'nothing between them', (sOut + W * X.gap) / 2, y - 14, down ? colours.neg : colours.muted, down);
+      if (s.lost) text(s.lost + ' lost here', W * X.gap, y + H * .3, colours.neg, true);
     } else {
-      // The file: a tape of lines. A new line is added at the right end. The marker is the reader's place.
+      // The file: a tape of lines. Script 1 adds a line at the right end. The marker is script 2's place.
       var cw = cellW(), right = W * X.tape2;
-      tapeLen += (s.lines.length - tapeLen) * (reduceMotion ? 1 : .2);
+      tapeLen += (s.lines.length - tapeLen) * (reduceMotion ? 1 : .12);
       var read = s.lines.length - s.waiting;
-      headAt += (read - headAt) * (reduceMotion ? 1 : .18);
+      headAt += (read - headAt) * (reduceMotion ? 1 : .08);
       ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(W * X.merge, y); ctx.lineTo(W * X.tape1 - 4, y); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(right + 4, y); ctx.lineTo(W * X.reader - 26, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(right + 4, y); ctx.lineTo(rIn, y); ctx.stroke();
       ctx.save();
       ctx.beginPath(); ctx.rect(W * X.tape1 - 2, y - 30, right - W * X.tape1 + 4, 60); ctx.clip();
       for (var j = Math.max(0, s.lines.length - SLOTS - 2); j < s.lines.length; j++) {
@@ -15188,23 +15225,16 @@
       var hx = Math.max(W * X.tape1, right - (tapeLen - headAt) * cw);
       ctx.fillStyle = down ? colours.neg : colours.accent;
       ctx.beginPath(); ctx.moveTo(hx, y + 18); ctx.lineTo(hx - 7, y + 30); ctx.lineTo(hx + 7, y + 30); ctx.closePath(); ctx.fill();
-      text("the reader's place", hx, y + 46, down ? colours.neg : colours.accent, true);
-      text('events.log: ' + s.lines.length.toLocaleString('en-US') + ' lines' + (s.waiting ? ', ' + s.waiting + ' not read yet' : ''), (W * X.tape1 + right) / 2, y - 26, s.waiting ? colours.warn : colours.muted, !!s.waiting);
+      text('reader.place', hx, y + 45, down ? colours.neg : colours.accent, true, true);
+      text('how far script 2 has read', hx, y + 60, colours.muted);
+      text('events.log', (W * X.tape1 + right) / 2, y - 38, colours.ink, true, true);
+      text(s.lines.length.toLocaleString('en-US') + ' lines' + (s.waiting ? ', ' + s.waiting + ' not read yet' : ', all read'), (W * X.tape1 + right) / 2, y - 22, s.waiting ? colours.warn : colours.muted, !!s.waiting);
     }
 
-    // The reader, and the two tables it writes.
     ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(W * X.reader + 26, y); ctx.lineTo(W * X.store - 26, y); ctx.stroke();
-    var bad = down || crashed;
-    ctx.fillStyle = bad ? colours['neg-soft'] : colours['accent-soft'];
-    ctx.strokeStyle = bad ? colours.neg : colours.accent; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(W * X.reader, y, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    text('+', W * X.reader, y + 5, bad ? colours.neg : colours.accent, true);
-    text(down ? 'STOPPED' : (crashed ? 'CRASHED' : 'running'), W * X.reader, y - 34, bad ? colours.neg : colours.pos, true);
-    table(W * X.store, y - 19, now - pulse.minute < 350);
-    table(W * X.store, y + 19, now - pulse.wallet < 350);
+    ctx.beginPath(); ctx.moveTo(rOut, y); ctx.lineTo(W * X.store - 24, y); ctx.stroke();
 
-    // The messages on their way.
+    // The messages on their way. The scripts are drawn after them, so a message goes into a script.
     for (var i = dots.length - 1; i >= 0; i--) {
       var d = dots[i], t = (now - d.start) / d.ms;
       if (t < 0) continue;
@@ -15212,7 +15242,7 @@
       if (leg >= last) {
         if (!d.fall || t - last > 1.6) { if (d.onEnd) d.onEnd(); dots.splice(i, 1); continue; }
         var f = t - last;                                  // off the open end: it drops, and fades
-        x = d.points[last][0] + f * 14; yy = d.points[last][1] + f * f * H * .16; alpha = 1 - f / 1.6;
+        x = d.points[last][0] + f * 14; yy = d.points[last][1] + f * f * H * .14; alpha = 1 - f / 1.6;
       } else {
         var a = d.points[leg], b = d.points[leg + 1], k = t - leg;
         k = k * k * (3 - 2 * k);
@@ -15220,9 +15250,21 @@
       }
       ctx.globalAlpha = alpha;
       ctx.fillStyle = d.bad ? colours.neg : (d.kind === 't' ? colours.warn : d.kind === 'r' ? colours.muted : colours.accent);
-      ctx.beginPath(); ctx.arc(x, yy, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, yy, 6, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
     }
+
+    // Script 1, the sender. Script 2, the reader, with its lines.
+    script(W * X.sender, sw, 'SCRIPT 1', 'sender.py', [{ text: sc.keeps ? 'add to file' : 'hand to reader' }], '', null);
+    var lines;
+    if (!sc.keeps) lines = [{ text: 'count', on: busy && !down }];
+    else if (sc.save_place === 'before') lines = [{ text: '1 save place', on: busy || crashed }, { text: crashed ? '  crash here' : '', on: crashed, bad: true }, { text: '2 count', on: busy && !crashed }];
+    else lines = [{ text: '1 count', on: busy || crashed }, { text: crashed ? '  crash here' : '', on: crashed, bad: true }, { text: '2 save place', on: busy && !crashed }];
+    if (sc.keeps && !sc.crash_on.length) lines.splice(1, 1);
+    script(W * X.reader, rw, 'SCRIPT 2', 'reader.py', lines, down || crashed ? 'bad' : '',
+      { text: down ? 'STOPPED' : (crashed ? 'CRASHED' : 'running'), bad: down || crashed });
+    table(W * X.store, y - 19, now - pulse.minute < 400);
+    table(W * X.store, y + 19, now - pulse.wallet < 400);
   }
 
   // ---- The words and the numbers around the scene -------------------------------
@@ -15251,10 +15293,10 @@
     $('next').disabled = state.chapter === DATA.chapters.length - 1;
     $('again').textContent = c.tone === 'story' ? 'Start again' : (c.tone === 'fix' ? 'Play the fix again' : 'Play the fault again');
     $('t-transport').textContent = sc.transport;
-    $('t-processor').textContent = sc.processor;
+    $('t-processor').textContent = 'script 2: the ' + sc.processor;
     $('st-transport').classList.toggle('changed', sc.keeps);
     $('st-processor').classList.toggle('changed', sc.keeps);
-    $('speed').textContent = c.speed + ' times faster than real';
+    $('speed').textContent = c.speed === 1 ? 'at real speed' : c.speed + ' times faster than real';
     $('c-wait').hidden = !sc.keeps;
   }
 
@@ -15354,7 +15396,7 @@
     lastSpawn = state.clock;
     state.ended = false;
     state.playing = !reduceMotion && at === undefined;
-    dots = []; flashUntil = 0;
+    dots = []; flashUntil = 0; busyUntil = 0;
     var s = snapshot(state.clock);
     tapeLen = s.lines.length; headAt = s.lines.length - s.waiting;
     cols.forEach(function (part) { part.was = ''; });
