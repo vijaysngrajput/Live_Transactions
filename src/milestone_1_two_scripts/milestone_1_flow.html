@@ -81,6 +81,10 @@
   .flow { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 0 26px; align-items: stretch; margin-top: 4px; }
   .scene { position: relative; min-width: 0; }
   canvas { display: block; width: 100%; height: 270px; }
+  .caption { margin: 0 0 10px; padding: 10px 14px; min-height: 112px; border-left: 4px solid var(--neg); background: var(--bg); border-radius: 0 10px 10px 0; font-size: 16px; line-height: 1.4; }
+  .capnav { display: flex; gap: 6px; margin-top: 8px; }
+  .capnav .btn { padding: 3px 12px; font-size: 13px; }
+  .caption b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--neg); }
   .stations { position: relative; height: 62px; }
   .station { position: absolute; top: 0; width: 22%; transform: translateX(-50%); text-align: center; line-height: 1.3; }
   .station .role { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -215,6 +219,10 @@
     <div class="flow">
       <div class="scene">
         <canvas id="scene" role="img" aria-label="Messages travel from the phones to script 1, the sender. Then through the transport to script 2, the reader, which writes the store"></canvas>
+        <div class="caption" id="caption" hidden>
+          <b id="cap-step"></b><span id="cap-text"></span>
+          <div class="capnav"><button class="btn" id="cap-back" type="button">Step back</button><button class="btn" id="cap-next" type="button">Next step</button></div>
+        </div>
         <div class="stations">
           <div class="station" id="st-phones" aria-label="Phones" style="left:12%"><span class="role">send</span><span class="name">Phones</span><span class="tool">script 1: the sender</span></div>
           <div class="station" id="st-transport" aria-label="Transport" style="left:45%"><span class="role">carries</span><span class="name">Transport</span><span class="tool" id="t-transport"></span></div>
@@ -237,8 +245,8 @@
       <div class="tally" aria-label="The count so far today">
         <div class="plain"><b class="num" id="n-sent"></b><span>sent by the phones</span></div>
         <div class="plain"><b class="num" id="n-counted"></b><span>counted by the reader</span></div>
-        <div id="c-lost"><b class="num"></b><span>lost</span></div>
-        <div id="c-twice"><b class="num"></b><span>counted twice</span></div>
+        <div id="c-lost"><b class="num"></b><span>lost so far today</span></div>
+        <div id="c-twice"><b class="num"></b><span>counted twice so far today</span></div>
         <div id="c-wait" class="plain"><b class="num"></b><span>waiting in the file</span></div>
       </div>
       <p class="watch" id="watch" hidden></p>
@@ -14616,7 +14624,7 @@
    "scenario": "crash_after",
    "kicker": "Fault 2",
    "title": "Crash the reader between its two lines",
-   "text": "The reader now does two things for every message: it counts it, and it saves its place. They are two writes to two files. At 12:20:32 wallet W106 pays $19.78. The reader counts it, and crashes before it saves its place.",
+   "text": "The reader now does two things for every message: it counts it, and it saves its place. They are two writes to two files. At 12:20:32 wallet W106 pays $19.78. The stream stops there, and the picture shows that one payment in five slow steps.",
    "points": [
     "It starts again from its saved place. For the reader, that line was never read. So it counts the payment a second time.",
     "Wallet W106 ends the day at -$4.96. The answer key says $14.82.",
@@ -14626,11 +14634,56 @@
     "At-least-once"
    ],
    "code": "count(event)          # 1. count\n                      #    a crash here counts the transaction twice\nsave_place(next)      # 2. save the place",
-   "from": 3026000,
-   "to": 3046000,
+   "from": 3028000,
+   "to": 3036000,
    "speed": 1,
    "loop": false,
    "watch": "W106",
+   "closeup": {
+    "id": "W106-0007",
+    "line": 761,
+    "at": 3032830,
+    "label": "line 761: Wallet W106 pays $19.78",
+    "steps": [
+     {
+      "caption": "Wallet W106 pays $19.78. Script 1 adds it to the file: it is line 761. The reader's place is just before it.",
+      "head": "before",
+      "line": 0,
+      "state": "running",
+      "times": null
+     },
+     {
+      "caption": "Script 2 runs its line 1: count. The payment goes into the store. The place has not moved yet.",
+      "head": "before",
+      "line": 1,
+      "state": "running",
+      "times": 1,
+      "dot": "count"
+     },
+     {
+      "caption": "The reader crashes here, before line 2. The store has the payment. The saved place is still before the line.",
+      "head": "before",
+      "line": 0,
+      "state": "crashed",
+      "times": 1
+     },
+     {
+      "caption": "The reader is started again. It looks at its saved place. The place says: line 761 is not read yet.",
+      "head": "before",
+      "line": 0,
+      "state": "running",
+      "times": 1
+     },
+     {
+      "caption": "So it reads line 761 again, and counts the same payment a second time. Then it saves its place. Counted twice.",
+      "head": "after",
+      "line": 2,
+      "state": "running",
+      "times": 2,
+      "dot": "again"
+     }
+    ]
+   },
    "verdict": "counted twice 3"
   },
   {
@@ -14639,7 +14692,7 @@
    "scenario": "crash_before",
    "kicker": "Fault 2, the other way",
    "title": "Swap the two lines, and it is lost",
-   "text": "A teammate says: save the place first, then count. Play the same crash. The place is saved, the reader dies, and the payment is never counted. After the restart the reader is already past that line.",
+   "text": "A teammate says: save the place first, then count. So the two lines of the reader are swapped. Play the same crash on the same payment, in the same five slow steps, and watch the place.",
    "points": [
     "Wallet W106 ends the day at $34.60. The answer key says $14.82.",
     "With three crashes in the day: lost 3.",
@@ -14649,11 +14702,54 @@
     "At-most-once"
    ],
    "code": "save_place(next)      # 1. save the place\n                      #    a crash here loses the transaction\ncount(event)          # 2. count",
-   "from": 3026000,
-   "to": 3046000,
+   "from": 3028000,
+   "to": 3036000,
    "speed": 1,
    "loop": false,
    "watch": "W106",
+   "closeup": {
+    "id": "W106-0007",
+    "line": 761,
+    "at": 3032830,
+    "label": "line 761: Wallet W106 pays $19.78",
+    "steps": [
+     {
+      "caption": "Wallet W106 pays $19.78. Script 1 adds it to the file: it is line 761. The reader's place is just before it.",
+      "head": "before",
+      "line": 0,
+      "state": "running",
+      "times": null
+     },
+     {
+      "caption": "Script 2 runs its line 1: save place. The place moves past line 761. The payment is not counted yet.",
+      "head": "after",
+      "line": 1,
+      "state": "running",
+      "times": null
+     },
+     {
+      "caption": "The reader crashes here, before line 2. Count never ran. The store does not have the payment.",
+      "head": "after",
+      "line": 0,
+      "state": "crashed",
+      "times": null
+     },
+     {
+      "caption": "The reader is started again. It looks at its saved place. The place says: line 761 is already read.",
+      "head": "after",
+      "line": 0,
+      "state": "running",
+      "times": null
+     },
+     {
+      "caption": "So it waits for line 762. It never goes back. The payment is in the file, and it is never counted. Lost.",
+      "head": "after",
+      "line": 0,
+      "state": "running",
+      "times": 0
+     }
+    ]
+   },
    "verdict": "lost 3"
   }
  ],
@@ -14909,7 +15005,8 @@
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var FACTORS = { correct: 'Correct', fresh: 'Fresh', fast: 'Fast', survives: 'Survives', cost: 'Cost', effort: 'Effort' };
   var KIND = { t: 'adds', p: 'pays', r: 'gets back' };
-  var state = { chapter: 0, clock: 0, playing: !reduceMotion, ended: false, last: null };
+  var state = { chapter: 0, clock: 0, playing: !reduceMotion, ended: false, last: null, cu: { step: -1, t: 0, done: false } };
+  var STEP_MS = 4200;
   var chapEls = [], wordEls = {}, cols = [], labels = [], shown = {};
 
   function el(tag, cls, text) {
@@ -15005,8 +15102,14 @@
   function inDown(e, sc) { return !!sc.down && e[5] >= sc.down[0] && e[5] < sc.down[1]; }
   function countedAt(e, sc) { return inDown(e, sc) && sc.keeps ? sc.down[1] : e[5]; }
 
+  // In a close-up, one payment is counted step by step: not yet, once, twice, or never.
+  function cuStep() {
+    var cu = chapter().closeup;
+    if (!cu || (state.cu.step < 0 && !state.cu.done)) return null;
+    return cu.steps[state.cu.done ? cu.steps.length - 1 : state.cu.step];
+  }
   function snapshot(clock) {
-    var sc = scenario(), ch = chapter();
+    var sc = scenario(), ch = chapter(), step = cuStep(), focus = ch.closeup ? ch.closeup.id : '';
     var s = { sent: 0, counted: 0, lost: 0, twice: 0, waiting: 0, dash: {}, key: {}, watchDash: 0, watchKey: 0, recent: [], lines: [] };
     for (var i = 0; i < EV.length; i++) {
       var e = EV[i];
@@ -15019,7 +15122,12 @@
       }
       if (wallet === ch.watch) s.watchKey += signed;
       var fate = '';
-      if (countedAt(e, sc) > clock) { s.waiting++; fate = 'wait'; }
+      if (e[0] === focus) {
+        s.focus = s.lines.length;
+        n = step ? step.times : null;
+      }
+      if (n === null) { s.waiting++; fate = 'wait'; }
+      else if (countedAt(e, sc) > clock) { s.waiting++; fate = 'wait'; }
       else {
         s.counted += n;
         if (n === 0) { s.lost++; fate = 'bad'; }
@@ -15099,6 +15207,7 @@
     var end = W * X.tape2 - cellW() / 2;
     send(e[1], false, [[sOut, y]].concat(arc(sOut, y, end, y - 14, H * .2).slice(1)), LEG / 9, LEG, null);
     if (down) return;                                                                             // it waits there
+    if (chapter().closeup && chapter().closeup.id === e[0]) return;                               // shown close up, step by step
     var read = LEG * 2 + 200;
     send(e[1], n === 0, [[end, y], [rIn, y]], LEG * .8, read, null);                              // script 2 reads the line
     if (n === 0) { crash(read + LEG * .8); return; }
@@ -15180,7 +15289,8 @@
   function draw(s, now) {
     var sc = scenario(), y = mid();
     var down = !!sc.down && state.clock >= sc.down[0] && state.clock < sc.down[1];
-    var crashed = now < flashUntil, busy = now < busyUntil;
+    var crashed = now < flashUntil, busy = now < busyUntil, shown1 = busy || crashed, shown2 = busy && !crashed, close = cuStep();
+    if (close) { crashed = close.state === 'crashed'; shown1 = close.line === 1; shown2 = close.line === 2; }
     var sw = senderW(), rw = readerW();
     var sOut = W * X.sender + sw / 2, rIn = W * X.reader - rw / 2, rOut = W * X.reader + rw / 2;
     ctx.clearRect(0, 0, W, H);
@@ -15208,7 +15318,8 @@
       // The file: a tape of lines. Script 1 adds a line at the right end. The marker is script 2's place.
       var cw = cellW(), right = W * X.tape2;
       tapeLen += (s.lines.length - tapeLen) * (reduceMotion ? 1 : .12);
-      var read = s.lines.length - s.waiting;
+      var read = s.lines.length - s.waiting, step = cuStep();
+      if (step && s.focus !== undefined) read = s.focus + (step.head === 'after' ? 1 : 0);
       headAt += (read - headAt) * (reduceMotion ? 1 : .08);
       ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(right + 4, y); ctx.lineTo(rIn, y); ctx.stroke();
@@ -15219,16 +15330,25 @@
         ctx.fillStyle = fate === 'wait' ? colours['warn-soft'] : (fate === 'bad' || fate === 'twice' ? colours['neg-soft'] : colours.bg);
         ctx.strokeStyle = fate === 'wait' ? colours.warn : (fate === 'bad' || fate === 'twice' ? colours.neg : colours.muted);
         ctx.lineWidth = 1.2;
+        if (j === s.focus && step) { ctx.lineWidth = 2.5; ctx.strokeStyle = fate === 'wait' ? colours.warn : (fate ? colours.neg : colours.accent); }
         roundRect(cx + 1.5, y - 13, cw - 3, 26, 3); ctx.fill(); ctx.stroke();
       }
       ctx.restore();
+      if (step && s.focus !== undefined) {
+        var fx = right - (tapeLen - s.focus) * cw + cw / 2;
+        ctx.strokeStyle = colours.muted; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(fx, y - 15); ctx.lineTo(fx, y - 52); ctx.stroke();
+        text(chapter().closeup.label, Math.min(fx, W * .5), y - 58, colours.ink, true);
+      }
       var hx = Math.max(W * X.tape1, right - (tapeLen - headAt) * cw);
       ctx.fillStyle = down ? colours.neg : colours.accent;
       ctx.beginPath(); ctx.moveTo(hx, y + 18); ctx.lineTo(hx - 7, y + 30); ctx.lineTo(hx + 7, y + 30); ctx.closePath(); ctx.fill();
       text('reader.place', hx, y + 45, down ? colours.neg : colours.accent, true, true);
       text('how far script 2 has read', hx, y + 60, colours.muted);
-      text('events.log', (W * X.tape1 + right) / 2, y - 38, colours.ink, true, true);
-      text(s.lines.length.toLocaleString('en-US') + ' lines' + (s.waiting ? ', ' + s.waiting + ' not read yet' : ', all read'), (W * X.tape1 + right) / 2, y - 22, s.waiting ? colours.warn : colours.muted, !!s.waiting);
+      if (!step) {
+        text('events.log', (W * X.tape1 + right) / 2, y - 38, colours.ink, true, true);
+        text(s.lines.length.toLocaleString('en-US') + ' lines' + (s.waiting ? ', ' + s.waiting + ' not read yet' : ', all read'), (W * X.tape1 + right) / 2, y - 22, s.waiting ? colours.warn : colours.muted, !!s.waiting);
+      } else text('events.log', W * X.tape1 + 30, y - 22, colours.muted, true, true);
     }
 
     ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
@@ -15258,8 +15378,8 @@
     script(W * X.sender, sw, 'SCRIPT 1', 'sender.py', [{ text: sc.keeps ? 'add to file' : 'hand to reader' }], '', null);
     var lines;
     if (!sc.keeps) lines = [{ text: 'count', on: busy && !down }];
-    else if (sc.save_place === 'before') lines = [{ text: '1 save place', on: busy || crashed }, { text: crashed ? '  crash here' : '', on: crashed, bad: true }, { text: '2 count', on: busy && !crashed }];
-    else lines = [{ text: '1 count', on: busy || crashed }, { text: crashed ? '  crash here' : '', on: crashed, bad: true }, { text: '2 save place', on: busy && !crashed }];
+    else if (sc.save_place === 'before') lines = [{ text: '1 save place', on: shown1 }, { text: crashed ? '  crash here' : '', on: crashed, bad: true }, { text: '2 count', on: shown2 }];
+    else lines = [{ text: '1 count', on: shown1 }, { text: crashed ? '  crash here' : '', on: crashed, bad: true }, { text: '2 save place', on: shown2 }];
     if (sc.keeps && !sc.crash_on.length) lines.splice(1, 1);
     script(W * X.reader, rw, 'SCRIPT 2', 'reader.py', lines, down || crashed ? 'bad' : '',
       { text: down ? 'STOPPED' : (crashed ? 'CRASHED' : 'running'), bad: down || crashed });
@@ -15371,10 +15491,38 @@
 
   // ---- The clock -----------------------------------------------------------------
 
+  // One step of a close-up begins: a message may travel from the line to the reader, and on to the store.
+  function enterStep(index) {
+    var cu = chapter().closeup, step = cu.steps[index], y = mid();
+    state.cu.step = index; state.cu.t = 0;
+    if (!step.dot) return;
+    var e = EV.filter(function (row) { return row[0] === cu.id; })[0], s = snapshot(state.clock);
+    var x = W * X.tape2 - (s.lines.length - s.focus) * cellW() + cellW() / 2, bad = step.dot === 'again';
+    send(e[1], bad, [[x, y], [W * X.reader - readerW() / 2, y]], 1100, 300, null);
+    send(e[1], bad, [[W * X.reader + readerW() / 2, y], [W * X.store - 22, y]], 900, 1700, intoStore(e));
+  }
+  function renderCaption() {
+    var cu = chapter().closeup, step = cuStep();
+    $('caption').hidden = !cu;
+    if (!cu) return;
+    var index = state.cu.done ? cu.steps.length - 1 : state.cu.step;
+    put('cap-step', step ? 'Step ' + (index + 1) + ' of ' + cu.steps.length + (state.cu.done ? ' · the end' : '') : 'In a moment');
+    put('cap-text', step ? step.caption : 'The stream stops at one payment, and shows it close up.');
+  }
+
   function frame(now) {
-    var c = chapter();
-    if (state.playing && state.last !== null) {
+    var c = chapter(), cu = c.closeup, dt = state.last === null ? 0 : Math.min(100, now - state.last);
+    if (state.playing && cu && !state.cu.done && state.clock >= cu.at) {
+      // The clock stands still while one payment is shown close up.
+      if (state.cu.step < 0) enterStep(0);
+      state.cu.t += dt;
+      if (state.cu.t >= STEP_MS) {
+        if (state.cu.step < cu.steps.length - 1) enterStep(state.cu.step + 1);
+        else { state.cu.done = true; state.playing = false; state.ended = true; }
+      }
+    } else if (state.playing && state.last !== null) {
       state.clock += Math.min(100, now - state.last) * c.speed;
+      if (cu && !state.cu.done && state.clock > cu.at) state.clock = cu.at;
       if (state.clock >= c.to) {
         if (c.loop) { state.clock = c.from; lastSpawn = c.from; }
         else { state.clock = c.to; state.playing = false; state.ended = true; }
@@ -15385,6 +15533,7 @@
     state.last = now;
     var s = snapshot(state.clock);
     renderNumbers(s);
+    renderCaption();
     draw(s, now);
     requestAnimationFrame(frame);
   }
@@ -15397,6 +15546,9 @@
     state.ended = false;
     state.playing = !reduceMotion && at === undefined;
     dots = []; flashUntil = 0; busyUntil = 0;
+    state.cu = { step: -1, t: 0, done: !!c.closeup && at !== undefined && at >= c.closeup.at };
+    if (state.cu.done) { state.clock = c.closeup.at; state.ended = true; }
+    shown = {};
     var s = snapshot(state.clock);
     tapeLen = s.lines.length; headAt = s.lines.length - s.waiting;
     cols.forEach(function (part) { part.was = ''; });
@@ -15411,6 +15563,19 @@
   $('next').addEventListener('click', function () { if (state.chapter < DATA.chapters.length - 1) open(state.chapter + 1); });
   $('again').addEventListener('click', function () { open(state.chapter); state.playing = true; });
   $('play').addEventListener('click', togglePlay);
+  // In a close-up you can also step by hand. That stops the automatic play.
+  function stepBy(delta) {
+    var cu = chapter().closeup;
+    if (!cu) return;
+    var index = (state.cu.done ? cu.steps.length - 1 : Math.max(0, state.cu.step)) + delta;
+    if (index < 0 || index >= cu.steps.length) return;
+    state.clock = cu.at; state.playing = false; state.ended = false; state.cu.done = false;
+    dots = [];
+    enterStep(index);
+    if (index === cu.steps.length - 1) { state.cu.done = true; state.ended = true; }
+  }
+  $('cap-back').addEventListener('click', function () { stepBy(-1); });
+  $('cap-next').addEventListener('click', function () { stepBy(1); });
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowRight' && state.chapter < DATA.chapters.length - 1) open(state.chapter + 1);

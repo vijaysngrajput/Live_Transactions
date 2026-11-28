@@ -202,7 +202,30 @@ def chapters() -> list[dict]:
     top_up = next(t for t in down if t.kind == "top_up")
     minute = "2026-11-27T12:20"
     stop = {"from": ms(planted.at(12, 19, 50)), "to": ms(planted.at(12, 20, 26)), "speed": 1.5}
-    crash = {"from": ms(planted.at(12, 20, 26)), "to": ms(planted.at(12, 20, 46)), "speed": 1}
+    crash = {"from": ms(planted.at(12, 20, 28)), "to": ms(planted.at(12, 20, 36)), "speed": 1}
+    stream = list(messages())
+    line = stream.index(victim) + 1
+    # The clock stops here, just before the next message, and the page shows this one payment close up.
+    freeze = min(ms(victim.sent_time) + 1800, ms(stream[line].sent_time) - 1)
+    what = f"Wallet {victim.wallet_id} pays {money(victim.amount_cents)}"
+
+    def closeup(steps: list[dict]) -> dict:
+        return {"id": victim.transaction_id, "line": line, "at": freeze, "label": f"line {line:,}: {what}", "steps": steps}
+
+    count_first = closeup([
+        {"caption": f"{what}. Script 1 adds it to the file: it is line {line:,}. The reader's place is just before it.", "head": "before", "line": 0, "state": "running", "times": None},
+        {"caption": "Script 2 runs its line 1: count. The payment goes into the store. The place has not moved yet.", "head": "before", "line": 1, "state": "running", "times": 1, "dot": "count"},
+        {"caption": "The reader crashes here, before line 2. The store has the payment. The saved place is still before the line.", "head": "before", "line": 0, "state": "crashed", "times": 1},
+        {"caption": f"The reader is started again. It looks at its saved place. The place says: line {line:,} is not read yet.", "head": "before", "line": 0, "state": "running", "times": 1},
+        {"caption": f"So it reads line {line:,} again, and counts the same payment a second time. Then it saves its place. Counted twice.", "head": "after", "line": 2, "state": "running", "times": 2, "dot": "again"},
+    ])
+    place_first = closeup([
+        {"caption": f"{what}. Script 1 adds it to the file: it is line {line:,}. The reader's place is just before it.", "head": "before", "line": 0, "state": "running", "times": None},
+        {"caption": f"Script 2 runs its line 1: save place. The place moves past line {line:,}. The payment is not counted yet.", "head": "after", "line": 1, "state": "running", "times": None},
+        {"caption": "The reader crashes here, before line 2. Count never ran. The store does not have the payment.", "head": "after", "line": 0, "state": "crashed", "times": None},
+        {"caption": f"The reader is started again. It looks at its saved place. The place says: line {line:,} is already read.", "head": "after", "line": 0, "state": "running", "times": None},
+        {"caption": f"So it waits for line {line + 1:,}. It never goes back. The payment is in the file, and it is never counted. Lost.", "head": "after", "line": 0, "state": "running", "times": 0},
+    ])
     return [
         {
             "id": "business", "tone": "story", "scenario": "quiet", "kicker": "The business",
@@ -258,7 +281,7 @@ def chapters() -> list[dict]:
             "id": "crash_after", "tone": "fault", "scenario": "crash_after", "kicker": "Fault 2",
             "title": "Crash the reader between its two lines",
             "text": "The reader now does two things for every message: it counts it, and it saves its place. They are two writes to two files. "
-            f"At 12:20:32 wallet {victim.wallet_id} pays {money(victim.amount_cents)}. The reader counts it, and crashes before it saves its place.",
+            f"At 12:20:32 wallet {victim.wallet_id} pays {money(victim.amount_cents)}. The stream stops there, and the picture shows that one payment in five slow steps.",
             "points": [
                 "It starts again from its saved place. For the reader, that line was never read. So it counts the payment a second time.",
                 f"Wallet {victim.wallet_id} ends the day at {wallet_text(f['crash_after']['final'], victim.wallet_id)}. The answer key says {wallet_text(key, victim.wallet_id)}.",
@@ -266,14 +289,14 @@ def chapters() -> list[dict]:
             ],
             "words": ["At-least-once"],
             "code": "count(event)          # 1. count\n                      #    a crash here counts the transaction twice\nsave_place(next)      # 2. save the place",
-            **crash, "loop": False, "watch": victim.wallet_id,
+            **crash, "loop": False, "watch": victim.wallet_id, "closeup": count_first,
             "verdict": f"counted twice {f['crash_after']['run'].result['doubled']}",
         },
         {
             "id": "crash_before", "tone": "fault", "scenario": "crash_before", "kicker": "Fault 2, the other way",
             "title": "Swap the two lines, and it is lost",
-            "text": "A teammate says: save the place first, then count. Play the same crash. The place is saved, the reader dies, and the payment is never counted. "
-            "After the restart the reader is already past that line.",
+            "text": "A teammate says: save the place first, then count. So the two lines of the reader are swapped. "
+            "Play the same crash on the same payment, in the same five slow steps, and watch the place.",
             "points": [
                 f"Wallet {victim.wallet_id} ends the day at {wallet_text(f['crash_before']['final'], victim.wallet_id)}. The answer key says {wallet_text(key, victim.wallet_id)}.",
                 f"With three crashes in the day: lost {f['crash_before']['run'].result['lost']}.",
@@ -281,7 +304,7 @@ def chapters() -> list[dict]:
             ],
             "words": ["At-most-once"],
             "code": "save_place(next)      # 1. save the place\n                      #    a crash here loses the transaction\ncount(event)          # 2. count",
-            **crash, "loop": False, "watch": victim.wallet_id,
+            **crash, "loop": False, "watch": victim.wallet_id, "closeup": place_first,
             "verdict": f"lost {f['crash_before']['run'].result['lost']}",
         },
     ]

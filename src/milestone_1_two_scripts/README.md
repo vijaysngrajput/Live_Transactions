@@ -22,7 +22,7 @@ There is no earlier milestone, so nothing is "still wrong" yet. This milestone m
 
 | Notebooks | Tests | Drills | Planted cases seen | Planted cases fixed | New words | Docker containers |
 |---|---|---|---|---|---|---|
-| 8 | 64 | 4 | 2 | 1 | 11 | 0 |
+| 8 | 65 | 4 | 2 | 1 | 11 | 0 |
 
 Case 1, the stopped reader, is fixed here. Case 2, the crash between two lines, is seen here and fixed in milestone 3.
 

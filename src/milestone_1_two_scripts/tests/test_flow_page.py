@@ -111,6 +111,25 @@ def test_the_second_fault_is_shown_in_both_orders_of_the_two_lines():
     assert first["watch"] == second["watch"] == "W106"
 
 
+def test_each_crash_is_shown_close_up_in_five_steps_that_end_on_what_the_real_run_did():
+    data = flow_data.page_data()
+    first, second = data["chapters"][4]["closeup"], data["chapters"][5]["closeup"]
+    for closeup, scenario in ((first, "crash_after"), (second, "crash_before")):
+        assert closeup["id"] == "W106-0007" and closeup["line"] == 761
+        assert closeup["label"] == "line 761: Wallet W106 pays $19.78"
+        assert len(closeup["steps"]) == 5 and all(step["caption"] for step in closeup["steps"])
+        assert [step["state"] for step in closeup["steps"]].count("crashed") == 1
+        assert closeup["steps"][-1]["times"] == data["scenarios"][scenario]["counted"][closeup["id"]]
+        sent = next(row[5] for row in data["events"] if row[0] == closeup["id"])
+        later = next(row[5] for row in data["events"] if row[5] > sent)
+        assert sent < closeup["at"] < later  # the clock stops while this payment is the newest line
+    # Count first: the place stays behind the line until the very end. Place first: it moves at once.
+    assert [step["head"] for step in first["steps"]] == ["before", "before", "before", "before", "after"]
+    assert [step["head"] for step in second["steps"]] == ["before", "after", "after", "after", "after"]
+    assert [step["times"] for step in first["steps"]] == [None, 1, 1, 1, 2]
+    assert [step["times"] for step in second["steps"]] == [None, None, None, None, 0]
+
+
 def test_every_word_of_the_milestone_is_met_in_a_part_of_the_story():
     data = flow_data.page_data()
     words = {w["term"]: w["meaning"] for w in data["words"]}
