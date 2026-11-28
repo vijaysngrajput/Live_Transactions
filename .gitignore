@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets and local configuration
+.env
+.env.*
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Everything made by running the project: the event file, the reader's place, the small database
+data/
+src/*/data/
+
+# A learner's own lab results (the answer key is kept)
+src/*/notebooks/results/*
+!src/*/notebooks/results/answer_key*.json

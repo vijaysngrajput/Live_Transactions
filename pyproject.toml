@@ -1,0 +1,42 @@
+[project]
+name = "live-transactions-event-to-dashboard"
+version = "0.1.0"
+description = "A learning project: take a transaction from the moment it happens to a number on a live dashboard, and say why that number is right."
+requires-python = ">=3.12"
+dependencies = [
+    "ipykernel>=7.0.0",
+    "nbclient>=0.10.0",
+    "nbformat>=5.10.0",
+    "pandas>=2.3.0",
+    "psutil>=7.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.0",
+    "ruff>=0.14.0",
+]
+
+# What the learner is given is installed into the virtual environment,
+# so every milestone can reach it: the generator, the compare script, the drills, the scorecard.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["generator", "compare", "drills", "scorecard"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*.ipynb", "spike"]
+src = ["src/*", "src/*/tests", "."]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"*.ipynb" = ["E501", "E402"]
+
+# Tests are run per folder: `uv run pytest generator`, `uv run pytest compare`,
+# or `uv run pytest` inside src/<milestone>/.

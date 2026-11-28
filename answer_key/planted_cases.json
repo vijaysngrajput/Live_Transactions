@@ -1,0 +1,618 @@
+{
+ "about": "The planted cases of the fixed stream. Money is in whole cents. A case that says 'not built yet' gets its wrong number when its milestone is built and measured.",
+ "cases": [
+  {
+   "case": 1,
+   "name": "The reader is stopped for ten seconds",
+   "moment": "2026-11-27T12:20:00.000 to 2026-11-27T12:20:10.000",
+   "what_goes_wrong": "With nothing between the two scripts, every transaction sent in those ten seconds is lost.",
+   "who": "The payments lead sees a drop that is not real. A customer's top-up does not show in their balance.",
+   "first_seen": 1,
+   "fixed_in": 1,
+   "what_fixes_it": "Write every event to a file first. The reader follows the file, and reads what it missed when it comes back.",
+   "events": [
+    {
+     "transaction_id": "W047-0010",
+     "kind": "payment",
+     "amount_cents": 252,
+     "merchant_category": "cafe",
+     "happened_at": "2026-11-27T12:20:02.988",
+     "event_time": "2026-11-27T12:20:02.988",
+     "sent_time": "2026-11-27T12:20:03.285"
+    },
+    {
+     "transaction_id": "W092-0014",
+     "kind": "payment",
+     "amount_cents": 563,
+     "merchant_category": "cafe",
+     "happened_at": "2026-11-27T12:20:02.731",
+     "event_time": "2026-11-27T12:20:02.731",
+     "sent_time": "2026-11-27T12:20:03.366"
+    },
+    {
+     "transaction_id": "W037-0001",
+     "kind": "top_up",
+     "amount_cents": 5000,
+     "merchant_category": "",
+     "happened_at": "2026-11-27T12:20:05.021",
+     "event_time": "2026-11-27T12:20:05.021",
+     "sent_time": "2026-11-27T12:20:05.503"
+    },
+    {
+     "transaction_id": "W002-0017",
+     "kind": "payment",
+     "amount_cents": 2706,
+     "merchant_category": "pharmacy",
+     "happened_at": "2026-11-27T12:20:07.194",
+     "event_time": "2026-11-27T12:20:07.194",
+     "sent_time": "2026-11-27T12:20:07.785"
+    }
+   ],
+   "wrong": {
+    "lost": 4,
+    "doubled": 0
+   },
+   "right": {
+    "lost": 0,
+    "doubled": 0
+   },
+   "wrong_minutes": [
+    {
+     "minute": "2026-11-27T12:20",
+     "merchant_category": "cafe",
+     "right_payments": 3,
+     "right_amount_cents": 1101,
+     "wrong_payments": 1,
+     "wrong_amount_cents": 286
+    },
+    {
+     "minute": "2026-11-27T12:20",
+     "merchant_category": "pharmacy",
+     "right_payments": 6,
+     "right_amount_cents": 11233,
+     "wrong_payments": 5,
+     "wrong_amount_cents": 8527
+    }
+   ],
+   "wrong_wallets": [
+    {
+     "wallet_id": "W047",
+     "right_balance_cents": 150,
+     "wrong_balance_cents": 402
+    },
+    {
+     "wallet_id": "W092",
+     "right_balance_cents": 966,
+     "wrong_balance_cents": 1529
+    },
+    {
+     "wallet_id": "W037",
+     "right_balance_cents": 9,
+     "wrong_balance_cents": -4991
+    },
+    {
+     "wallet_id": "W002",
+     "right_balance_cents": 15,
+     "wrong_balance_cents": 2721
+    }
+   ]
+  },
+  {
+   "case": 2,
+   "name": "The reader crashes between writing and saving its place",
+   "moment": "Three crashes: 2026-11-27T11:47:05.855, 2026-11-27T12:20:32.565, 2026-11-27T12:41:17.391",
+   "what_goes_wrong": "The reader does two things for every transaction: it counts it, and it saves its place. A crash between the two counts the transaction twice, or loses it. It depends only on which of the two comes first.",
+   "who": "Customers. A payment counted twice is money that seems to vanish. A lost top-up is money that never arrived.",
+   "first_seen": 1,
+   "fixed_in": 3,
+   "what_fixes_it": "Make counting the same transaction_id twice change nothing, and write the count and the place together.",
+   "events": [
+    {
+     "transaction_id": "W098-0001",
+     "kind": "top_up",
+     "amount_cents": 6000,
+     "merchant_category": "",
+     "happened_at": "2026-11-27T11:47:05.253",
+     "event_time": "2026-11-27T11:47:05.253",
+     "sent_time": "2026-11-27T11:47:05.855"
+    },
+    {
+     "transaction_id": "W106-0007",
+     "kind": "payment",
+     "amount_cents": 1978,
+     "merchant_category": "pharmacy",
+     "happened_at": "2026-11-27T12:20:32.345",
+     "event_time": "2026-11-27T12:20:32.345",
+     "sent_time": "2026-11-27T12:20:32.565"
+    },
+    {
+     "transaction_id": "W024-0011",
+     "kind": "refund",
+     "amount_cents": 821,
+     "merchant_category": "groceries",
+     "happened_at": "2026-11-27T12:41:17.090",
+     "event_time": "2026-11-27T12:41:17.090",
+     "sent_time": "2026-11-27T12:41:17.391"
+    }
+   ],
+   "wrong": {
+    "place_saved_after_counting": {
+     "lost": 0,
+     "doubled": 3
+    },
+    "place_saved_before_counting": {
+     "lost": 3,
+     "doubled": 0
+    }
+   },
+   "right": {
+    "lost": 0,
+    "doubled": 0
+   },
+   "wrong_minutes_when_doubled": [
+    {
+     "minute": "2026-11-27T12:20",
+     "merchant_category": "pharmacy",
+     "right_payments": 6,
+     "right_amount_cents": 11233,
+     "wrong_payments": 7,
+     "wrong_amount_cents": 13211
+    }
+   ],
+   "wrong_wallets_when_doubled": [
+    {
+     "wallet_id": "W098",
+     "right_balance_cents": 162,
+     "wrong_balance_cents": 6162
+    },
+    {
+     "wallet_id": "W106",
+     "right_balance_cents": 1482,
+     "wrong_balance_cents": -496
+    },
+    {
+     "wallet_id": "W024",
+     "right_balance_cents": 447,
+     "wrong_balance_cents": 1268
+    }
+   ],
+   "wrong_minutes_when_lost": [
+    {
+     "minute": "2026-11-27T12:20",
+     "merchant_category": "pharmacy",
+     "right_payments": 6,
+     "right_amount_cents": 11233,
+     "wrong_payments": 5,
+     "wrong_amount_cents": 9255
+    }
+   ],
+   "wrong_wallets_when_lost": [
+    {
+     "wallet_id": "W098",
+     "right_balance_cents": 162,
+     "wrong_balance_cents": -5838
+    },
+    {
+     "wallet_id": "W106",
+     "right_balance_cents": 1482,
+     "wrong_balance_cents": 3460
+    },
+    {
+     "wallet_id": "W024",
+     "right_balance_cents": 447,
+     "wrong_balance_cents": -374
+    }
+   ]
+  },
+  {
+   "case": 3,
+   "name": "A top-up and a payment for one wallet arrive in the wrong order",
+   "moment": "2026-11-27T12:12:03.000",
+   "what_goes_wrong": "The wallet has $1.80. A top-up of $50.00 and a payment of $36.40 are 1.2 seconds apart. Read in the wrong order, the balance goes to -$34.60.",
+   "who": "The customer sees a balance below zero, or the payment is refused.",
+   "first_seen": 2,
+   "fixed_in": 2,
+   "what_fixes_it": "Send every message with the wallet as its key. One wallet then stays in one partition, and order is kept inside a partition.",
+   "events": [
+    {
+     "transaction_id": "W090-0003",
+     "kind": "top_up",
+     "amount_cents": 5000,
+     "merchant_category": "",
+     "happened_at": "2026-11-27T12:12:03.000",
+     "event_time": "2026-11-27T12:12:03.000",
+     "sent_time": "2026-11-27T12:12:03.432"
+    },
+    {
+     "transaction_id": "W090-0004",
+     "kind": "payment",
+     "amount_cents": 3640,
+     "merchant_category": "groceries",
+     "happened_at": "2026-11-27T12:12:04.200",
+     "event_time": "2026-11-27T12:12:04.200",
+     "sent_time": "2026-11-27T12:12:04.614"
+    }
+   ],
+   "wrong": {
+    "lowest_balance_cents": -3460
+   },
+   "right": {
+    "lowest_balance_cents": 0
+   }
+  },
+  {
+   "case": 4,
+   "name": "The app sends one payment twice after a timeout",
+   "moment": "Switched on from milestone 2: the generator sends some messages a second time",
+   "what_goes_wrong": "The same transaction_id arrives twice. A reader that only adds up counts it twice.",
+   "who": "The customer, who paid once and is charged twice.",
+   "first_seen": 2,
+   "fixed_in": 3,
+   "what_fixes_it": "An idempotent reader: the same transaction_id twice changes nothing.",
+   "events": [],
+   "wrong": null,
+   "right": {
+    "doubled": 0
+   },
+   "measured_in": "milestone 2, not built yet"
+  },
+  {
+   "case": 5,
+   "name": "A reader joins or leaves the group while work is in hand",
+   "moment": "A drill of milestone 2: a second reader joins at 12:20:30",
+   "what_goes_wrong": "Work that one reader had not committed is done again by another reader.",
+   "who": "Customers and the payments lead: transactions counted twice.",
+   "first_seen": 2,
+   "fixed_in": 3,
+   "what_fixes_it": "An idempotent reader.",
+   "events": [],
+   "wrong": null,
+   "right": {
+    "doubled": 0
+   },
+   "measured_in": "milestone 2, not built yet"
+  },
+  {
+   "case": 6,
+   "name": "One message is not valid",
+   "moment": "Switched on from milestone 2: one message at 12:25:00 is not JSON",
+   "what_goes_wrong": "The reader fails on it, starts again, reads it again, and fails again. Its partition stops for ever.",
+   "who": "Everybody. Every transaction behind the broken message waits.",
+   "first_seen": 2,
+   "fixed_in": 3,
+   "what_fixes_it": "A dead-letter queue: the message is set aside with its reason, and the stream moves on.",
+   "events": [],
+   "wrong": null,
+   "right": {
+    "lost": 0
+   },
+   "measured_in": "milestone 2, not built yet"
+  },
+  {
+   "case": 7,
+   "name": "The store is down for twenty seconds",
+   "moment": "A drill of milestone 3: 12:22:00 to 12:22:20",
+   "what_goes_wrong": "Without retry, the transactions of those twenty seconds are lost. With careless retry, they are doubled.",
+   "who": "Customers and the payments lead.",
+   "first_seen": 3,
+   "fixed_in": 3,
+   "what_fixes_it": "Retry with backoff and a limit, and an idempotent write.",
+   "events": [],
+   "wrong": null,
+   "right": {
+    "lost": 0,
+    "doubled": 0
+   },
+   "measured_in": "milestone 3, not built yet"
+  },
+  {
+   "case": 8,
+   "name": "The app adds a field",
+   "moment": "Switched on in milestone 4: from 12:30:00 every message has a new field",
+   "what_goes_wrong": "An old reader must not break, and must not drop the message.",
+   "who": "The data team, when the app team releases.",
+   "first_seen": 4,
+   "fixed_in": 4,
+   "what_fixes_it": "A schema with a default value, kept in a schema registry that checks compatibility.",
+   "events": [],
+   "wrong": null,
+   "right": null,
+   "measured_in": "milestone 4, not built yet"
+  },
+  {
+   "case": 9,
+   "name": "The app renames `amount` and sends cents",
+   "moment": "Switched on in milestone 4: from 12:35:00",
+   "what_goes_wrong": "Every amount is empty, or 100 times too high, and still a valid number.",
+   "who": "Everybody who reads money: the payments lead and every customer.",
+   "first_seen": 4,
+   "fixed_in": 4,
+   "what_fixes_it": "The registry refuses the change before any message is sent. A message with an unknown schema goes to the dead-letter queue.",
+   "events": [],
+   "wrong": null,
+   "right": null,
+   "measured_in": "milestone 4, not built yet"
+  },
+  {
+   "case": 10,
+   "name": "A phone was offline for four minutes",
+   "moment": "No signal from 12:14:10 to 12:18:21",
+   "what_goes_wrong": "Three payments happened at 12:14, 12:15 and 12:17. They reach us at 12:18. A reader that uses the minute of arrival puts all three in 12:18.",
+   "who": "The payments lead: three minutes are too low and one is too high.",
+   "first_seen": 4,
+   "fixed_in": 5,
+   "what_fixes_it": "Use the event's own time, and wait for late events with a watermark.",
+   "seen_in_the_numbers_from": 1,
+   "events": [
+    {
+     "transaction_id": "W031-0002",
+     "kind": "payment",
+     "amount_cents": 480,
+     "merchant_category": "cafe",
+     "happened_at": "2026-11-27T12:14:40.000",
+     "event_time": "2026-11-27T12:14:40.000",
+     "sent_time": "2026-11-27T12:18:21.300"
+    },
+    {
+     "transaction_id": "W031-0003",
+     "kind": "payment",
+     "amount_cents": 2315,
+     "merchant_category": "groceries",
+     "happened_at": "2026-11-27T12:15:55.000",
+     "event_time": "2026-11-27T12:15:55.000",
+     "sent_time": "2026-11-27T12:18:21.350"
+    },
+    {
+     "transaction_id": "W031-0004",
+     "kind": "payment",
+     "amount_cents": 290,
+     "merchant_category": "transport",
+     "happened_at": "2026-11-27T12:17:05.000",
+     "event_time": "2026-11-27T12:17:05.000",
+     "sent_time": "2026-11-27T12:18:21.400"
+    }
+   ],
+   "wrong": {
+    "wrong_minute": 3,
+    "counted_in_minute": "2026-11-27T12:18"
+   },
+   "right": {
+    "wrong_minute": 0,
+    "minutes": [
+     "2026-11-27T12:14",
+     "2026-11-27T12:15",
+     "2026-11-27T12:17"
+    ]
+   }
+  },
+  {
+   "case": 11,
+   "name": "A phone was offline for forty minutes",
+   "moment": "No signal from 11:53:20 to 12:33:20",
+   "what_goes_wrong": "Two payments arrive forty minutes late. Before milestone 5 they land in the wrong minute. In milestone 5 they are past the watermark, and they are dropped in silence.",
+   "who": "The payments lead: money that moved is in no minute at all.",
+   "first_seen": 5,
+   "fixed_in": 6,
+   "what_fixes_it": "Keep late events: send them to their own output, and correct the minute.",
+   "seen_in_the_numbers_from": 1,
+   "events": [
+    {
+     "transaction_id": "W077-0002",
+     "kind": "payment",
+     "amount_cents": 3100,
+     "merchant_category": "restaurant",
+     "happened_at": "2026-11-27T11:53:20.000",
+     "event_time": "2026-11-27T11:53:20.000",
+     "sent_time": "2026-11-27T12:33:20.100"
+    },
+    {
+     "transaction_id": "W077-0003",
+     "kind": "payment",
+     "amount_cents": 1260,
+     "merchant_category": "pharmacy",
+     "happened_at": "2026-11-27T12:01:45.000",
+     "event_time": "2026-11-27T12:01:45.000",
+     "sent_time": "2026-11-27T12:33:20.150"
+    }
+   ],
+   "wrong": {
+    "wrong_minute": 2,
+    "counted_in_minute": "2026-11-27T12:33"
+   },
+   "right": {
+    "wrong_minute": 0,
+    "minutes": [
+     "2026-11-27T11:53",
+     "2026-11-27T12:01"
+    ]
+   }
+  },
+  {
+   "case": 12,
+   "name": "One partition gets no events for a while",
+   "moment": "A drill of milestone 5",
+   "what_goes_wrong": "The watermark stops, and no minute is closed.",
+   "who": "The payments lead: the dashboard stops moving, with no error.",
+   "first_seen": 5,
+   "fixed_in": 6,
+   "what_fixes_it": "A watermark per partition, and a rule for a partition that goes quiet.",
+   "events": [],
+   "wrong": null,
+   "right": null,
+   "measured_in": "milestone 5, not built yet"
+  },
+  {
+   "case": 13,
+   "name": "A phone's clock is two hours ahead",
+   "moment": "2026-11-27T12:10:00.541",
+   "what_goes_wrong": "Its event_time says 14:10. The watermark jumps two hours, and every honest event after it is late.",
+   "who": "The payments lead: the dashboard goes quiet at 12:10.",
+   "first_seen": 5,
+   "fixed_in": 6,
+   "what_fixes_it": "An event cannot happen after it was sent. Such an event_time is not trusted.",
+   "events": [
+    {
+     "transaction_id": "W102-0001",
+     "kind": "top_up",
+     "amount_cents": 5000,
+     "merchant_category": "",
+     "happened_at": "2026-11-27T12:10:00.000",
+     "event_time": "2026-11-27T14:10:00.000",
+     "sent_time": "2026-11-27T12:10:00.541"
+    },
+    {
+     "transaction_id": "W102-0002",
+     "kind": "payment",
+     "amount_cents": 625,
+     "merchant_category": "cafe",
+     "happened_at": "2026-11-27T12:26:30.000",
+     "event_time": "2026-11-27T14:26:30.000",
+     "sent_time": "2026-11-27T12:26:30.308"
+    }
+   ],
+   "wrong": null,
+   "right": {
+    "minute_of_the_payment": "2026-11-27T12:26"
+   },
+   "measured_in": "milestone 5, not built yet"
+  },
+  {
+   "case": 14,
+   "name": "Ten times the traffic for two minutes",
+   "moment": "A drill of milestone 6: the load script, 12:50:00 to 12:52:00",
+   "what_goes_wrong": "Lag grows, and the dashboard shows old numbers as if they were new.",
+   "who": "The payments lead, on the busiest day of the year.",
+   "first_seen": 6,
+   "fixed_in": 7,
+   "what_fixes_it": "Watch lag and freshness, and add partitions and readers.",
+   "events": [],
+   "wrong": null,
+   "right": null,
+   "measured_in": "milestone 6, not built yet"
+  },
+  {
+   "case": 15,
+   "name": "One merchant takes most of the traffic",
+   "moment": "A drill of milestone 7: the load script sends most payments to merchant M18",
+   "what_goes_wrong": "One partition and one reader do all the work.",
+   "who": "The payments lead: one part of the dashboard is far behind.",
+   "first_seen": 7,
+   "fixed_in": 7,
+   "what_fixes_it": "Find the hot key. Choose the key, and the number of partitions, with it in mind.",
+   "events": [],
+   "wrong": null,
+   "right": null,
+   "measured_in": "milestone 7, not built yet"
+  },
+  {
+   "case": 16,
+   "name": "We ship a bug that doubles refunds",
+   "moment": "A drill of milestone 7",
+   "what_goes_wrong": "Every refund gives the money back twice. A day of wrong balances.",
+   "who": "Every customer who had a refund, and finance.",
+   "first_seen": 7,
+   "fixed_in": 7,
+   "what_fixes_it": "Fix the code, replay the events from the log, and prove the numbers equal the answer key.",
+   "events": [],
+   "wrong": null,
+   "right": null,
+   "measured_in": "milestone 7, not built yet"
+  }
+ ],
+ "looks_wrong_and_is_not": [
+  {
+   "id": "A",
+   "name": "The same amount at the same shop, twice",
+   "moment": "2026-11-27T12:08:12.000",
+   "what_you_see": "Wallet W044 pays $3.75 at Kettle & Cup, and the same again 35 seconds later.",
+   "why_it_is_right": "Two coffees. The two messages have two different transaction ids. A duplicate has the same id.",
+   "what_a_pipeline_must_do": "Count both.",
+   "events": [
+    {
+     "transaction_id": "W044-0002",
+     "kind": "payment",
+     "amount_cents": 375,
+     "merchant_category": "cafe",
+     "happened_at": "2026-11-27T12:08:12.000",
+     "event_time": "2026-11-27T12:08:12.000",
+     "sent_time": "2026-11-27T12:08:12.845"
+    },
+    {
+     "transaction_id": "W044-0003",
+     "kind": "payment",
+     "amount_cents": 375,
+     "merchant_category": "cafe",
+     "happened_at": "2026-11-27T12:08:47.000",
+     "event_time": "2026-11-27T12:08:47.000",
+     "sent_time": "2026-11-27T12:08:47.357"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "name": "A minute with no payments at all",
+   "moment": "2026-11-27T11:43",
+   "what_you_see": "Nothing happens for one whole minute, before lunch. No row for that minute.",
+   "why_it_is_right": "Nobody paid. The minutes before and after are normal.",
+   "what_a_pipeline_must_do": "Not invent a row, and not raise an alert.",
+   "events": []
+  },
+  {
+   "id": "C",
+   "name": "A real rise at lunchtime",
+   "moment": "From 12:00",
+   "what_you_see": "About twice as many transactions per minute as before 12:00.",
+   "why_it_is_right": "People buy lunch.",
+   "what_a_pipeline_must_do": "Keep up, and not call it a fault.",
+   "events": []
+  },
+  {
+   "id": "D",
+   "name": "A wallet fifty cents under the alert limit",
+   "moment": "2026-11-27T12:40:05.000",
+   "what_you_see": "Wallet W059 pays $149.50 in three payments inside five minutes.",
+   "why_it_is_right": "The risk team's rule is more than $150.00. This is under it.",
+   "what_a_pipeline_must_do": "Raise no alert.",
+   "events": [
+    {
+     "transaction_id": "W059-0002",
+     "kind": "payment",
+     "amount_cents": 5500,
+     "merchant_category": "restaurant",
+     "happened_at": "2026-11-27T12:40:05.000",
+     "event_time": "2026-11-27T12:40:05.000",
+     "sent_time": "2026-11-27T12:40:05.551"
+    },
+    {
+     "transaction_id": "W059-0003",
+     "kind": "payment",
+     "amount_cents": 4650,
+     "merchant_category": "groceries",
+     "happened_at": "2026-11-27T12:42:15.000",
+     "event_time": "2026-11-27T12:42:15.000",
+     "sent_time": "2026-11-27T12:42:15.772"
+    },
+    {
+     "transaction_id": "W059-0004",
+     "kind": "payment",
+     "amount_cents": 4800,
+     "merchant_category": "pharmacy",
+     "happened_at": "2026-11-27T12:44:50.000",
+     "event_time": "2026-11-27T12:44:50.000",
+     "sent_time": "2026-11-27T12:44:50.823"
+    }
+   ]
+  }
+ ],
+ "the_one_true_alert": {
+  "wallet_id": "W058",
+  "at": "2026-11-27T12:39:20.000",
+  "spent_cents": 15450,
+  "since": "2026-11-27T12:36:10.000",
+  "transactions": [
+   "W058-0002",
+   "W058-0003",
+   "W058-0004"
+  ]
+ }
+}

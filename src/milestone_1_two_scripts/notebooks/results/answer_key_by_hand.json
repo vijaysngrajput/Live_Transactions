@@ -1,0 +1,29 @@
+{
+  "minute": "12:20",
+  "by_category": {
+    "cafe": {
+      "payments": 3,
+      "amount_cents": 1101
+    },
+    "pharmacy": {
+      "payments": 6,
+      "amount_cents": 11233
+    },
+    "groceries": {
+      "payments": 2,
+      "amount_cents": 4572
+    },
+    "restaurant": {
+      "payments": 3,
+      "amount_cents": 10384
+    },
+    "transport": {
+      "payments": 2,
+      "amount_cents": 1243
+    }
+  },
+  "wallet": "W037",
+  "wallet_balance_cents": 9,
+  "payments": 1152,
+  "paid_cents": 1767297
+}

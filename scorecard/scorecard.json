@@ -1,0 +1,308 @@
+{
+ "about": "One row per milestone and factor. `kind` says if a value was measured on a laptop or is an estimate. Run `command` to measure it again.",
+ "factors": [
+  {
+   "id": "correct",
+   "name": "Correct",
+   "question": "Does the dashboard equal the answer key?"
+  },
+  {
+   "id": "fresh",
+   "name": "Fresh",
+   "question": "How old is the number on the dashboard?"
+  },
+  {
+   "id": "fast",
+   "name": "Fast",
+   "question": "How many transactions per second can it take before it falls behind?"
+  },
+  {
+   "id": "survives",
+   "name": "Survives",
+   "question": "What happens when a part is stopped?"
+  },
+  {
+   "id": "cost",
+   "name": "Cost",
+   "question": "What does it use?"
+  },
+  {
+   "id": "effort",
+   "name": "Effort",
+   "question": "What must a person know and do to run it?"
+  }
+ ],
+ "milestones": [
+  {
+   "milestone": 1,
+   "name": "Two scripts",
+   "tools": "Plain Python, a file, SQLite",
+   "built": true,
+   "better": "Nothing is lost while the reader is down.",
+   "worse": "Still loses or doubles on a crash.",
+   "still_wrong": "One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die."
+  },
+  {
+   "milestone": 2,
+   "name": "Kafka",
+   "tools": "Kafka",
+   "built": false
+  },
+  {
+   "milestone": 3,
+   "name": "Counted once",
+   "tools": "Kafka, retries, a dead-letter queue",
+   "built": false
+  },
+  {
+   "milestone": 4,
+   "name": "Schemas",
+   "tools": "A schema registry",
+   "built": false
+  },
+  {
+   "milestone": 5,
+   "name": "Spark",
+   "tools": "PySpark Structured Streaming",
+   "built": false
+  },
+  {
+   "milestone": 6,
+   "name": "Flink",
+   "tools": "Apache Flink",
+   "built": false
+  },
+  {
+   "milestone": 7,
+   "name": "Live",
+   "tools": "ClickHouse, Grafana, alerts",
+   "built": false
+  }
+ ],
+ "measured": {
+  "1": {
+   "on": "macOS 26.5.1, arm64, Python 3.12.11",
+   "date": "2026-11-28"
+  }
+ },
+ "rows": [
+  {
+   "milestone": 1,
+   "factor": "correct",
+   "name": "lost",
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --pipeline file",
+   "note": "A quiet day: nothing is stopped."
+  },
+  {
+   "milestone": 1,
+   "factor": "correct",
+   "name": "doubled",
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --pipeline file",
+   "note": "A quiet day: nothing is stopped."
+  },
+  {
+   "milestone": 1,
+   "factor": "correct",
+   "name": "wrong_minute",
+   "label": "Wrong minute",
+   "value": 5,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --pipeline file",
+   "note": "The two phones that were offline. Nothing in this milestone looks at event_time."
+  },
+  {
+   "milestone": 1,
+   "factor": "fresh",
+   "name": "middle",
+   "label": "The middle value",
+   "value": 0.59,
+   "unit": "seconds",
+   "kind": "measured",
+   "command": "uv run python -m drills.freshness --milestone 1",
+   "note": "Minutes 12:14 to 12:19 of the stream, played at real speed: 118 transactions. Most of it is the phone: it takes up to 0.9 seconds to send."
+  },
+  {
+   "milestone": 1,
+   "factor": "fresh",
+   "name": "slowest_1_in_100",
+   "label": "The slowest 1 in 100",
+   "value": 146.4,
+   "unit": "seconds",
+   "kind": "measured",
+   "command": "uv run python -m drills.freshness --milestone 1",
+   "note": "A phone that was offline. The pipeline cannot make that faster. It can only put the money in the right minute, and it does not yet."
+  },
+  {
+   "milestone": 1,
+   "factor": "fast",
+   "name": "holds",
+   "label": "Keeps up at",
+   "value": 2000,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 1",
+   "note": "One reader, one file. It saves to the store and saves its place for every single transaction."
+  },
+  {
+   "milestone": 1,
+   "factor": "fast",
+   "name": "falls_behind_at",
+   "label": "Falls behind at",
+   "value": 4000,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 1",
+   "note": "There is no way to add a second reader: two readers would both count every line."
+  },
+  {
+   "milestone": 1,
+   "factor": "survives",
+   "name": "stop_reader_before",
+   "label": "Stop the reader for 10 seconds, with nothing between the two scripts",
+   "value": "lost 4",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m drills.stop_the_reader --milestone 1 --pipeline direct",
+   "note": "Where this milestone starts.",
+   "lost": 4,
+   "doubled": 0
+  },
+  {
+   "milestone": 1,
+   "factor": "survives",
+   "name": "stop_reader",
+   "label": "Stop the reader for 10 seconds",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m drills.stop_the_reader --milestone 1 --pipeline file",
+   "note": "The file keeps what the reader missed.",
+   "lost": 0,
+   "doubled": 0
+  },
+  {
+   "milestone": 1,
+   "factor": "survives",
+   "name": "crash_reader",
+   "label": "Crash the reader 3 times, between its two lines",
+   "value": "counted twice 3",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m drills.crash_the_reader --milestone 1 --save-place after",
+   "note": "With the place saved first: lost 3. No order of the two lines gives 0 and 0.",
+   "lost": 0,
+   "doubled": 3,
+   "lost_if_place_first": 3
+  },
+  {
+   "milestone": 1,
+   "factor": "survives",
+   "name": "stop_store",
+   "label": "Stop the store",
+   "value": null,
+   "unit": "",
+   "kind": "not_applicable",
+   "command": "",
+   "note": "Not a drill yet. The store is a file that the reader opens itself. It cannot be down while the reader is up."
+  },
+  {
+   "milestone": 1,
+   "factor": "survives",
+   "name": "stop_broker",
+   "label": "Stop the broker",
+   "value": null,
+   "unit": "",
+   "kind": "not_applicable",
+   "command": "",
+   "note": "There is no broker yet. The events are one file on one disk. If the disk dies, the events die. This is not drilled: it would delete your file."
+  },
+  {
+   "milestone": 1,
+   "factor": "cost",
+   "name": "containers",
+   "label": "Containers",
+   "value": 0,
+   "unit": "containers",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 1",
+   "note": "No Docker in this milestone."
+  },
+  {
+   "milestone": 1,
+   "factor": "cost",
+   "name": "memory",
+   "label": "Memory",
+   "value": 46,
+   "unit": "MB",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 1",
+   "note": "The reader 23 MB and the sender 24 MB. Most of it is Python itself."
+  },
+  {
+   "milestone": 1,
+   "factor": "cost",
+   "name": "disk",
+   "label": "Disk, for the 90 minutes",
+   "value": 402,
+   "unit": "kB",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 1",
+   "note": "The events file is 349 kB and it only grows. Nothing ever deletes old events."
+  },
+  {
+   "milestone": 1,
+   "factor": "cost",
+   "name": "cloud",
+   "label": "In a cloud, per month",
+   "value": 3.07,
+   "unit": "US dollars",
+   "kind": "estimate",
+   "command": "",
+   "note": "One small cloud server (AWS EC2 t4g.nano, 2 vCPU, 0.5 GB), running all month: 0.0042 dollars an hour x 730 hours. The price is from a third-party page that lists AWS prices. AWS's own price page did not show the number when it was read. The page does not name the region. The disk is not in the sum: its price could not be read that day.",
+   "link": "https://instances.vantage.sh/aws/ec2/t4g.nano",
+   "date": "2026-11-28"
+  },
+  {
+   "milestone": 1,
+   "factor": "effort",
+   "name": "moving_parts",
+   "label": "Moving parts",
+   "value": 4,
+   "unit": "parts",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 1",
+   "note": "The sender, the events file, the reader, the store, a sqlite file."
+  },
+  {
+   "milestone": 1,
+   "factor": "effort",
+   "name": "lines",
+   "label": "Lines of our own code",
+   "value": 201,
+   "unit": "lines",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 1",
+   "note": "Counted in store.py, log_file.py, reader.py, direct.py, scripts.py. Comments and empty lines are left out."
+  },
+  {
+   "milestone": 1,
+   "factor": "effort",
+   "name": "on_call",
+   "label": "Things on-call must check",
+   "value": 3,
+   "unit": "checks",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 1",
+   "note": "Is the reader running? How many lines is the reader behind? Is the disk full?"
+  }
+ ]
+}

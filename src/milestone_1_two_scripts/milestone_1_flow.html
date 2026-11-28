@@ -1,0 +1,2309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milestone 1 flow: Two scripts, and what they lose</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f4ef;
+    --surface: #fffdf9;
+    --ink: #1d2327;
+    --muted: #5c6670;
+    --line: #d9d4c8;
+    --accent: #0f6b5c;
+    --accent-ink: #ffffff;
+    --accent-soft: #dcefe9;
+    --neg: #a23b2a;
+    --neg-soft: #f6e1dc;
+    --pos: #1f6f43;
+    --pos-soft: #dff0e5;
+    --warn: #8a5a00;
+    --warn-soft: #f7ebcf;
+    --tag-bg: #ecebe4;
+    --shadow: 0 1px 2px rgba(29, 35, 39, .06), 0 6px 18px rgba(29, 35, 39, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #14181a;
+      --surface: #1c2226;
+      --ink: #e8e6e1;
+      --muted: #9aa4ab;
+      --line: #2e373c;
+      --accent: #5fc5b0;
+      --accent-ink: #0d1f1c;
+      --accent-soft: #1d3a35;
+      --neg: #e58a78;
+      --neg-soft: #3a2420;
+      --pos: #7fd0a0;
+      --pos-soft: #1d3527;
+      --warn: #e2b85c;
+      --warn-soft: #3a3019;
+      --tag-bg: #262e33;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .page { max-width: 1280px; margin: 0 auto; padding: 28px 24px 56px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  .eyebrow {
+    margin: 0 0 6px;
+    font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0 0 8px;
+    font: 600 34px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    text-wrap: balance;
+  }
+  .lede { margin: 0 0 18px; max-width: 76ch; color: var(--muted); font-size: 16px; }
+
+  /* Pick a planted fault */
+  .pick-label { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+  .picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pick {
+    display: flex; flex-direction: column; align-items: flex-start;
+    padding: 6px 10px; min-width: 0;
+    font: inherit; color: var(--ink); text-align: left;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .pick:hover { border-color: var(--accent); }
+  .pick b { font-weight: 600; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .pick small { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+  .pick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .pick[aria-pressed="true"] small { color: inherit; opacity: .88; }
+
+  /* Playback toolbar */
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid var(--line);
+  }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn {
+    padding: 7px 14px; font: inherit; font-weight: 500; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.primary { min-width: 76px; background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .progress-text { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .clock {
+    margin-left: auto; padding: 4px 10px; border-radius: 999px;
+    background: var(--tag-bg); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .bar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin-bottom: 16px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .5s ease; }
+  :is(.pick, .btn):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* The step, in words */
+  .explain { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+  .panel h2 { margin: 0 0 6px; font-size: 19px; line-height: 1.25; text-wrap: balance; }
+  .kicker { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .panel p { margin: 0; }
+  .panel.problem { border-color: var(--neg); }
+  .panel.problem .kicker { color: var(--neg); }
+  #detail { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 0 18px; min-height: 236px; align-content: start; }
+  #detail > div { min-width: 0; }
+  .code {
+    margin: 10px 0 0; padding: 9px 12px; overflow-x: auto;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+    font-size: 12.5px; line-height: 1.45;
+  }
+  .word { margin: 0; padding-left: 16px; border-left: 1px solid var(--line); }
+  .word dt { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+  .word dd { margin: 2px 0 0; }
+  .word dd b { display: block; font-size: 16px; }
+  .word dd span { font-size: 13.5px; color: var(--muted); }
+  .follow h2 { font-size: 16px; }
+  .follow p { font-size: 14px; color: var(--muted); }
+  .versus { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .versus div { padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); }
+  .versus .says { border-color: var(--neg); background: var(--neg-soft); }
+  .versus .key { border-color: var(--pos); background: var(--pos-soft); }
+  .versus span { display: block; font-size: 11.5px; color: var(--muted); }
+  .versus b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .three { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip {
+    padding: 2px 9px; border-radius: 999px; background: var(--tag-bg); color: var(--muted);
+    font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .chip.bad { background: var(--neg-soft); color: var(--neg); }
+  .chip.good { background: var(--pos-soft); color: var(--pos); }
+
+  /* Before and after: the same five boxes, twice */
+  .phase { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .phase span {
+    padding: 4px 12px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface);
+    font-size: 12.5px; font-weight: 600; color: var(--muted);
+  }
+  .phase span.on.before { border-color: var(--neg); background: var(--neg-soft); color: var(--neg); }
+  .phase span.on.after { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+  /* The pipeline diagram. The same five boxes, in the same places, in every milestone. */
+  .diagram { position: relative; }
+  .lane {
+    display: grid; align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+  }
+  .stage {
+    position: relative; display: flex; flex-direction: column; min-height: 268px;
+    padding: 10px; text-align: left; color: var(--ink);
+    background: var(--surface); border: 2px solid var(--line); border-radius: 12px;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .stage.changed { border-color: var(--accent); }
+  .stage.active { border-color: var(--accent); box-shadow: var(--shadow); }
+  .stage.active.problem { border-color: var(--neg); }
+  .role { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .name { margin: 1px 0 5px; font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .badges { display: flex; flex-wrap: wrap; gap: 4px; }
+  .badge {
+    padding: 1px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; background: var(--tag-bg); color: var(--muted);
+  }
+  .badge.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 500; border-radius: 6px; overflow-wrap: anywhere; }
+  .badge.new { background: var(--accent-soft); color: var(--accent); }
+  .badge.fault { background: var(--neg-soft); color: var(--neg); }
+  .count {
+    margin: 8px 0 5px; min-height: 19px;
+    font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .stage.active.problem .count { color: var(--neg); }
+  .cards { display: grid; gap: 5px; align-content: start; }
+  .card {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px;
+    padding: 5px 7px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg);
+    font-size: 12px; line-height: 1.3; font-variant-numeric: tabular-nums;
+    animation: arrive .45s ease both;
+  }
+  .card b { font-weight: 600; overflow-wrap: anywhere; }
+  .card .amt { font-weight: 600; white-space: nowrap; }
+  .card .sub { grid-column: 1 / -1; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+  .card.bad { border-color: var(--neg); background: var(--neg-soft); }
+  .card.bad .sub { color: var(--neg); }
+  .card.good { border-color: var(--pos); background: var(--pos-soft); }
+  .card.good .sub { color: var(--pos); }
+  .card.changed { border-color: var(--warn); background: var(--warn-soft); }
+  .card.changed .sub { color: var(--warn); }
+  @keyframes arrive { from { transform: translateY(5px); } to { transform: none; } }
+
+  .join { display: flex; align-items: flex-start; justify-content: center; padding-top: 18px; color: var(--muted); }
+
+  /* Events moving between boxes */
+  .fly {
+    position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none;
+    padding: 2px 8px; border-radius: 999px;
+    background: var(--accent); color: var(--accent-ink);
+    font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+    box-shadow: var(--shadow); opacity: 0;
+    transition: transform .9s cubic-bezier(.5, 0, .2, 1), opacity .25s;
+  }
+  .fly.bad { background: var(--neg); color: var(--bg); }
+
+  /* The side strips: lit when a later milestone adds them */
+  .strips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .strip { padding: 7px 12px; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 13px; }
+  .strip b { display: block; font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; color: var(--muted); font-size: 12.5px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 18px; height: 12px; border-radius: 4px; border: 2px solid var(--line); }
+  .swatch.s-on { border-color: var(--accent); }
+  .swatch.s-ghost { border-style: dashed; }
+  .swatch.s-bad { border-color: var(--neg); background: var(--neg-soft); }
+  .swatch.s-good { border-color: var(--pos); background: var(--pos-soft); }
+  .swatch.s-wait { border-color: var(--warn); background: var(--warn-soft); }
+
+  h2.section { margin: 34px 0 4px; font: 600 24px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .section-note { margin: 0 0 10px; color: var(--muted); max-width: 80ch; }
+
+  /* The scorecard row of this milestone */
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td.factor { font-weight: 600; white-space: nowrap; }
+  td.value { font-weight: 600; white-space: nowrap; }
+  td.note { color: var(--muted); font-size: 13px; }
+  .est { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 11px; font-weight: 600; }
+
+  .wrong {
+    margin: 24px 0 0; padding: 14px 18px; border-radius: 12px;
+    border: 1px solid var(--neg); background: var(--neg-soft);
+  }
+  .wrong b { color: var(--neg); }
+  .wrong span { display: block; margin-top: 2px; font-size: 15px; }
+  .wrong small { display: block; margin-top: 2px; color: var(--muted); font-size: 13.5px; }
+
+  .words { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .wordcard { padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .wordcard b { color: var(--accent); }
+  .wordcard span { display: block; font-size: 13.5px; }
+  .wordcard.on { border-color: var(--accent); box-shadow: var(--shadow); }
+
+  .foot { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; max-width: 92ch; }
+  kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font: 12px ui-monospace, Menlo, Consolas, monospace; }
+
+  @media (max-width: 1100px) {
+    .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .explain { grid-template-columns: minmax(0, 1fr); }
+    #detail { min-height: 0; }
+    .lane { grid-template-columns: minmax(0, 1fr); }
+    .stage { min-height: 0; }
+    .join { padding: 4px 0; min-height: 26px; align-items: center; }
+    .join .arrow-mark { transform: rotate(90deg); }
+    .strips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .words { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 20px 14px 40px; }
+    h1 { font-size: 27px; }
+    .words, .strips { grid-template-columns: minmax(0, 1fr); }
+    #detail { grid-template-columns: minmax(0, 1fr); }
+    .word { margin-top: 12px; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+    .clock { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="eyebrow" id="eyebrow"></p>
+    <h1 id="title"></h1>
+    <p class="lede" id="lede"></p>
+  </header>
+
+  <section aria-label="Pick a planted fault">
+    <p class="pick-label" id="pick-label">Pick a planted fault, and follow it through every box</p>
+    <div class="picks" id="picks" role="group" aria-labelledby="pick-label"></div>
+  </section>
+
+  <div class="toolbar">
+    <div class="btns">
+      <button class="btn" id="back" type="button">Back</button>
+      <button class="btn primary" id="play" type="button">Play</button>
+      <button class="btn" id="next" type="button">Next</button>
+      <button class="btn" id="again" type="button">Play the fault again</button>
+      <button class="btn" id="restart" type="button">Restart</button>
+    </div>
+    <span class="progress-text" id="progress-text"></span>
+    <span class="clock" id="clock" title="The stream's own clock, on Friday 27 November 2026"></span>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+
+  <div class="explain">
+    <section class="panel" id="detail" aria-label="Current step">
+      <div>
+        <p class="kicker" id="d-kicker"></p>
+        <h2 id="d-title"></h2>
+        <p id="d-text"></p>
+        <pre class="code" id="d-code" hidden></pre>
+      </div>
+      <dl class="word">
+        <dt>The word</dt>
+        <dd><b id="w-term"></b><span id="w-meaning"></span></dd>
+      </dl>
+    </section>
+    <section class="panel follow" aria-label="The fault you follow">
+      <p class="kicker">The fault you follow</p>
+      <h2 id="f-title"></h2>
+      <p id="f-where"></p>
+      <p id="f-label" style="margin-top:8px"></p>
+      <div class="versus">
+        <div class="says"><span>The dashboard says</span><b id="f-says"></b></div>
+        <div class="key"><span>The answer key says</span><b id="f-key"></b></div>
+      </div>
+      <p id="f-fixed"></p>
+      <div class="three" id="f-three" aria-label="What the compare script counts at this step"></div>
+    </section>
+  </div>
+
+  <main>
+    <div class="phase" id="phase" aria-label="Which pipeline is drawn"></div>
+    <div class="diagram" id="diagram">
+      <div class="lane" id="lane"></div>
+    </div>
+    <div class="strips" id="strips" aria-label="Side strips: not built yet"></div>
+    <p class="legend" aria-label="Legend">
+      <span><i class="swatch s-on"></i> box in use at this step, or changed in this milestone</span>
+      <span><i class="swatch s-ghost"></i> not built yet</span>
+      <span><i class="swatch s-bad"></i> wrong</span>
+      <span><i class="swatch s-wait"></i> waiting</span>
+      <span><i class="swatch s-good"></i> right</span>
+    </p>
+  </main>
+
+  <h2 class="section">The scorecard row of this milestone</h2>
+  <p class="section-note">The same six factors are filled in at the end of every milestone. A number is measured, or it is marked as an estimate.</p>
+  <div class="table-wrap"><table><thead><tr><th>Factor</th><th>What was measured</th><th>Value</th><th>Note</th></tr></thead><tbody id="scorecard"></tbody></table></div>
+
+  <p class="wrong"><b>Still wrong at the end of this milestone.</b> <span id="wrong-text"></span><small id="next-text"></small></p>
+
+  <h2 class="section">The words on this page</h2>
+  <p class="section-note">You meet one at each step. The word of the current step is marked.</p>
+  <div class="words" id="words"></div>
+
+  <p class="foot">Use <kbd>←</kbd> and <kbd>→</kbd> to step, and <kbd>Space</kbd> to play or pause. Every number on this page was written by <code>marigold_pipeline/flow_data.py</code> from a real run of this milestone's code on the fixed stream, and a test checks that they still match. All data is fictional. Marigold Pay does not exist.</p>
+</div>
+
+<script type="application/json" id="page-data">
+{
+ "milestone": 1,
+ "of": 7,
+ "title": "Two scripts, and what they lose",
+ "lede": "Marigold Pay is a fictional wallet app. Every tap of a phone is one event. Two plain Python scripts take the events to a dashboard. Pick a fault, and watch real transactions of the fixed stream go through the five boxes: first wrong, then right.",
+ "boxes": [
+  {
+   "id": "phones",
+   "name": "Phones",
+   "role": "send"
+  },
+  {
+   "id": "transport",
+   "name": "Transport",
+   "role": "carries"
+  },
+  {
+   "id": "processor",
+   "name": "Processor",
+   "role": "adds up"
+  },
+  {
+   "id": "store",
+   "name": "Store",
+   "role": "serves"
+  },
+  {
+   "id": "dashboard",
+   "name": "Dashboard",
+   "role": "shows"
+  }
+ ],
+ "strips": [
+  "Dead-letter queue",
+  "Schema registry",
+  "State and checkpoints",
+  "Monitoring"
+ ],
+ "before": {
+  "phones": "sender",
+  "transport": "nothing",
+  "processor": "reader",
+  "store": "SQLite",
+  "dashboard": "a printed table"
+ },
+ "after": {
+  "phones": "sender",
+  "transport": "a file: events.log",
+  "processor": "reader, with a saved place",
+  "store": "SQLite",
+  "dashboard": "a printed table"
+ },
+ "phases": {
+  "before": "Before: two scripts, with nothing between them",
+  "after": "After: a file between them, and a reader that remembers its place"
+ },
+ "cases": [
+  {
+   "id": "stop",
+   "label": "Case 1",
+   "hint": "The reader is stopped for ten seconds",
+   "name": "The reader is stopped for ten seconds",
+   "where": "12:20:00 to 12:20:10 \u00b7 four events are sent",
+   "says_label": "Minute 12:20, cafe, with nothing between the two scripts",
+   "dashboard_says": "1 payment, $2.86",
+   "answer_key_says": "3 payments, $11.01",
+   "fixed": "Fixed in this milestone: a file between the two scripts.",
+   "steps": [
+    {
+     "id": "happened",
+     "phase": "before",
+     "active": "phones",
+     "title": "A customer adds money to their wallet",
+     "text": "It is 12:19:53. Wallet W038 adds $50.00. The phone makes one message for it, with the id W038-0010. That message is an event: a record of one thing that happened.",
+     "word": {
+      "term": "Event",
+      "meaning": "A record of one thing that happened, at one moment. It is never changed afterwards."
+     },
+     "clock": "12:19:53",
+     "boxes": {
+      "phones": {
+       "count": "1 event",
+       "cards": [
+        {
+         "id": "W038-0010",
+         "amount": "$50.00",
+         "sub": "Top-up",
+         "tone": ""
+        }
+       ]
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": []
+    },
+    {
+     "id": "stream",
+     "phase": "before",
+     "active": "phones",
+     "title": "It is one of 1,561",
+     "text": "The phones send 1,561 events between 11:30 and 13:00, one after another. Nobody knows which one is the last. Events that keep arriving like this are a stream.",
+     "word": {
+      "term": "Stream",
+      "meaning": "Events that keep arriving, one after another, with no last one."
+     },
+     "clock": "12:19:53",
+     "boxes": {
+      "phones": {
+       "count": "1,561 events in 90 minutes",
+       "cards": [
+        {
+         "id": "W038-0010",
+         "amount": "$50.00",
+         "sub": "Top-up",
+         "tone": ""
+        }
+       ]
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": []
+    },
+    {
+     "id": "two_scripts",
+     "phase": "before",
+     "active": "processor",
+     "title": "Two scripts: the sender hands each event to the reader",
+     "text": "The sender hands W038-0010 straight to the reader. The reader adds it to the store, and waits for the next one. The sender is a producer. The reader is a consumer. There is nothing between them.",
+     "word": {
+      "term": "Producer",
+      "meaning": "A program that sends events. Here it is the sender, which plays the phones."
+     },
+     "clock": "12:19:53",
+     "boxes": {
+      "phones": {
+       "count": "the sender",
+       "cards": [
+        {
+         "id": "W038-0010",
+         "amount": "$50.00",
+         "sub": "handed over",
+         "tone": ""
+        }
+       ]
+      },
+      "transport": {
+       "count": "nothing here",
+       "cards": []
+      },
+      "processor": {
+       "count": "the reader is running",
+       "cards": [
+        {
+         "id": "W038-0010",
+         "amount": "$50.00",
+         "sub": "counted",
+         "tone": "good"
+        }
+       ]
+      },
+      "store": {
+       "count": "wallet W038: $50.21",
+       "cards": []
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": [
+      {
+       "from": "phones",
+       "to": "processor"
+      }
+     ]
+    },
+    {
+     "id": "stopped",
+     "phase": "before",
+     "active": "processor",
+     "title": "The reader is stopped for ten seconds",
+     "text": "At 12:20:00 the reader stops. Maybe its computer restarts. Maybe somebody ships a new version. A reader is a program with no last line, so one day it will stop when it should not.",
+     "word": {
+      "term": "Long-running process",
+      "meaning": "A program with no last line. It runs until somebody stops it, or until it crashes."
+     },
+     "clock": "12:20:00",
+     "boxes": {
+      "phones": {
+       "count": "the sender keeps sending",
+       "cards": []
+      },
+      "transport": {
+       "count": "nothing here",
+       "cards": []
+      },
+      "processor": {
+       "count": "the reader is stopped",
+       "cards": []
+      }
+     },
+     "problem": true,
+     "plant": true,
+     "moves": []
+    },
+    {
+     "id": "lost",
+     "phase": "before",
+     "active": "transport",
+     "title": "Four events have nowhere to wait",
+     "text": "In those ten seconds the phones send 4 events. The sender tries to hand each one over. Nobody is listening. The sender keeps nothing, so all four are gone. What is missing here is a buffer: a place where events can wait.",
+     "word": {
+      "term": "Buffer",
+      "meaning": "A place where events wait between two programs, so that one can stop and the other loses nothing."
+     },
+     "clock": "12:20:07",
+     "boxes": {
+      "phones": {
+       "count": "4 events sent",
+       "cards": [
+        {
+         "id": "W047-0010",
+         "amount": "$2.52",
+         "sub": "Payment, The Morning Counter \u00b7 sent 12:20:03",
+         "tone": ""
+        },
+        {
+         "id": "W092-0014",
+         "amount": "$5.63",
+         "sub": "Payment, Kettle & Cup \u00b7 sent 12:20:03",
+         "tone": ""
+        },
+        {
+         "id": "W037-0001",
+         "amount": "$50.00",
+         "sub": "Top-up \u00b7 sent 12:20:05",
+         "tone": ""
+        },
+        {
+         "id": "W002-0017",
+         "amount": "$27.06",
+         "sub": "Payment, Wellspring Chemist \u00b7 sent 12:20:07",
+         "tone": ""
+        }
+       ]
+      },
+      "transport": {
+       "count": "nothing here: 4 events lost",
+       "cards": [
+        {
+         "id": "W047-0010",
+         "amount": "$2.52",
+         "sub": "Payment, The Morning Counter \u00b7 sent 12:20:03 \u00b7 lost",
+         "tone": "bad"
+        },
+        {
+         "id": "W092-0014",
+         "amount": "$5.63",
+         "sub": "Payment, Kettle & Cup \u00b7 sent 12:20:03 \u00b7 lost",
+         "tone": "bad"
+        },
+        {
+         "id": "W037-0001",
+         "amount": "$50.00",
+         "sub": "Top-up \u00b7 sent 12:20:05 \u00b7 lost",
+         "tone": "bad"
+        },
+        {
+         "id": "W002-0017",
+         "amount": "$27.06",
+         "sub": "Payment, Wellspring Chemist \u00b7 sent 12:20:07 \u00b7 lost",
+         "tone": "bad"
+        }
+       ]
+      },
+      "processor": {
+       "count": "the reader is stopped",
+       "cards": []
+      }
+     },
+     "problem": true,
+     "plant": false,
+     "moves": [
+      {
+       "from": "phones",
+       "to": "transport"
+      }
+     ]
+    },
+    {
+     "id": "back",
+     "phase": "before",
+     "active": "processor",
+     "title": "The reader comes back, and nobody knows",
+     "text": "At 12:20:10 the reader starts again. The next event, W107-0003, is counted as usual. No program printed an error. The reader is a consumer: it can only count what reaches it.",
+     "word": {
+      "term": "Consumer",
+      "meaning": "A program that reads events and does something with them. Here it is the reader."
+     },
+     "clock": "12:20:11",
+     "boxes": {
+      "phones": {
+       "count": "the sender",
+       "cards": [
+        {
+         "id": "W107-0003",
+         "amount": "$2.86",
+         "sub": "handed over",
+         "tone": ""
+        }
+       ]
+      },
+      "transport": {
+       "count": "nothing here",
+       "cards": []
+      },
+      "processor": {
+       "count": "the reader is running",
+       "cards": [
+        {
+         "id": "W107-0003",
+         "amount": "$2.86",
+         "sub": "counted",
+         "tone": "good"
+        }
+       ]
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": [
+      {
+       "from": "phones",
+       "to": "processor"
+      }
+     ]
+    },
+    {
+     "id": "wrong_number",
+     "phase": "before",
+     "active": "dashboard",
+     "title": "The dashboard is wrong, and looks fine",
+     "text": "Minute 12:20, cafe: the dashboard has 1 payment, $2.86. The answer key has 3 payments, $11.01. A customer added $50.00 to wallet W037, and the dashboard shows -$49.91. The answer key was made the batch way: all the events of the day, added up at the end. It is right, and it is 90 minutes late.",
+     "word": {
+      "term": "Batch and streaming",
+      "meaning": "Batch waits until the data is complete, then processes all of it. Streaming processes each event as it arrives."
+     },
+     "clock": "13:00:00",
+     "boxes": {
+      "store": {
+       "count": "12:20 cafe: 1 payment, $2.86",
+       "cards": []
+      },
+      "dashboard": {
+       "count": "lost 4",
+       "cards": [
+        {
+         "id": "12:20 cafe",
+         "amount": "1 payment, $2.86",
+         "sub": "answer key: 3 payments, $11.01",
+         "tone": "bad"
+        },
+        {
+         "id": "wallet W037",
+         "amount": "-$49.91",
+         "sub": "answer key: $0.09",
+         "tone": "bad"
+        }
+       ]
+      }
+     },
+     "problem": true,
+     "plant": false,
+     "moves": [],
+     "counts": {
+      "lost": 4,
+      "doubled": 0,
+      "wrong_minute": 5
+     }
+    },
+    {
+     "id": "file",
+     "phase": "after",
+     "active": "transport",
+     "title": "The fix: write every event to a file first",
+     "text": "Play the same ten seconds again, with one change. The sender does not hand events to the reader. It adds each one at the end of a file. A line is never changed, and never removed. A file used this way is a log.",
+     "word": {
+      "term": "Log",
+      "meaning": "A file that is only added to at the end. Reading takes nothing away, so it can be read again from any place."
+     },
+     "clock": "12:19:53",
+     "boxes": {
+      "phones": {
+       "count": "the sender",
+       "cards": [
+        {
+         "id": "W038-0010",
+         "amount": "$50.00",
+         "sub": "added to the file",
+         "tone": ""
+        }
+       ]
+      },
+      "transport": {
+       "count": "events.log: 751 lines",
+       "cards": [
+        {
+         "id": "W038-0010",
+         "amount": "$50.00",
+         "sub": "the newest line",
+         "tone": "changed"
+        }
+       ]
+      },
+      "processor": {
+       "count": "the reader follows the file",
+       "cards": []
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": [
+      {
+       "from": "phones",
+       "to": "transport"
+      }
+     ]
+    },
+    {
+     "id": "waiting",
+     "phase": "after",
+     "active": "transport",
+     "title": "The reader stops again. The four events wait",
+     "text": "From 12:20:00 to 12:20:10 the reader is down, as before. The sender does not notice: it only writes to the file. The 4 events are four lines in the file. The file is now a buffer between the two programs.",
+     "word": {
+      "term": "Buffer",
+      "meaning": "A place where events wait between two programs, so that one can stop and the other loses nothing."
+     },
+     "clock": "12:20:07",
+     "boxes": {
+      "phones": {
+       "count": "4 events sent",
+       "cards": [
+        {
+         "id": "W047-0010",
+         "amount": "$2.52",
+         "sub": "Payment, The Morning Counter \u00b7 sent 12:20:03",
+         "tone": ""
+        },
+        {
+         "id": "W092-0014",
+         "amount": "$5.63",
+         "sub": "Payment, Kettle & Cup \u00b7 sent 12:20:03",
+         "tone": ""
+        },
+        {
+         "id": "W037-0001",
+         "amount": "$50.00",
+         "sub": "Top-up \u00b7 sent 12:20:05",
+         "tone": ""
+        },
+        {
+         "id": "W002-0017",
+         "amount": "$27.06",
+         "sub": "Payment, Wellspring Chemist \u00b7 sent 12:20:07",
+         "tone": ""
+        }
+       ]
+      },
+      "transport": {
+       "count": "events.log: 4 lines not read yet",
+       "cards": [
+        {
+         "id": "W047-0010",
+         "amount": "$2.52",
+         "sub": "a line in the file, waiting",
+         "tone": "changed"
+        },
+        {
+         "id": "W092-0014",
+         "amount": "$5.63",
+         "sub": "a line in the file, waiting",
+         "tone": "changed"
+        },
+        {
+         "id": "W037-0001",
+         "amount": "$50.00",
+         "sub": "a line in the file, waiting",
+         "tone": "changed"
+        },
+        {
+         "id": "W002-0017",
+         "amount": "$27.06",
+         "sub": "a line in the file, waiting",
+         "tone": "changed"
+        }
+       ]
+      },
+      "processor": {
+       "count": "the reader is stopped",
+       "cards": []
+      }
+     },
+     "problem": false,
+     "plant": true,
+     "moves": [
+      {
+       "from": "phones",
+       "to": "transport"
+      }
+     ]
+    },
+    {
+     "id": "place",
+     "phase": "after",
+     "active": "processor",
+     "title": "The reader comes back, and knows where it was",
+     "text": "The reader saved its place after every event. The place is one number: byte 167,891 of the file. That number is its offset. It starts reading there, and finds the four lines it missed.",
+     "word": {
+      "term": "Offset",
+      "meaning": "A reader's place in a log: how far it has read."
+     },
+     "clock": "12:20:10",
+     "boxes": {
+      "transport": {
+       "count": "events.log: read again from byte 167,891",
+       "cards": [
+        {
+         "id": "W047-0010",
+         "amount": "$2.52",
+         "sub": "a line in the file, waiting",
+         "tone": "changed"
+        },
+        {
+         "id": "W092-0014",
+         "amount": "$5.63",
+         "sub": "a line in the file, waiting",
+         "tone": "changed"
+        },
+        {
+         "id": "W037-0001",
+         "amount": "$50.00",
+         "sub": "a line in the file, waiting",
+         "tone": "changed"
+        },
+        {
+         "id": "W002-0017",
+         "amount": "$27.06",
+         "sub": "a line in the file, waiting",
+         "tone": "changed"
+        }
+       ]
+      },
+      "processor": {
+       "count": "reader.place: 167,891",
+       "cards": [
+        {
+         "id": "W047-0010",
+         "amount": "$2.52",
+         "sub": "counted once",
+         "tone": "good"
+        },
+        {
+         "id": "W092-0014",
+         "amount": "$5.63",
+         "sub": "counted once",
+         "tone": "good"
+        },
+        {
+         "id": "W037-0001",
+         "amount": "$50.00",
+         "sub": "counted once",
+         "tone": "good"
+        },
+        {
+         "id": "W002-0017",
+         "amount": "$27.06",
+         "sub": "counted once",
+         "tone": "good"
+        }
+       ]
+      },
+      "store": {
+       "count": "12:20 cafe: 3 payments, $11.01",
+       "cards": []
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": [
+      {
+       "from": "transport",
+       "to": "processor"
+      },
+      {
+       "from": "processor",
+       "to": "store"
+      }
+     ]
+    },
+    {
+     "id": "right_number",
+     "phase": "after",
+     "active": "dashboard",
+     "title": "Nothing is lost",
+     "text": "Minute 12:20, cafe: 3 payments, $11.01, the same as the answer key. Wallet W037: $0.09. The $35.21 of payments and the $50.00 top-up are all there. The reader counted each event, then saved its place. That order never loses an event. It is called at-least-once.",
+     "word": {
+      "term": "At-least-once",
+      "meaning": "No event is lost, and an event can be counted twice. The reader counts first, then saves its place."
+     },
+     "clock": "13:00:00",
+     "boxes": {
+      "store": {
+       "count": "12:20 cafe: 3 payments, $11.01",
+       "cards": []
+      },
+      "dashboard": {
+       "count": "lost 0",
+       "cards": [
+        {
+         "id": "12:20 cafe",
+         "amount": "3 payments, $11.01",
+         "sub": "equal to the answer key",
+         "tone": "good"
+        },
+        {
+         "id": "wallet W037",
+         "amount": "$0.09",
+         "sub": "equal to the answer key",
+         "tone": "good"
+        }
+       ]
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": [],
+     "counts": {
+      "lost": 0,
+      "doubled": 0,
+      "wrong_minute": 5
+     }
+    },
+    {
+     "id": "still_wrong",
+     "phase": "after",
+     "active": "processor",
+     "title": "But the reader now does two things, and a crash can fall between them",
+     "text": "For every event the reader counts it, and saves its place. Those are two writes to two files. Stop the reader between them, and the event is counted twice. Put the place first, and the event is lost: that order is called at-most-once. Pick the next fault above to watch it happen.",
+     "word": {
+      "term": "At-most-once",
+      "meaning": "No event is counted twice, and an event can be lost. The reader saves its place first, then counts."
+     },
+     "clock": "13:00:00",
+     "boxes": {
+      "processor": {
+       "count": "1. count   2. save the place",
+       "cards": []
+      },
+      "dashboard": {
+       "count": "wrong minute 5: two phones were offline",
+       "cards": []
+      }
+     },
+     "problem": true,
+     "plant": false,
+     "moves": [],
+     "counts": {
+      "lost": 0,
+      "doubled": 0,
+      "wrong_minute": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "crash_after",
+   "label": "Case 2a",
+   "hint": "Count, then save the place: counted twice",
+   "name": "A crash, when the reader counts first",
+   "where": "12:20:32 \u00b7 W106-0007, a payment of $19.78",
+   "says_label": "Wallet W106 at the end of the stream",
+   "dashboard_says": "-$4.96",
+   "answer_key_says": "$14.82",
+   "fixed": "Not fixed in this milestone. Milestone 3: every transaction counted once.",
+   "steps": [
+    {
+     "id": "happened",
+     "phase": "after",
+     "active": "phones",
+     "title": "A customer pays at a pharmacy",
+     "text": "It is 12:20:32. Wallet W106 pays $19.78 at Wellspring Chemist. The phone sends one event: W106-0007.",
+     "word": {
+      "term": "Event",
+      "meaning": "A record of one thing that happened, at one moment. It is never changed afterwards."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "phones": {
+       "count": "1 event",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "Payment, Wellspring Chemist",
+         "tone": ""
+        }
+       ]
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": []
+    },
+    {
+     "id": "appended",
+     "phase": "after",
+     "active": "transport",
+     "title": "The sender adds it to the file",
+     "text": "It becomes line 761 of events.log. The line starts at byte 169,900 and ends at byte 170,127. The reader's saved place is 169,900: it has read everything before this line.",
+     "word": {
+      "term": "Log",
+      "meaning": "A file that is only added to at the end. Reading takes nothing away, so it can be read again from any place."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "phones": {
+       "count": "the sender",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "added to the file",
+         "tone": ""
+        }
+       ]
+      },
+      "transport": {
+       "count": "events.log: line 761",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "bytes 169,900 to 170,127",
+         "tone": "changed"
+        }
+       ]
+      },
+      "processor": {
+       "count": "reader.place: 169,900",
+       "cards": []
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": [
+      {
+       "from": "phones",
+       "to": "transport"
+      }
+     ]
+    },
+    {
+     "id": "counted",
+     "phase": "after",
+     "active": "store",
+     "title": "Line 1 of the reader: count it",
+     "text": "The reader adds the payment to the store. Wallet W106 goes to $65.08. Minute 12:20, pharmacy, is now 2 payments, $46.84. The place is not saved yet.",
+     "word": {
+      "term": "Consumer",
+      "meaning": "A program that reads events and does something with them. Here it is the reader."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "transport": {
+       "count": "events.log: line 761",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "being read",
+         "tone": "changed"
+        }
+       ]
+      },
+      "processor": {
+       "count": "reader.place: still 169,900",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "1. counted",
+         "tone": "good"
+        }
+       ]
+      },
+      "store": {
+       "count": "wallet W106: $65.08",
+       "cards": [
+        {
+         "id": "12:20 pharmacy",
+         "amount": "2 payments, $46.84",
+         "sub": "the payment is in",
+         "tone": "good"
+        }
+       ]
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": [
+      {
+       "from": "transport",
+       "to": "processor"
+      },
+      {
+       "from": "processor",
+       "to": "store"
+      }
+     ],
+     "code": "self._count(event)            # 1. count\nself.between(event)           #    a crash here counts the transaction twice\nself._save(next_place)        # 2. save the place"
+    },
+    {
+     "id": "crash",
+     "phase": "after",
+     "active": "processor",
+     "title": "The reader crashes before line 2",
+     "text": "The reader stops right here, between its two lines. The store has the payment. The place file still says 169,900, the start of this line. Nothing saw the crash but the reader.",
+     "word": {
+      "term": "Long-running process",
+      "meaning": "A program with no last line. It runs until somebody stops it, or until it crashes."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "processor": {
+       "count": "crashed between line 1 and line 2",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "counted. Place not saved",
+         "tone": "bad"
+        }
+       ]
+      },
+      "store": {
+       "count": "wallet W106: $65.08",
+       "cards": []
+      }
+     },
+     "problem": true,
+     "plant": true,
+     "moves": []
+    },
+    {
+     "id": "again",
+     "phase": "after",
+     "active": "processor",
+     "title": "It starts again, and reads the same line",
+     "text": "A reader that starts reads its saved place: 169,900. For the reader, this line was never read. So it reads the line again, and counts the payment a second time. Then it saves the place. Nothing was lost. That is the promise of at-least-once.",
+     "word": {
+      "term": "At-least-once",
+      "meaning": "No event is lost, and an event can be counted twice. The reader counts first, then saves its place."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "transport": {
+       "count": "events.log: read again from byte 169,900",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "read a second time",
+         "tone": "bad"
+        }
+       ]
+      },
+      "processor": {
+       "count": "reader.place: 170,127",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "counted again",
+         "tone": "bad"
+        }
+       ]
+      },
+      "store": {
+       "count": "wallet W106: $45.30",
+       "cards": [
+        {
+         "id": "12:20 pharmacy",
+         "amount": "3 payments, $66.62",
+         "sub": "the payment is in twice",
+         "tone": "bad"
+        }
+       ]
+      }
+     },
+     "problem": true,
+     "plant": false,
+     "moves": [
+      {
+       "from": "transport",
+       "to": "processor"
+      },
+      {
+       "from": "processor",
+       "to": "store"
+      }
+     ]
+    },
+    {
+     "id": "wrong_number",
+     "phase": "after",
+     "active": "dashboard",
+     "title": "The dashboard is wrong, and nothing failed",
+     "text": "The customer paid $19.78 once. The dashboard took it twice. Their balance shows -$4.96, and the answer key says $14.82. The drill crashes the reader three times (W098-0001, W106-0007, W024-0011), so three transactions are counted twice. Now pick the next fault: the same crash, with the two lines the other way round.",
+     "word": {
+      "term": "Batch and streaming",
+      "meaning": "Batch waits until the data is complete, then processes all of it. Streaming processes each event as it arrives."
+     },
+     "clock": "13:00:00",
+     "boxes": {
+      "store": {
+       "count": "12:20 pharmacy: 7 payments, $132.11",
+       "cards": []
+      },
+      "dashboard": {
+       "count": "lost 0 \u00b7 counted twice 3",
+       "cards": [
+        {
+         "id": "wallet W106",
+         "amount": "-$4.96",
+         "sub": "answer key: $14.82",
+         "tone": "bad"
+        },
+        {
+         "id": "12:20 pharmacy",
+         "amount": "7 payments, $132.11",
+         "sub": "answer key: 6 payments, $112.33",
+         "tone": "bad"
+        }
+       ]
+      }
+     },
+     "problem": true,
+     "plant": false,
+     "moves": [],
+     "counts": {
+      "lost": 0,
+      "doubled": 3,
+      "wrong_minute": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "crash_before",
+   "label": "Case 2b",
+   "hint": "Save the place, then count: lost",
+   "name": "The same crash, when the reader saves its place first",
+   "where": "12:20:32 \u00b7 W106-0007, a payment of $19.78",
+   "says_label": "Wallet W106 at the end of the stream",
+   "dashboard_says": "$34.60",
+   "answer_key_says": "$14.82",
+   "fixed": "Not fixed in this milestone. Milestone 3: every transaction counted once.",
+   "steps": [
+    {
+     "id": "happened",
+     "phase": "after",
+     "active": "phones",
+     "title": "A customer pays at a pharmacy",
+     "text": "It is 12:20:32. Wallet W106 pays $19.78 at Wellspring Chemist. The phone sends one event: W106-0007.",
+     "word": {
+      "term": "Event",
+      "meaning": "A record of one thing that happened, at one moment. It is never changed afterwards."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "phones": {
+       "count": "1 event",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "Payment, Wellspring Chemist",
+         "tone": ""
+        }
+       ]
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": []
+    },
+    {
+     "id": "appended",
+     "phase": "after",
+     "active": "transport",
+     "title": "The sender adds it to the file",
+     "text": "It becomes line 761 of events.log. The line starts at byte 169,900 and ends at byte 170,127. The reader's saved place is 169,900: it has read everything before this line.",
+     "word": {
+      "term": "Log",
+      "meaning": "A file that is only added to at the end. Reading takes nothing away, so it can be read again from any place."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "phones": {
+       "count": "the sender",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "added to the file",
+         "tone": ""
+        }
+       ]
+      },
+      "transport": {
+       "count": "events.log: line 761",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "bytes 169,900 to 170,127",
+         "tone": "changed"
+        }
+       ]
+      },
+      "processor": {
+       "count": "reader.place: 169,900",
+       "cards": []
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": [
+      {
+       "from": "phones",
+       "to": "transport"
+      }
+     ]
+    },
+    {
+     "id": "saved",
+     "phase": "after",
+     "active": "processor",
+     "title": "Line 1 of the reader: save the place",
+     "text": "This reader has its two lines the other way round. First it writes 170,127 to the place file: 'I have read this line.' It has not counted the payment yet.",
+     "word": {
+      "term": "Offset",
+      "meaning": "A reader's place in a log: how far it has read."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "transport": {
+       "count": "events.log: line 761",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "being read",
+         "tone": "changed"
+        }
+       ]
+      },
+      "processor": {
+       "count": "reader.place: 170,127",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "1. place saved",
+         "tone": "changed"
+        }
+       ]
+      },
+      "store": {
+       "count": "wallet W106: $84.86",
+       "cards": []
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": [
+      {
+       "from": "transport",
+       "to": "processor"
+      }
+     ],
+     "code": "self._save(next_place)        # 1. save the place\nself.between(event)           #    a crash here loses the transaction\nself._count(event)            # 2. count"
+    },
+    {
+     "id": "crash",
+     "phase": "after",
+     "active": "processor",
+     "title": "The reader crashes before line 2",
+     "text": "The reader stops between its two lines. The place file says 170,127: the line is behind it. The store never got the payment. Wallet W106 still shows $84.86.",
+     "word": {
+      "term": "Long-running process",
+      "meaning": "A program with no last line. It runs until somebody stops it, or until it crashes."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "processor": {
+       "count": "crashed between line 1 and line 2",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "place saved. Not counted",
+         "tone": "bad"
+        }
+       ]
+      },
+      "store": {
+       "count": "wallet W106: $84.86",
+       "cards": []
+      }
+     },
+     "problem": true,
+     "plant": true,
+     "moves": []
+    },
+    {
+     "id": "again",
+     "phase": "after",
+     "active": "processor",
+     "title": "It starts again, after the line",
+     "text": "A reader that starts reads its saved place: 170,127. For the reader, this line is done. It carries on with the next line, and never reads this one again. Nothing is counted twice. That is the promise of at-most-once.",
+     "word": {
+      "term": "At-most-once",
+      "meaning": "No event is counted twice, and an event can be lost. The reader saves its place first, then counts."
+     },
+     "clock": "12:20:32",
+     "boxes": {
+      "transport": {
+       "count": "events.log: read from byte 170,127",
+       "cards": [
+        {
+         "id": "W106-0007",
+         "amount": "$19.78",
+         "sub": "never read again",
+         "tone": "bad"
+        }
+       ]
+      },
+      "processor": {
+       "count": "reader.place: 170,127",
+       "cards": []
+      },
+      "store": {
+       "count": "wallet W106: $84.86",
+       "cards": [
+        {
+         "id": "12:20 pharmacy",
+         "amount": "1 payment, $27.06",
+         "sub": "the payment is missing",
+         "tone": "bad"
+        }
+       ]
+      }
+     },
+     "problem": true,
+     "plant": false,
+     "moves": []
+    },
+    {
+     "id": "wrong_number",
+     "phase": "after",
+     "active": "dashboard",
+     "title": "The dashboard is wrong, and nothing failed",
+     "text": "The customer paid $19.78. The dashboard never took it. Their balance shows $34.60, and the answer key says $14.82. With three crashes (W098-0001, W106-0007, W024-0011), three transactions are lost. Two lines have two orders, and both are wrong. Milestone 3 fixes it another way.",
+     "word": {
+      "term": "Batch and streaming",
+      "meaning": "Batch waits until the data is complete, then processes all of it. Streaming processes each event as it arrives."
+     },
+     "clock": "13:00:00",
+     "boxes": {
+      "store": {
+       "count": "12:20 pharmacy: 5 payments, $92.55",
+       "cards": []
+      },
+      "dashboard": {
+       "count": "lost 3 \u00b7 counted twice 0",
+       "cards": [
+        {
+         "id": "wallet W106",
+         "amount": "$34.60",
+         "sub": "answer key: $14.82",
+         "tone": "bad"
+        },
+        {
+         "id": "12:20 pharmacy",
+         "amount": "5 payments, $92.55",
+         "sub": "answer key: 6 payments, $112.33",
+         "tone": "bad"
+        }
+       ]
+      }
+     },
+     "problem": true,
+     "plant": false,
+     "moves": [],
+     "counts": {
+      "lost": 3,
+      "doubled": 0,
+      "wrong_minute": 5
+     }
+    }
+   ]
+  },
+  {
+   "id": "offline",
+   "label": "Case 10",
+   "hint": "A phone was offline for four minutes",
+   "name": "A phone was offline for four minutes",
+   "where": "No signal from 12:14:10 to 12:18:21 \u00b7 three payments",
+   "says_label": "Minute 12:14, cafe",
+   "dashboard_says": "7 payments, $47.56",
+   "answer_key_says": "8 payments, $52.36",
+   "fixed": "Seen in the numbers from this milestone on. Explained and fixed in milestone 5.",
+   "steps": [
+    {
+     "id": "happened",
+     "phase": "after",
+     "active": "phones",
+     "title": "A phone with no signal pays three times",
+     "text": "Wallet W031 has no signal from 12:14:10 to 12:18:21. A tap still works: the phone keeps each payment and sends it later. It pays at 12:14:40, 12:15:55, 12:17:05. Each event has its own event_time.",
+     "word": {
+      "term": "Event",
+      "meaning": "A record of one thing that happened, at one moment. It is never changed afterwards."
+     },
+     "clock": "12:17:05",
+     "boxes": {
+      "phones": {
+       "count": "3 events, kept on the phone",
+       "cards": [
+        {
+         "id": "W031-0002",
+         "amount": "$4.80",
+         "sub": "Payment, Kettle & Cup \u00b7 paid 12:14:40",
+         "tone": ""
+        },
+        {
+         "id": "W031-0003",
+         "amount": "$23.15",
+         "sub": "Payment, Corner Basket \u00b7 paid 12:15:55",
+         "tone": ""
+        },
+        {
+         "id": "W031-0004",
+         "amount": "$2.90",
+         "sub": "Payment, Harbour Ferry \u00b7 paid 12:17:05",
+         "tone": ""
+        }
+       ]
+      }
+     },
+     "problem": false,
+     "plant": false,
+     "moves": []
+    },
+    {
+     "id": "sent",
+     "phase": "after",
+     "active": "transport",
+     "title": "The signal is back, and all three are sent",
+     "text": "At 12:18:21 the phone sends the three events, one after another. They are added to the file like any other line. Nothing is lost, and nothing is doubled.",
+     "word": {
+      "term": "Log",
+      "meaning": "A file that is only added to at the end. Reading takes nothing away, so it can be read again from any place."
+     },
+     "clock": "12:18:21",
+     "boxes": {
+      "phones": {
+       "count": "3 events sent",
+       "cards": [
+        {
+         "id": "W031-0002",
+         "amount": "$4.80",
+         "sub": "Payment, Kettle & Cup \u00b7 paid 12:14:40",
+         "tone": ""
+        },
+        {
+         "id": "W031-0003",
+         "amount": "$23.15",
+         "sub": "Payment, Corner Basket \u00b7 paid 12:15:55",
+         "tone": ""
+        },
+        {
+         "id": "W031-0004",
+         "amount": "$2.90",
+         "sub": "Payment, Harbour Ferry \u00b7 paid 12:17:05",
+         "tone": ""
+        }
+       ]
+      },
+      "transport": {
+       "count": "events.log: 3 new lines",
+       "cards": [
+        {
+         "id": "W031-0002",
+         "amount": "$4.80",
+         "sub": "sent 12:18:21",
+         "tone": "changed"
+        },
+        {
+         "id": "W031-0003",
+         "amount": "$23.15",
+         "sub": "sent 12:18:21",
+         "tone": "changed"
+        },
+        {
+         "id": "W031-0004",
+         "amount": "$2.90",
+         "sub": "sent 12:18:21",
+         "tone": "changed"
+        }
+       ]
+      }
+     },
+     "problem": false,
+     "plant": true,
+     "moves": [
+      {
+       "from": "phones",
+       "to": "transport"
+      }
+     ]
+    },
+    {
+     "id": "counted",
+     "phase": "after",
+     "active": "processor",
+     "title": "The reader files them under the minute they reached us",
+     "text": "The reader takes the minute from sent_time. It does not look at event_time. So the coffee of 12:14:40 goes into minute 12:18. The reader is a consumer that does the simplest thing, and the simplest thing is wrong here.",
+     "word": {
+      "term": "Consumer",
+      "meaning": "A program that reads events and does something with them. Here it is the reader."
+     },
+     "clock": "12:18:21",
+     "boxes": {
+      "transport": {
+       "count": "events.log",
+       "cards": [
+        {
+         "id": "W031-0002",
+         "amount": "$4.80",
+         "sub": "Payment, Kettle & Cup \u00b7 paid 12:14:40",
+         "tone": "changed"
+        }
+       ]
+      },
+      "processor": {
+       "count": "minute = sent_time",
+       "cards": [
+        {
+         "id": "W031-0002",
+         "amount": "$4.80",
+         "sub": "filed under 12:18",
+         "tone": "bad"
+        },
+        {
+         "id": "W031-0003",
+         "amount": "$23.15",
+         "sub": "filed under 12:18",
+         "tone": "bad"
+        },
+        {
+         "id": "W031-0004",
+         "amount": "$2.90",
+         "sub": "filed under 12:18",
+         "tone": "bad"
+        }
+       ]
+      },
+      "store": {
+       "count": "12:18 cafe: 7 payments, $61.53",
+       "cards": []
+      }
+     },
+     "problem": true,
+     "plant": false,
+     "moves": [
+      {
+       "from": "transport",
+       "to": "processor"
+      },
+      {
+       "from": "processor",
+       "to": "store"
+      }
+     ],
+     "code": "minute = event[\"sent_time\"][:16]   # the minute the message reached us"
+    },
+    {
+     "id": "wrong_number",
+     "phase": "after",
+     "active": "dashboard",
+     "title": "Three minutes are too low, and one is too high",
+     "text": "Minute 12:14, cafe: the dashboard has 7 payments, $47.56, and the answer key has 8 payments, $52.36. Minute 12:18, cafe: 7 payments, $61.53 against 6 payments, $56.73. With a second phone that was offline for forty minutes, 5 payments are in the wrong minute. Every run of this milestone has them. Milestone 5 is about time, and fixes this.",
+     "word": {
+      "term": "Batch and streaming",
+      "meaning": "Batch waits until the data is complete, then processes all of it. Streaming processes each event as it arrives."
+     },
+     "clock": "13:00:00",
+     "boxes": {
+      "store": {
+       "count": "12:14 cafe: 7 payments, $47.56",
+       "cards": []
+      },
+      "dashboard": {
+       "count": "wrong minute 5",
+       "cards": [
+        {
+         "id": "12:14 cafe",
+         "amount": "7 payments, $47.56",
+         "sub": "answer key: 8 payments, $52.36",
+         "tone": "bad"
+        },
+        {
+         "id": "12:18 cafe",
+         "amount": "7 payments, $61.53",
+         "sub": "answer key: 6 payments, $56.73",
+         "tone": "bad"
+        }
+       ]
+      }
+     },
+     "problem": true,
+     "plant": false,
+     "moves": [],
+     "counts": {
+      "lost": 0,
+      "doubled": 0,
+      "wrong_minute": 5
+     }
+    }
+   ]
+  }
+ ],
+ "words": [
+  {
+   "term": "Event",
+   "meaning": "A record of one thing that happened, at one moment. It is never changed afterwards."
+  },
+  {
+   "term": "Stream",
+   "meaning": "Events that keep arriving, one after another, with no last one."
+  },
+  {
+   "term": "Batch and streaming",
+   "meaning": "Batch waits until the data is complete, then processes all of it. Streaming processes each event as it arrives."
+  },
+  {
+   "term": "Producer",
+   "meaning": "A program that sends events. Here it is the sender, which plays the phones."
+  },
+  {
+   "term": "Consumer",
+   "meaning": "A program that reads events and does something with them. Here it is the reader."
+  },
+  {
+   "term": "Long-running process",
+   "meaning": "A program with no last line. It runs until somebody stops it, or until it crashes."
+  },
+  {
+   "term": "Buffer",
+   "meaning": "A place where events wait between two programs, so that one can stop and the other loses nothing."
+  },
+  {
+   "term": "Log",
+   "meaning": "A file that is only added to at the end. Reading takes nothing away, so it can be read again from any place."
+  },
+  {
+   "term": "Offset",
+   "meaning": "A reader's place in a log: how far it has read."
+  },
+  {
+   "term": "At-least-once",
+   "meaning": "No event is lost, and an event can be counted twice. The reader counts first, then saves its place."
+  },
+  {
+   "term": "At-most-once",
+   "meaning": "No event is counted twice, and an event can be lost. The reader saves its place first, then counts."
+  }
+ ],
+ "scorecard": [
+  {
+   "factor": "correct",
+   "name": "lost",
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "A quiet day: nothing is stopped.",
+   "command": "uv run python -m marigold_pipeline play --pipeline file"
+  },
+  {
+   "factor": "correct",
+   "name": "doubled",
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "A quiet day: nothing is stopped.",
+   "command": "uv run python -m marigold_pipeline play --pipeline file"
+  },
+  {
+   "factor": "correct",
+   "name": "wrong_minute",
+   "label": "Wrong minute",
+   "value": 5,
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "The two phones that were offline. Nothing in this milestone looks at event_time.",
+   "command": "uv run python -m marigold_pipeline play --pipeline file"
+  },
+  {
+   "factor": "fresh",
+   "name": "middle",
+   "label": "The middle value",
+   "value": 0.59,
+   "unit": "seconds",
+   "kind": "measured",
+   "note": "Minutes 12:14 to 12:19 of the stream, played at real speed: 118 transactions. Most of it is the phone: it takes up to 0.9 seconds to send.",
+   "command": "uv run python -m drills.freshness --milestone 1"
+  },
+  {
+   "factor": "fresh",
+   "name": "slowest_1_in_100",
+   "label": "The slowest 1 in 100",
+   "value": 146.4,
+   "unit": "seconds",
+   "kind": "measured",
+   "note": "A phone that was offline. The pipeline cannot make that faster. It can only put the money in the right minute, and it does not yet.",
+   "command": "uv run python -m drills.freshness --milestone 1"
+  },
+  {
+   "factor": "fast",
+   "name": "holds",
+   "label": "Keeps up at",
+   "value": 2000,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "note": "One reader, one file. It saves to the store and saves its place for every single transaction.",
+   "command": "uv run python -m drills.load --milestone 1"
+  },
+  {
+   "factor": "fast",
+   "name": "falls_behind_at",
+   "label": "Falls behind at",
+   "value": 4000,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "note": "There is no way to add a second reader: two readers would both count every line.",
+   "command": "uv run python -m drills.load --milestone 1"
+  },
+  {
+   "factor": "survives",
+   "name": "stop_reader_before",
+   "label": "Stop the reader for 10 seconds, with nothing between the two scripts",
+   "value": "lost 4",
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "Where this milestone starts.",
+   "command": "uv run python -m drills.stop_the_reader --milestone 1 --pipeline direct"
+  },
+  {
+   "factor": "survives",
+   "name": "stop_reader",
+   "label": "Stop the reader for 10 seconds",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "The file keeps what the reader missed.",
+   "command": "uv run python -m drills.stop_the_reader --milestone 1 --pipeline file"
+  },
+  {
+   "factor": "survives",
+   "name": "crash_reader",
+   "label": "Crash the reader 3 times, between its two lines",
+   "value": "counted twice 3",
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "With the place saved first: lost 3. No order of the two lines gives 0 and 0.",
+   "command": "uv run python -m drills.crash_the_reader --milestone 1 --save-place after"
+  },
+  {
+   "factor": "survives",
+   "name": "stop_store",
+   "label": "Stop the store",
+   "value": null,
+   "unit": "",
+   "kind": "not_applicable",
+   "note": "Not a drill yet. The store is a file that the reader opens itself. It cannot be down while the reader is up.",
+   "command": ""
+  },
+  {
+   "factor": "survives",
+   "name": "stop_broker",
+   "label": "Stop the broker",
+   "value": null,
+   "unit": "",
+   "kind": "not_applicable",
+   "note": "There is no broker yet. The events are one file on one disk. If the disk dies, the events die. This is not drilled: it would delete your file.",
+   "command": ""
+  },
+  {
+   "factor": "cost",
+   "name": "containers",
+   "label": "Containers",
+   "value": 0,
+   "unit": "containers",
+   "kind": "measured",
+   "note": "No Docker in this milestone.",
+   "command": "uv run python -m scorecard measure --milestone 1"
+  },
+  {
+   "factor": "cost",
+   "name": "memory",
+   "label": "Memory",
+   "value": 46,
+   "unit": "MB",
+   "kind": "measured",
+   "note": "The reader 23 MB and the sender 24 MB. Most of it is Python itself.",
+   "command": "uv run python -m scorecard measure --milestone 1"
+  },
+  {
+   "factor": "cost",
+   "name": "disk",
+   "label": "Disk, for the 90 minutes",
+   "value": 402,
+   "unit": "kB",
+   "kind": "measured",
+   "note": "The events file is 349 kB and it only grows. Nothing ever deletes old events.",
+   "command": "uv run python -m scorecard measure --milestone 1"
+  },
+  {
+   "factor": "cost",
+   "name": "cloud",
+   "label": "In a cloud, per month",
+   "value": 3.07,
+   "unit": "US dollars",
+   "kind": "estimate",
+   "note": "One small cloud server (AWS EC2 t4g.nano, 2 vCPU, 0.5 GB), running all month: 0.0042 dollars an hour x 730 hours. The price is from a third-party page that lists AWS prices. AWS's own price page did not show the number when it was read. The page does not name the region. The disk is not in the sum: its price could not be read that day.",
+   "command": ""
+  },
+  {
+   "factor": "effort",
+   "name": "moving_parts",
+   "label": "Moving parts",
+   "value": 4,
+   "unit": "parts",
+   "kind": "measured",
+   "note": "The sender, the events file, the reader, the store, a sqlite file.",
+   "command": "uv run python -m scorecard measure --milestone 1"
+  },
+  {
+   "factor": "effort",
+   "name": "lines",
+   "label": "Lines of our own code",
+   "value": 201,
+   "unit": "lines",
+   "kind": "measured",
+   "note": "Counted in store.py, log_file.py, reader.py, direct.py, scripts.py. Comments and empty lines are left out.",
+   "command": "uv run python -m scorecard measure --milestone 1"
+  },
+  {
+   "factor": "effort",
+   "name": "on_call",
+   "label": "Things on-call must check",
+   "value": 3,
+   "unit": "checks",
+   "kind": "measured",
+   "note": "Is the reader running? How many lines is the reader behind? Is the disk full?",
+   "command": "uv run python -m scorecard measure --milestone 1"
+  }
+ ],
+ "still_wrong": "One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die.",
+ "next": "milestone 2, Kafka: one log, many readers. The file becomes a log that is copied, shared and split, so that three readers can work on it."
+}
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var DATA = JSON.parse(document.getElementById('page-data').textContent);
+  var STEP_MS = 7000;
+  var $ = function (id) { return document.getElementById(id); };
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var state = { step: 0, follow: DATA.cases[0].id, playing: false };
+  var timer = null, stageEls = {}, wordEls = {}, phaseEls = {};
+  var FACTORS = { correct: 'Correct', fresh: 'Fresh', fast: 'Fast', survives: 'Survives', cost: 'Cost', effort: 'Effort' };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function current() { return DATA.cases.filter(function (c) { return c.id === state.follow; })[0]; }
+
+  // ---- Build the page once ---------------------------------------------------
+
+  $('eyebrow').textContent = 'Milestone ' + DATA.milestone + ' of ' + DATA.of + ' · the whole pipeline';
+  $('title').textContent = DATA.title;
+  $('lede').textContent = DATA.lede;
+  $('wrong-text').textContent = DATA.still_wrong;
+  $('next-text').textContent = 'Next: ' + DATA.next;
+
+  ['before', 'after'].forEach(function (id) {
+    var pill = el('span', id, DATA.phases[id]);
+    $('phase').appendChild(pill);
+    phaseEls[id] = pill;
+  });
+
+  DATA.boxes.forEach(function (b, index) {
+    if (index) {
+      var join = el('div', 'join');
+      join.setAttribute('aria-hidden', 'true');
+      join.appendChild(el('span', 'arrow-mark', '→'));
+      $('lane').appendChild(join);
+    }
+    var box = el('section', 'stage');
+    box.setAttribute('aria-label', b.name);
+    box.appendChild(el('span', 'role', b.role));
+    box.appendChild(el('span', 'name', b.name));
+    var badges = el('div', 'badges'), tool = el('span', 'badge mono'), mark = el('span', 'badge');
+    badges.appendChild(tool);
+    badges.appendChild(mark);
+    box.appendChild(badges);
+    var count = el('div', 'count'), cards = el('div', 'cards');
+    box.appendChild(count);
+    box.appendChild(cards);
+    $('lane').appendChild(box);
+    stageEls[b.id] = { box: box, count: count, cards: cards, name: b.name, tool: tool, mark: mark };
+  });
+
+  DATA.strips.forEach(function (name) {
+    var strip = el('div', 'strip');
+    strip.appendChild(el('b', null, name));
+    strip.appendChild(document.createTextNode('not yet'));
+    $('strips').appendChild(strip);
+  });
+
+  DATA.scorecard.forEach(function (row, i) {
+    var tr = el('tr');
+    var first = i === 0 || DATA.scorecard[i - 1].factor !== row.factor;
+    tr.appendChild(el('td', 'factor', first ? FACTORS[row.factor] : ''));
+    tr.appendChild(el('td', null, row.label));
+    var text = row.value === null ? 'not a drill yet' : (typeof row.value === 'number' ? row.value.toLocaleString('en-US') + ' ' + row.unit : row.value);
+    var value = el('td', 'value', text);
+    if (row.kind === 'estimate') value.appendChild(el('span', 'est', 'estimate'));
+    tr.appendChild(value);
+    tr.appendChild(el('td', 'note', row.note));
+    $('scorecard').appendChild(tr);
+  });
+  if (!DATA.scorecard.length) {
+    var empty = el('tr');
+    var cell = el('td', 'note', 'Not measured yet. Run: uv run python -m scorecard measure --milestone 1');
+    cell.colSpan = 4;
+    empty.appendChild(cell);
+    $('scorecard').appendChild(empty);
+  }
+
+  DATA.words.forEach(function (w) {
+    var card = el('div', 'wordcard');
+    card.appendChild(el('b', null, w.term));
+    card.appendChild(el('span', null, w.meaning));
+    $('words').appendChild(card);
+    wordEls[w.term] = card;
+  });
+
+  DATA.cases.forEach(function (c) {
+    var b = el('button', 'pick');
+    b.type = 'button';
+    b.dataset.id = c.id;
+    b.appendChild(el('b', null, c.label));
+    b.appendChild(el('small', null, c.hint));
+    b.addEventListener('click', function () {
+      pause();
+      state.follow = c.id;
+      state.step = 0;
+      render(true);
+    });
+    $('picks').appendChild(b);
+  });
+
+  // ---- Rendering -------------------------------------------------------------
+
+  function renderCards(target, cards) {
+    target.textContent = '';
+    cards.forEach(function (c) {
+      var card = el('div', 'card' + (c.tone ? ' ' + c.tone : ''));
+      card.appendChild(el('b', null, c.id));
+      card.appendChild(el('span', 'amt', c.amount));
+      card.appendChild(el('span', 'sub', c.sub));
+      target.appendChild(card);
+    });
+  }
+
+  function fly(step) {
+    if (reduceMotion || !step.moves.length) return;
+    var diagram = $('diagram'), base = diagram.getBoundingClientRect();
+    step.moves.forEach(function (move, m) {
+      var from = stageEls[move.from].box.getBoundingClientRect();
+      var to = stageEls[move.to].box.getBoundingClientRect();
+      var source = (step.boxes[move.from] || {}).cards || (step.boxes[move.to] || {}).cards || [];
+      var chips = source.slice(0, 4).map(function (c) { return { label: c.amount, bad: c.tone === 'bad' }; });
+      if (!chips.length) chips = [{ label: 'event', bad: false }];
+      chips.forEach(function (c, i) {
+        var chip = el('span', 'fly' + (c.bad || (step.problem && move.to === step.active) ? ' bad' : ''), c.label);
+        var x0 = from.left - base.left + from.width / 2 - 24, y0 = from.top - base.top + 96 + i * 24;
+        var x1 = to.left - base.left + to.width / 2 - 24, y1 = to.top - base.top + 96 + i * 24;
+        chip.style.transform = 'translate(' + x0 + 'px,' + y0 + 'px)';
+        diagram.appendChild(chip);
+        setTimeout(function () {
+          chip.style.opacity = '1';
+          chip.style.transform = 'translate(' + x1 + 'px,' + y1 + 'px)';
+        }, 60 + m * 500 + i * 90);
+        setTimeout(function () { chip.style.opacity = '0'; }, 1000 + m * 500 + i * 90);
+        setTimeout(function () { chip.remove(); }, 1500 + m * 500 + i * 90);
+      });
+    });
+  }
+
+  function render(animate) {
+    var chosen = current(), steps = chosen.steps, n = steps.length, step = steps[state.step];
+    var inside = DATA[step.phase];
+
+    Object.keys(phaseEls).forEach(function (id) { phaseEls[id].classList.toggle('on', id === step.phase); });
+
+    DATA.boxes.forEach(function (b) {
+      var parts = stageEls[b.id];
+      var changed = step.phase === 'after' && DATA.after[b.id] !== DATA.before[b.id];
+      var faulty = step.phase === 'before' && b.id === 'transport';
+      parts.box.classList.toggle('active', b.id === step.active);
+      parts.box.classList.toggle('problem', b.id === step.active && !!step.problem);
+      parts.box.classList.toggle('changed', changed);
+      parts.tool.textContent = inside[b.id];
+      parts.mark.className = 'badge' + (changed ? ' new' : faulty ? ' fault' : '');
+      parts.mark.textContent = changed ? 'changed in this milestone' : faulty ? 'the fault is here' : (b.id === 'phones' ? 'given' : '');
+      parts.mark.hidden = !parts.mark.textContent;
+      var now = step.boxes[b.id] || { count: '', cards: [] };
+      parts.count.textContent = now.count;
+      renderCards(parts.cards, now.cards);
+    });
+
+    $('detail').className = 'panel' + (step.problem ? ' problem' : '');
+    $('d-kicker').textContent = (step.problem ? 'The problem · ' : '') +
+      'Step ' + (state.step + 1) + ' of ' + n + ' · ' + stageEls[step.active].name;
+    $('d-title').textContent = step.title;
+    $('d-text').textContent = step.text;
+    $('d-code').hidden = !step.code;
+    $('d-code').textContent = step.code || '';
+    $('w-term').textContent = step.word.term;
+    $('w-meaning').textContent = step.word.meaning;
+    Object.keys(wordEls).forEach(function (term) { wordEls[term].classList.toggle('on', term === step.word.term); });
+
+    $('f-title').textContent = chosen.label + ': ' + chosen.name;
+    $('f-where').textContent = chosen.where;
+    $('f-label').textContent = chosen.says_label + ':';
+    $('f-says').textContent = chosen.dashboard_says;
+    $('f-key').textContent = chosen.answer_key_says;
+    $('f-fixed').textContent = chosen.fixed;
+    $('f-three').textContent = '';
+    if (step.counts) {
+      [['lost', 'lost'], ['doubled', 'counted twice'], ['wrong_minute', 'wrong minute']].forEach(function (pair) {
+        var value = step.counts[pair[0]];
+        $('f-three').appendChild(el('span', 'chip ' + (value ? 'bad' : 'good'), pair[1] + ' ' + value));
+      });
+    }
+    Array.prototype.forEach.call($('picks').children, function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.id === state.follow));
+    });
+
+    $('clock').textContent = step.clock;
+    $('progress-text').textContent = 'Step ' + (state.step + 1) + ' of ' + n;
+    $('bar').style.width = ((state.step + 1) / n * 100) + '%';
+    $('back').disabled = state.step === 0;
+    $('next').disabled = state.step === n - 1;
+    $('play').textContent = state.playing ? 'Pause' : (state.step === n - 1 ? 'Replay' : 'Play');
+    $('detail').setAttribute('aria-live', state.playing ? 'off' : 'polite');
+    if (animate) fly(step);
+  }
+
+  // ---- Actions ---------------------------------------------------------------
+
+  function go(index) { state.step = index; render(true); schedule(); }
+  function move(delta) {
+    var index = state.step + delta;
+    if (index < 0 || index >= current().steps.length) return false;
+    go(index);
+    return true;
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!state.playing) return;
+    timer = setTimeout(function () {
+      if (!move(1)) { state.playing = false; render(false); }
+    }, STEP_MS);
+  }
+  function pause() { state.playing = false; clearTimeout(timer); }
+  function togglePlay() {
+    if (state.playing) { pause(); render(false); return; }
+    state.playing = true;
+    if (state.step === current().steps.length - 1) go(0); else { render(false); schedule(); }
+  }
+
+  $('back').addEventListener('click', function () { pause(); move(-1); render(false); });
+  $('next').addEventListener('click', function () { pause(); move(1); render(false); });
+  $('restart').addEventListener('click', function () { pause(); go(0); });
+  $('play').addEventListener('click', togglePlay);
+  $('again').addEventListener('click', function () {
+    // Go back to the moment the fault happens, and play from there.
+    var index = current().steps.findIndex(function (s) { return s.plant; });
+    state.playing = true;
+    go(index === -1 ? 0 : index);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowRight') { pause(); move(1); render(false); }
+    if (e.key === 'ArrowLeft') { pause(); move(-1); render(false); }
+    if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); togglePlay(); }
+  });
+
+  // A link can open the page at one step: milestone_1_flow.html#case=crash_after&step=4
+  (location.hash.slice(1).split('&')).forEach(function (part) {
+    var pair = part.split('=');
+    if (pair[0] === 'case' && DATA.cases.some(function (c) { return c.id === pair[1]; })) state.follow = pair[1];
+  });
+  (location.hash.slice(1).split('&')).forEach(function (part) {
+    var pair = part.split('=');
+    if (pair[0] === 'step' && current().steps[pair[1] - 1]) state.step = pair[1] - 1;
+  });
+
+  render(false);
+})();
+</script>
+</body>
+</html>

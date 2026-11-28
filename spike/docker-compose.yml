@@ -1,0 +1,61 @@
+# Spike: local AWS emulator (Floci). No account, no token.
+# Start:  docker compose -f spike/docker-compose.yml up -d
+# Stop:   docker compose -f spike/docker-compose.yml --profile flink --profile spark down -v
+name: spike
+services:
+  floci:
+    image: floci/floci:2.5.0
+    container_name: spike-floci
+    ports:
+      - "14566:4566"
+    networks: [spike]
+
+  # Second-choice emulator, only started to compare one behaviour (ListShards filters).
+  ministack:
+    image: ministackorg/ministack:1.5.45
+    container_name: spike-ministack
+    profiles: [ministack]
+    ports:
+      - "14567:4566"
+    networks: [spike]
+
+  # Flink: one container, a local cluster (JobManager + TaskManager) and the SQL client.
+  flink:
+    image: flink:2.3.0-scala_2.12-java17
+    container_name: spike-flink
+    profiles: [flink]
+    depends_on: [floci]
+    volumes:
+      - ./jars/flink-2.3/flink-sql-connector-aws-kinesis-streams-6.0.1-2.0.jar:/opt/flink/lib/flink-sql-connector-aws-kinesis-streams-6.0.1-2.0.jar:ro
+      - ./flink:/spike:ro
+    command: ["/spike/start_cluster.sh"]
+    networks: [spike]
+
+  # Spark 4.3.0 (current release). Used for the S3 checkpoint test.
+  spark4:
+    image: apache/spark:4.3.0-scala2.13-java17-python3-ubuntu
+    container_name: spike-spark4
+    profiles: [spark]
+    depends_on: [floci]
+    user: root
+    volumes:
+      - ./jars/spark-4.3:/opt/spike-jars:ro
+      - ./spark:/spike:ro
+    command: ["sleep", "infinity"]
+    networks: [spike]
+
+  # Spark 3.5.9 (newest 3.5 image on Docker Hub). The only line with a prebuilt Kinesis connector jar.
+  spark35:
+    image: apache/spark:3.5.9-scala2.12-java17-python3-ubuntu
+    container_name: spike-spark35
+    profiles: [spark]
+    depends_on: [floci]
+    user: root
+    volumes:
+      - ./jars/spark-3.5:/opt/spike-jars:ro
+      - ./spark:/spike:ro
+    command: ["sleep", "infinity"]
+    networks: [spike]
+networks:
+  spike:
+    name: spike-net

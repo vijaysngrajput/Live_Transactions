@@ -1,0 +1,3004 @@
+{
+ "about": "The true numbers of the fixed stream. Money is in whole cents. A transaction belongs to the minute it really happened in.",
+ "stream": {
+  "seed": 20261127,
+  "first_minute": "2026-11-27T11:30",
+  "last_minute": "2026-11-27T12:59",
+  "transactions": 1561,
+  "top_ups": 358,
+  "payments": 1152,
+  "refunds": 51,
+  "wallets": 120,
+  "merchants": 20,
+  "merchant_categories": [
+   "cafe",
+   "groceries",
+   "pharmacy",
+   "restaurant",
+   "transport"
+  ],
+  "payments_cents": 1767297,
+  "alert_limit_cents": 15000
+ },
+ "money_per_minute": [
+  {
+   "minute": "2026-11-27T11:30",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 5496
+  },
+  {
+   "minute": "2026-11-27T11:31",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 2533
+  },
+  {
+   "minute": "2026-11-27T11:31",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 9743
+  },
+  {
+   "minute": "2026-11-27T11:31",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 3007
+  },
+  {
+   "minute": "2026-11-27T11:31",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 443
+  },
+  {
+   "minute": "2026-11-27T11:32",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1640
+  },
+  {
+   "minute": "2026-11-27T11:32",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 2026
+  },
+  {
+   "minute": "2026-11-27T11:32",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 628
+  },
+  {
+   "minute": "2026-11-27T11:33",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 317
+  },
+  {
+   "minute": "2026-11-27T11:33",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 7811
+  },
+  {
+   "minute": "2026-11-27T11:33",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 722
+  },
+  {
+   "minute": "2026-11-27T11:34",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 419
+  },
+  {
+   "minute": "2026-11-27T11:34",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 5090
+  },
+  {
+   "minute": "2026-11-27T11:34",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 4274
+  },
+  {
+   "minute": "2026-11-27T11:34",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 3798
+  },
+  {
+   "minute": "2026-11-27T11:35",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 337
+  },
+  {
+   "minute": "2026-11-27T11:35",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 5121
+  },
+  {
+   "minute": "2026-11-27T11:35",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 3450
+  },
+  {
+   "minute": "2026-11-27T11:35",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 1530
+  },
+  {
+   "minute": "2026-11-27T11:36",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 630
+  },
+  {
+   "minute": "2026-11-27T11:36",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 4352
+  },
+  {
+   "minute": "2026-11-27T11:36",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 646
+  },
+  {
+   "minute": "2026-11-27T11:36",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 4566
+  },
+  {
+   "minute": "2026-11-27T11:37",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 3530
+  },
+  {
+   "minute": "2026-11-27T11:37",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 2791
+  },
+  {
+   "minute": "2026-11-27T11:37",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 1618
+  },
+  {
+   "minute": "2026-11-27T11:37",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 2107
+  },
+  {
+   "minute": "2026-11-27T11:37",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1989
+  },
+  {
+   "minute": "2026-11-27T11:38",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 353
+  },
+  {
+   "minute": "2026-11-27T11:38",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 5779
+  },
+  {
+   "minute": "2026-11-27T11:38",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 6344
+  },
+  {
+   "minute": "2026-11-27T11:38",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 189
+  },
+  {
+   "minute": "2026-11-27T11:39",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 2864
+  },
+  {
+   "minute": "2026-11-27T11:39",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 5991
+  },
+  {
+   "minute": "2026-11-27T11:39",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 5238
+  },
+  {
+   "minute": "2026-11-27T11:40",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 2431
+  },
+  {
+   "minute": "2026-11-27T11:40",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 1855
+  },
+  {
+   "minute": "2026-11-27T11:40",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 3131
+  },
+  {
+   "minute": "2026-11-27T11:40",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 1671
+  },
+  {
+   "minute": "2026-11-27T11:40",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 207
+  },
+  {
+   "minute": "2026-11-27T11:41",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1697
+  },
+  {
+   "minute": "2026-11-27T11:41",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 4277
+  },
+  {
+   "minute": "2026-11-27T11:41",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 5425
+  },
+  {
+   "minute": "2026-11-27T11:41",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 1085
+  },
+  {
+   "minute": "2026-11-27T11:42",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1462
+  },
+  {
+   "minute": "2026-11-27T11:42",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 2503
+  },
+  {
+   "minute": "2026-11-27T11:42",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 631
+  },
+  {
+   "minute": "2026-11-27T11:42",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 5621
+  },
+  {
+   "minute": "2026-11-27T11:42",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 247
+  },
+  {
+   "minute": "2026-11-27T11:44",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 1368
+  },
+  {
+   "minute": "2026-11-27T11:44",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 3565
+  },
+  {
+   "minute": "2026-11-27T11:44",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 2344
+  },
+  {
+   "minute": "2026-11-27T11:44",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1184
+  },
+  {
+   "minute": "2026-11-27T11:45",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1949
+  },
+  {
+   "minute": "2026-11-27T11:45",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 3694
+  },
+  {
+   "minute": "2026-11-27T11:45",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 4300
+  },
+  {
+   "minute": "2026-11-27T11:45",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 710
+  },
+  {
+   "minute": "2026-11-27T11:46",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2887
+  },
+  {
+   "minute": "2026-11-27T11:46",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 2302
+  },
+  {
+   "minute": "2026-11-27T11:46",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 2572
+  },
+  {
+   "minute": "2026-11-27T11:47",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1432
+  },
+  {
+   "minute": "2026-11-27T11:47",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 4091
+  },
+  {
+   "minute": "2026-11-27T11:47",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 6770
+  },
+  {
+   "minute": "2026-11-27T11:47",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 193
+  },
+  {
+   "minute": "2026-11-27T11:48",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 1745
+  },
+  {
+   "minute": "2026-11-27T11:48",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 4665
+  },
+  {
+   "minute": "2026-11-27T11:48",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 922
+  },
+  {
+   "minute": "2026-11-27T11:49",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1236
+  },
+  {
+   "minute": "2026-11-27T11:49",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 2676
+  },
+  {
+   "minute": "2026-11-27T11:49",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 5049
+  },
+  {
+   "minute": "2026-11-27T11:50",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 4053
+  },
+  {
+   "minute": "2026-11-27T11:50",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 2968
+  },
+  {
+   "minute": "2026-11-27T11:50",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 9027
+  },
+  {
+   "minute": "2026-11-27T11:50",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 745
+  },
+  {
+   "minute": "2026-11-27T11:51",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2117
+  },
+  {
+   "minute": "2026-11-27T11:51",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 822
+  },
+  {
+   "minute": "2026-11-27T11:51",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 5545
+  },
+  {
+   "minute": "2026-11-27T11:51",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 763
+  },
+  {
+   "minute": "2026-11-27T11:52",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2509
+  },
+  {
+   "minute": "2026-11-27T11:52",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 2701
+  },
+  {
+   "minute": "2026-11-27T11:52",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 839
+  },
+  {
+   "minute": "2026-11-27T11:52",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 1270
+  },
+  {
+   "minute": "2026-11-27T11:52",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 225
+  },
+  {
+   "minute": "2026-11-27T11:53",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 1126
+  },
+  {
+   "minute": "2026-11-27T11:53",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 1698
+  },
+  {
+   "minute": "2026-11-27T11:53",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 3100
+  },
+  {
+   "minute": "2026-11-27T11:53",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 376
+  },
+  {
+   "minute": "2026-11-27T11:54",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1083
+  },
+  {
+   "minute": "2026-11-27T11:54",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 676
+  },
+  {
+   "minute": "2026-11-27T11:54",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 6658
+  },
+  {
+   "minute": "2026-11-27T11:55",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 707
+  },
+  {
+   "minute": "2026-11-27T11:55",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 3833
+  },
+  {
+   "minute": "2026-11-27T11:55",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 9365
+  },
+  {
+   "minute": "2026-11-27T11:55",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 168
+  },
+  {
+   "minute": "2026-11-27T11:56",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 1156
+  },
+  {
+   "minute": "2026-11-27T11:56",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 1091
+  },
+  {
+   "minute": "2026-11-27T11:56",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 3037
+  },
+  {
+   "minute": "2026-11-27T11:57",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2496
+  },
+  {
+   "minute": "2026-11-27T11:57",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 7806
+  },
+  {
+   "minute": "2026-11-27T11:57",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 5811
+  },
+  {
+   "minute": "2026-11-27T11:57",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 378
+  },
+  {
+   "minute": "2026-11-27T11:58",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 1237
+  },
+  {
+   "minute": "2026-11-27T11:58",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 3712
+  },
+  {
+   "minute": "2026-11-27T11:58",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 729
+  },
+  {
+   "minute": "2026-11-27T11:58",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 3772
+  },
+  {
+   "minute": "2026-11-27T11:58",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 617
+  },
+  {
+   "minute": "2026-11-27T11:59",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 6129
+  },
+  {
+   "minute": "2026-11-27T11:59",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 1142
+  },
+  {
+   "minute": "2026-11-27T11:59",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 9328
+  },
+  {
+   "minute": "2026-11-27T11:59",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 451
+  },
+  {
+   "minute": "2026-11-27T12:00",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2243
+  },
+  {
+   "minute": "2026-11-27T12:00",
+   "merchant_category": "groceries",
+   "payments": 5,
+   "amount_cents": 11022
+  },
+  {
+   "minute": "2026-11-27T12:00",
+   "merchant_category": "pharmacy",
+   "payments": 6,
+   "amount_cents": 8343
+  },
+  {
+   "minute": "2026-11-27T12:00",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 2397
+  },
+  {
+   "minute": "2026-11-27T12:00",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 1200
+  },
+  {
+   "minute": "2026-11-27T12:01",
+   "merchant_category": "cafe",
+   "payments": 6,
+   "amount_cents": 4764
+  },
+  {
+   "minute": "2026-11-27T12:01",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 4422
+  },
+  {
+   "minute": "2026-11-27T12:01",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 1260
+  },
+  {
+   "minute": "2026-11-27T12:01",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 9725
+  },
+  {
+   "minute": "2026-11-27T12:01",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 752
+  },
+  {
+   "minute": "2026-11-27T12:02",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2394
+  },
+  {
+   "minute": "2026-11-27T12:02",
+   "merchant_category": "groceries",
+   "payments": 5,
+   "amount_cents": 7904
+  },
+  {
+   "minute": "2026-11-27T12:02",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 2474
+  },
+  {
+   "minute": "2026-11-27T12:02",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 9884
+  },
+  {
+   "minute": "2026-11-27T12:02",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 1099
+  },
+  {
+   "minute": "2026-11-27T12:03",
+   "merchant_category": "cafe",
+   "payments": 7,
+   "amount_cents": 6111
+  },
+  {
+   "minute": "2026-11-27T12:03",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 3821
+  },
+  {
+   "minute": "2026-11-27T12:03",
+   "merchant_category": "pharmacy",
+   "payments": 5,
+   "amount_cents": 9385
+  },
+  {
+   "minute": "2026-11-27T12:03",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 5102
+  },
+  {
+   "minute": "2026-11-27T12:03",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 484
+  },
+  {
+   "minute": "2026-11-27T12:04",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 884
+  },
+  {
+   "minute": "2026-11-27T12:04",
+   "merchant_category": "groceries",
+   "payments": 5,
+   "amount_cents": 12886
+  },
+  {
+   "minute": "2026-11-27T12:04",
+   "merchant_category": "pharmacy",
+   "payments": 4,
+   "amount_cents": 5518
+  },
+  {
+   "minute": "2026-11-27T12:04",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 3233
+  },
+  {
+   "minute": "2026-11-27T12:04",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 1567
+  },
+  {
+   "minute": "2026-11-27T12:05",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 583
+  },
+  {
+   "minute": "2026-11-27T12:05",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 7512
+  },
+  {
+   "minute": "2026-11-27T12:05",
+   "merchant_category": "pharmacy",
+   "payments": 5,
+   "amount_cents": 12087
+  },
+  {
+   "minute": "2026-11-27T12:05",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 8123
+  },
+  {
+   "minute": "2026-11-27T12:05",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 641
+  },
+  {
+   "minute": "2026-11-27T12:06",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 595
+  },
+  {
+   "minute": "2026-11-27T12:06",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 6924
+  },
+  {
+   "minute": "2026-11-27T12:06",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 2898
+  },
+  {
+   "minute": "2026-11-27T12:06",
+   "merchant_category": "restaurant",
+   "payments": 6,
+   "amount_cents": 15590
+  },
+  {
+   "minute": "2026-11-27T12:06",
+   "merchant_category": "transport",
+   "payments": 7,
+   "amount_cents": 3488
+  },
+  {
+   "minute": "2026-11-27T12:07",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 5265
+  },
+  {
+   "minute": "2026-11-27T12:07",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 7400
+  },
+  {
+   "minute": "2026-11-27T12:07",
+   "merchant_category": "restaurant",
+   "payments": 7,
+   "amount_cents": 17252
+  },
+  {
+   "minute": "2026-11-27T12:07",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 1892
+  },
+  {
+   "minute": "2026-11-27T12:08",
+   "merchant_category": "cafe",
+   "payments": 9,
+   "amount_cents": 6274
+  },
+  {
+   "minute": "2026-11-27T12:08",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 1602
+  },
+  {
+   "minute": "2026-11-27T12:08",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 3188
+  },
+  {
+   "minute": "2026-11-27T12:08",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 5352
+  },
+  {
+   "minute": "2026-11-27T12:08",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 2063
+  },
+  {
+   "minute": "2026-11-27T12:09",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2484
+  },
+  {
+   "minute": "2026-11-27T12:09",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 10401
+  },
+  {
+   "minute": "2026-11-27T12:09",
+   "merchant_category": "pharmacy",
+   "payments": 4,
+   "amount_cents": 5335
+  },
+  {
+   "minute": "2026-11-27T12:09",
+   "merchant_category": "restaurant",
+   "payments": 6,
+   "amount_cents": 11227
+  },
+  {
+   "minute": "2026-11-27T12:10",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 2055
+  },
+  {
+   "minute": "2026-11-27T12:10",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 7590
+  },
+  {
+   "minute": "2026-11-27T12:10",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 1599
+  },
+  {
+   "minute": "2026-11-27T12:10",
+   "merchant_category": "restaurant",
+   "payments": 8,
+   "amount_cents": 18427
+  },
+  {
+   "minute": "2026-11-27T12:10",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1807
+  },
+  {
+   "minute": "2026-11-27T12:11",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 2470
+  },
+  {
+   "minute": "2026-11-27T12:11",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 3448
+  },
+  {
+   "minute": "2026-11-27T12:11",
+   "merchant_category": "restaurant",
+   "payments": 5,
+   "amount_cents": 12915
+  },
+  {
+   "minute": "2026-11-27T12:11",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 628
+  },
+  {
+   "minute": "2026-11-27T12:12",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 3427
+  },
+  {
+   "minute": "2026-11-27T12:12",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 8122
+  },
+  {
+   "minute": "2026-11-27T12:12",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 2520
+  },
+  {
+   "minute": "2026-11-27T12:12",
+   "merchant_category": "restaurant",
+   "payments": 8,
+   "amount_cents": 20916
+  },
+  {
+   "minute": "2026-11-27T12:12",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 1372
+  },
+  {
+   "minute": "2026-11-27T12:13",
+   "merchant_category": "cafe",
+   "payments": 6,
+   "amount_cents": 5525
+  },
+  {
+   "minute": "2026-11-27T12:13",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 9360
+  },
+  {
+   "minute": "2026-11-27T12:13",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 1055
+  },
+  {
+   "minute": "2026-11-27T12:13",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 8945
+  },
+  {
+   "minute": "2026-11-27T12:13",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 2013
+  },
+  {
+   "minute": "2026-11-27T12:14",
+   "merchant_category": "cafe",
+   "payments": 8,
+   "amount_cents": 5236
+  },
+  {
+   "minute": "2026-11-27T12:14",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 4603
+  },
+  {
+   "minute": "2026-11-27T12:14",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 3312
+  },
+  {
+   "minute": "2026-11-27T12:14",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 7863
+  },
+  {
+   "minute": "2026-11-27T12:14",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 2281
+  },
+  {
+   "minute": "2026-11-27T12:15",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 265
+  },
+  {
+   "minute": "2026-11-27T12:15",
+   "merchant_category": "groceries",
+   "payments": 8,
+   "amount_cents": 14295
+  },
+  {
+   "minute": "2026-11-27T12:15",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 3229
+  },
+  {
+   "minute": "2026-11-27T12:15",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 6528
+  },
+  {
+   "minute": "2026-11-27T12:15",
+   "merchant_category": "transport",
+   "payments": 5,
+   "amount_cents": 2110
+  },
+  {
+   "minute": "2026-11-27T12:16",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 3764
+  },
+  {
+   "minute": "2026-11-27T12:16",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 8266
+  },
+  {
+   "minute": "2026-11-27T12:16",
+   "merchant_category": "pharmacy",
+   "payments": 4,
+   "amount_cents": 5048
+  },
+  {
+   "minute": "2026-11-27T12:16",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 6760
+  },
+  {
+   "minute": "2026-11-27T12:16",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 946
+  },
+  {
+   "minute": "2026-11-27T12:17",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2195
+  },
+  {
+   "minute": "2026-11-27T12:17",
+   "merchant_category": "groceries",
+   "payments": 6,
+   "amount_cents": 17606
+  },
+  {
+   "minute": "2026-11-27T12:17",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 3381
+  },
+  {
+   "minute": "2026-11-27T12:17",
+   "merchant_category": "restaurant",
+   "payments": 7,
+   "amount_cents": 17432
+  },
+  {
+   "minute": "2026-11-27T12:17",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 703
+  },
+  {
+   "minute": "2026-11-27T12:18",
+   "merchant_category": "cafe",
+   "payments": 6,
+   "amount_cents": 5673
+  },
+  {
+   "minute": "2026-11-27T12:18",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 5460
+  },
+  {
+   "minute": "2026-11-27T12:18",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 3087
+  },
+  {
+   "minute": "2026-11-27T12:18",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 8533
+  },
+  {
+   "minute": "2026-11-27T12:18",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 993
+  },
+  {
+   "minute": "2026-11-27T12:19",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 4152
+  },
+  {
+   "minute": "2026-11-27T12:19",
+   "merchant_category": "groceries",
+   "payments": 5,
+   "amount_cents": 7090
+  },
+  {
+   "minute": "2026-11-27T12:19",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 676
+  },
+  {
+   "minute": "2026-11-27T12:19",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 2903
+  },
+  {
+   "minute": "2026-11-27T12:19",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 722
+  },
+  {
+   "minute": "2026-11-27T12:20",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 1101
+  },
+  {
+   "minute": "2026-11-27T12:20",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 4572
+  },
+  {
+   "minute": "2026-11-27T12:20",
+   "merchant_category": "pharmacy",
+   "payments": 6,
+   "amount_cents": 11233
+  },
+  {
+   "minute": "2026-11-27T12:20",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 10384
+  },
+  {
+   "minute": "2026-11-27T12:20",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 1243
+  },
+  {
+   "minute": "2026-11-27T12:21",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 2760
+  },
+  {
+   "minute": "2026-11-27T12:21",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 8915
+  },
+  {
+   "minute": "2026-11-27T12:21",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 5798
+  },
+  {
+   "minute": "2026-11-27T12:21",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 7560
+  },
+  {
+   "minute": "2026-11-27T12:21",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 950
+  },
+  {
+   "minute": "2026-11-27T12:22",
+   "merchant_category": "cafe",
+   "payments": 7,
+   "amount_cents": 4827
+  },
+  {
+   "minute": "2026-11-27T12:22",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 9456
+  },
+  {
+   "minute": "2026-11-27T12:22",
+   "merchant_category": "pharmacy",
+   "payments": 5,
+   "amount_cents": 12145
+  },
+  {
+   "minute": "2026-11-27T12:22",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 5756
+  },
+  {
+   "minute": "2026-11-27T12:22",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 399
+  },
+  {
+   "minute": "2026-11-27T12:23",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 2189
+  },
+  {
+   "minute": "2026-11-27T12:23",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 7758
+  },
+  {
+   "minute": "2026-11-27T12:23",
+   "merchant_category": "pharmacy",
+   "payments": 4,
+   "amount_cents": 5586
+  },
+  {
+   "minute": "2026-11-27T12:23",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 9635
+  },
+  {
+   "minute": "2026-11-27T12:23",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1136
+  },
+  {
+   "minute": "2026-11-27T12:24",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 3475
+  },
+  {
+   "minute": "2026-11-27T12:24",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 914
+  },
+  {
+   "minute": "2026-11-27T12:24",
+   "merchant_category": "pharmacy",
+   "payments": 4,
+   "amount_cents": 6395
+  },
+  {
+   "minute": "2026-11-27T12:24",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 10790
+  },
+  {
+   "minute": "2026-11-27T12:24",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1350
+  },
+  {
+   "minute": "2026-11-27T12:25",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 3003
+  },
+  {
+   "minute": "2026-11-27T12:25",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 6410
+  },
+  {
+   "minute": "2026-11-27T12:25",
+   "merchant_category": "pharmacy",
+   "payments": 4,
+   "amount_cents": 4297
+  },
+  {
+   "minute": "2026-11-27T12:25",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 11124
+  },
+  {
+   "minute": "2026-11-27T12:25",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1103
+  },
+  {
+   "minute": "2026-11-27T12:26",
+   "merchant_category": "cafe",
+   "payments": 6,
+   "amount_cents": 3619
+  },
+  {
+   "minute": "2026-11-27T12:26",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 7567
+  },
+  {
+   "minute": "2026-11-27T12:26",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 2112
+  },
+  {
+   "minute": "2026-11-27T12:26",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 9494
+  },
+  {
+   "minute": "2026-11-27T12:26",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 2112
+  },
+  {
+   "minute": "2026-11-27T12:27",
+   "merchant_category": "cafe",
+   "payments": 7,
+   "amount_cents": 4119
+  },
+  {
+   "minute": "2026-11-27T12:27",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 11072
+  },
+  {
+   "minute": "2026-11-27T12:27",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 6981
+  },
+  {
+   "minute": "2026-11-27T12:27",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 646
+  },
+  {
+   "minute": "2026-11-27T12:28",
+   "merchant_category": "cafe",
+   "payments": 6,
+   "amount_cents": 3991
+  },
+  {
+   "minute": "2026-11-27T12:28",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 8753
+  },
+  {
+   "minute": "2026-11-27T12:28",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 5976
+  },
+  {
+   "minute": "2026-11-27T12:28",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 10731
+  },
+  {
+   "minute": "2026-11-27T12:28",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 214
+  },
+  {
+   "minute": "2026-11-27T12:29",
+   "merchant_category": "cafe",
+   "payments": 9,
+   "amount_cents": 6423
+  },
+  {
+   "minute": "2026-11-27T12:29",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 5417
+  },
+  {
+   "minute": "2026-11-27T12:29",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 899
+  },
+  {
+   "minute": "2026-11-27T12:29",
+   "merchant_category": "restaurant",
+   "payments": 5,
+   "amount_cents": 12812
+  },
+  {
+   "minute": "2026-11-27T12:29",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1468
+  },
+  {
+   "minute": "2026-11-27T12:30",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 3692
+  },
+  {
+   "minute": "2026-11-27T12:30",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 8867
+  },
+  {
+   "minute": "2026-11-27T12:30",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 447
+  },
+  {
+   "minute": "2026-11-27T12:30",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 9406
+  },
+  {
+   "minute": "2026-11-27T12:30",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 418
+  },
+  {
+   "minute": "2026-11-27T12:31",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 1284
+  },
+  {
+   "minute": "2026-11-27T12:31",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 5700
+  },
+  {
+   "minute": "2026-11-27T12:31",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 5169
+  },
+  {
+   "minute": "2026-11-27T12:31",
+   "merchant_category": "restaurant",
+   "payments": 5,
+   "amount_cents": 9071
+  },
+  {
+   "minute": "2026-11-27T12:31",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 2768
+  },
+  {
+   "minute": "2026-11-27T12:32",
+   "merchant_category": "cafe",
+   "payments": 7,
+   "amount_cents": 2927
+  },
+  {
+   "minute": "2026-11-27T12:32",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 9078
+  },
+  {
+   "minute": "2026-11-27T12:32",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 405
+  },
+  {
+   "minute": "2026-11-27T12:32",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 9711
+  },
+  {
+   "minute": "2026-11-27T12:32",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 268
+  },
+  {
+   "minute": "2026-11-27T12:33",
+   "merchant_category": "cafe",
+   "payments": 6,
+   "amount_cents": 5254
+  },
+  {
+   "minute": "2026-11-27T12:33",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 5113
+  },
+  {
+   "minute": "2026-11-27T12:33",
+   "merchant_category": "restaurant",
+   "payments": 6,
+   "amount_cents": 10247
+  },
+  {
+   "minute": "2026-11-27T12:33",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 1440
+  },
+  {
+   "minute": "2026-11-27T12:34",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 4037
+  },
+  {
+   "minute": "2026-11-27T12:34",
+   "merchant_category": "groceries",
+   "payments": 5,
+   "amount_cents": 12323
+  },
+  {
+   "minute": "2026-11-27T12:34",
+   "merchant_category": "pharmacy",
+   "payments": 4,
+   "amount_cents": 7089
+  },
+  {
+   "minute": "2026-11-27T12:34",
+   "merchant_category": "transport",
+   "payments": 6,
+   "amount_cents": 3255
+  },
+  {
+   "minute": "2026-11-27T12:35",
+   "merchant_category": "cafe",
+   "payments": 7,
+   "amount_cents": 6457
+  },
+  {
+   "minute": "2026-11-27T12:35",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 2689
+  },
+  {
+   "minute": "2026-11-27T12:35",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 2239
+  },
+  {
+   "minute": "2026-11-27T12:35",
+   "merchant_category": "restaurant",
+   "payments": 6,
+   "amount_cents": 12252
+  },
+  {
+   "minute": "2026-11-27T12:35",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1176
+  },
+  {
+   "minute": "2026-11-27T12:36",
+   "merchant_category": "cafe",
+   "payments": 6,
+   "amount_cents": 4113
+  },
+  {
+   "minute": "2026-11-27T12:36",
+   "merchant_category": "groceries",
+   "payments": 7,
+   "amount_cents": 14777
+  },
+  {
+   "minute": "2026-11-27T12:36",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 2796
+  },
+  {
+   "minute": "2026-11-27T12:36",
+   "merchant_category": "restaurant",
+   "payments": 5,
+   "amount_cents": 15294
+  },
+  {
+   "minute": "2026-11-27T12:36",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 356
+  },
+  {
+   "minute": "2026-11-27T12:37",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 3788
+  },
+  {
+   "minute": "2026-11-27T12:37",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 4750
+  },
+  {
+   "minute": "2026-11-27T12:37",
+   "merchant_category": "pharmacy",
+   "payments": 5,
+   "amount_cents": 5680
+  },
+  {
+   "minute": "2026-11-27T12:37",
+   "merchant_category": "restaurant",
+   "payments": 8,
+   "amount_cents": 20679
+  },
+  {
+   "minute": "2026-11-27T12:37",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 894
+  },
+  {
+   "minute": "2026-11-27T12:38",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2650
+  },
+  {
+   "minute": "2026-11-27T12:38",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 11140
+  },
+  {
+   "minute": "2026-11-27T12:38",
+   "merchant_category": "pharmacy",
+   "payments": 4,
+   "amount_cents": 3806
+  },
+  {
+   "minute": "2026-11-27T12:38",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 2345
+  },
+  {
+   "minute": "2026-11-27T12:38",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 303
+  },
+  {
+   "minute": "2026-11-27T12:39",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 5176
+  },
+  {
+   "minute": "2026-11-27T12:39",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 9565
+  },
+  {
+   "minute": "2026-11-27T12:39",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 8031
+  },
+  {
+   "minute": "2026-11-27T12:39",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 2041
+  },
+  {
+   "minute": "2026-11-27T12:39",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1679
+  },
+  {
+   "minute": "2026-11-27T12:40",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 2800
+  },
+  {
+   "minute": "2026-11-27T12:40",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 3930
+  },
+  {
+   "minute": "2026-11-27T12:40",
+   "merchant_category": "restaurant",
+   "payments": 6,
+   "amount_cents": 21578
+  },
+  {
+   "minute": "2026-11-27T12:40",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 3119
+  },
+  {
+   "minute": "2026-11-27T12:41",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 1936
+  },
+  {
+   "minute": "2026-11-27T12:41",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 4916
+  },
+  {
+   "minute": "2026-11-27T12:41",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 3726
+  },
+  {
+   "minute": "2026-11-27T12:41",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 9760
+  },
+  {
+   "minute": "2026-11-27T12:41",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 2331
+  },
+  {
+   "minute": "2026-11-27T12:42",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 3314
+  },
+  {
+   "minute": "2026-11-27T12:42",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 9818
+  },
+  {
+   "minute": "2026-11-27T12:42",
+   "merchant_category": "restaurant",
+   "payments": 6,
+   "amount_cents": 12730
+  },
+  {
+   "minute": "2026-11-27T12:42",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 702
+  },
+  {
+   "minute": "2026-11-27T12:43",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 2185
+  },
+  {
+   "minute": "2026-11-27T12:43",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 9804
+  },
+  {
+   "minute": "2026-11-27T12:43",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 4118
+  },
+  {
+   "minute": "2026-11-27T12:43",
+   "merchant_category": "restaurant",
+   "payments": 6,
+   "amount_cents": 12280
+  },
+  {
+   "minute": "2026-11-27T12:43",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 1131
+  },
+  {
+   "minute": "2026-11-27T12:44",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 848
+  },
+  {
+   "minute": "2026-11-27T12:44",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 3256
+  },
+  {
+   "minute": "2026-11-27T12:44",
+   "merchant_category": "pharmacy",
+   "payments": 5,
+   "amount_cents": 10292
+  },
+  {
+   "minute": "2026-11-27T12:44",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 7463
+  },
+  {
+   "minute": "2026-11-27T12:44",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 1144
+  },
+  {
+   "minute": "2026-11-27T12:45",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 3281
+  },
+  {
+   "minute": "2026-11-27T12:45",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 4919
+  },
+  {
+   "minute": "2026-11-27T12:45",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 2950
+  },
+  {
+   "minute": "2026-11-27T12:45",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 7996
+  },
+  {
+   "minute": "2026-11-27T12:45",
+   "merchant_category": "transport",
+   "payments": 5,
+   "amount_cents": 2678
+  },
+  {
+   "minute": "2026-11-27T12:46",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 5444
+  },
+  {
+   "minute": "2026-11-27T12:46",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 2457
+  },
+  {
+   "minute": "2026-11-27T12:46",
+   "merchant_category": "pharmacy",
+   "payments": 6,
+   "amount_cents": 11102
+  },
+  {
+   "minute": "2026-11-27T12:46",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 1600
+  },
+  {
+   "minute": "2026-11-27T12:46",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 767
+  },
+  {
+   "minute": "2026-11-27T12:47",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1657
+  },
+  {
+   "minute": "2026-11-27T12:47",
+   "merchant_category": "groceries",
+   "payments": 5,
+   "amount_cents": 9004
+  },
+  {
+   "minute": "2026-11-27T12:47",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 837
+  },
+  {
+   "minute": "2026-11-27T12:47",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 7487
+  },
+  {
+   "minute": "2026-11-27T12:48",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 2770
+  },
+  {
+   "minute": "2026-11-27T12:48",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 1010
+  },
+  {
+   "minute": "2026-11-27T12:48",
+   "merchant_category": "restaurant",
+   "payments": 5,
+   "amount_cents": 13849
+  },
+  {
+   "minute": "2026-11-27T12:48",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 982
+  },
+  {
+   "minute": "2026-11-27T12:49",
+   "merchant_category": "cafe",
+   "payments": 4,
+   "amount_cents": 2365
+  },
+  {
+   "minute": "2026-11-27T12:49",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 7234
+  },
+  {
+   "minute": "2026-11-27T12:49",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 2885
+  },
+  {
+   "minute": "2026-11-27T12:49",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 171
+  },
+  {
+   "minute": "2026-11-27T12:50",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 1865
+  },
+  {
+   "minute": "2026-11-27T12:50",
+   "merchant_category": "groceries",
+   "payments": 4,
+   "amount_cents": 10011
+  },
+  {
+   "minute": "2026-11-27T12:50",
+   "merchant_category": "pharmacy",
+   "payments": 2,
+   "amount_cents": 3127
+  },
+  {
+   "minute": "2026-11-27T12:50",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 2780
+  },
+  {
+   "minute": "2026-11-27T12:51",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2522
+  },
+  {
+   "minute": "2026-11-27T12:51",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 5391
+  },
+  {
+   "minute": "2026-11-27T12:51",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 5543
+  },
+  {
+   "minute": "2026-11-27T12:51",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 7810
+  },
+  {
+   "minute": "2026-11-27T12:51",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 673
+  },
+  {
+   "minute": "2026-11-27T12:52",
+   "merchant_category": "cafe",
+   "payments": 6,
+   "amount_cents": 5239
+  },
+  {
+   "minute": "2026-11-27T12:52",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 1057
+  },
+  {
+   "minute": "2026-11-27T12:52",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 1069
+  },
+  {
+   "minute": "2026-11-27T12:52",
+   "merchant_category": "restaurant",
+   "payments": 4,
+   "amount_cents": 8807
+  },
+  {
+   "minute": "2026-11-27T12:53",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 279
+  },
+  {
+   "minute": "2026-11-27T12:53",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 1471
+  },
+  {
+   "minute": "2026-11-27T12:53",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 5974
+  },
+  {
+   "minute": "2026-11-27T12:53",
+   "merchant_category": "restaurant",
+   "payments": 5,
+   "amount_cents": 9412
+  },
+  {
+   "minute": "2026-11-27T12:54",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 3145
+  },
+  {
+   "minute": "2026-11-27T12:54",
+   "merchant_category": "groceries",
+   "payments": 3,
+   "amount_cents": 6961
+  },
+  {
+   "minute": "2026-11-27T12:54",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 4254
+  },
+  {
+   "minute": "2026-11-27T12:54",
+   "merchant_category": "restaurant",
+   "payments": 1,
+   "amount_cents": 2694
+  },
+  {
+   "minute": "2026-11-27T12:54",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 2213
+  },
+  {
+   "minute": "2026-11-27T12:55",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1859
+  },
+  {
+   "minute": "2026-11-27T12:55",
+   "merchant_category": "groceries",
+   "payments": 5,
+   "amount_cents": 8739
+  },
+  {
+   "minute": "2026-11-27T12:55",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 2062
+  },
+  {
+   "minute": "2026-11-27T12:55",
+   "merchant_category": "restaurant",
+   "payments": 5,
+   "amount_cents": 11257
+  },
+  {
+   "minute": "2026-11-27T12:55",
+   "merchant_category": "transport",
+   "payments": 1,
+   "amount_cents": 641
+  },
+  {
+   "minute": "2026-11-27T12:56",
+   "merchant_category": "cafe",
+   "payments": 2,
+   "amount_cents": 1244
+  },
+  {
+   "minute": "2026-11-27T12:56",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 5095
+  },
+  {
+   "minute": "2026-11-27T12:56",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 1238
+  },
+  {
+   "minute": "2026-11-27T12:56",
+   "merchant_category": "transport",
+   "payments": 2,
+   "amount_cents": 867
+  },
+  {
+   "minute": "2026-11-27T12:57",
+   "merchant_category": "cafe",
+   "payments": 3,
+   "amount_cents": 2536
+  },
+  {
+   "minute": "2026-11-27T12:57",
+   "merchant_category": "groceries",
+   "payments": 2,
+   "amount_cents": 2840
+  },
+  {
+   "minute": "2026-11-27T12:57",
+   "merchant_category": "pharmacy",
+   "payments": 3,
+   "amount_cents": 6312
+  },
+  {
+   "minute": "2026-11-27T12:57",
+   "merchant_category": "restaurant",
+   "payments": 2,
+   "amount_cents": 5763
+  },
+  {
+   "minute": "2026-11-27T12:57",
+   "merchant_category": "transport",
+   "payments": 4,
+   "amount_cents": 1531
+  },
+  {
+   "minute": "2026-11-27T12:58",
+   "merchant_category": "cafe",
+   "payments": 5,
+   "amount_cents": 2759
+  },
+  {
+   "minute": "2026-11-27T12:58",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 5666
+  },
+  {
+   "minute": "2026-11-27T12:58",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 10729
+  },
+  {
+   "minute": "2026-11-27T12:58",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 1664
+  },
+  {
+   "minute": "2026-11-27T12:59",
+   "merchant_category": "cafe",
+   "payments": 1,
+   "amount_cents": 312
+  },
+  {
+   "minute": "2026-11-27T12:59",
+   "merchant_category": "groceries",
+   "payments": 1,
+   "amount_cents": 2797
+  },
+  {
+   "minute": "2026-11-27T12:59",
+   "merchant_category": "pharmacy",
+   "payments": 1,
+   "amount_cents": 990
+  },
+  {
+   "minute": "2026-11-27T12:59",
+   "merchant_category": "restaurant",
+   "payments": 3,
+   "amount_cents": 8369
+  },
+  {
+   "minute": "2026-11-27T12:59",
+   "merchant_category": "transport",
+   "payments": 3,
+   "amount_cents": 898
+  }
+ ],
+ "wallet_balance": [
+  {
+   "wallet_id": "W001",
+   "balance_cents": 4327,
+   "transactions": 12
+  },
+  {
+   "wallet_id": "W002",
+   "balance_cents": 15,
+   "transactions": 28
+  },
+  {
+   "wallet_id": "W003",
+   "balance_cents": 867,
+   "transactions": 23
+  },
+  {
+   "wallet_id": "W004",
+   "balance_cents": 5106,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W005",
+   "balance_cents": 62,
+   "transactions": 9
+  },
+  {
+   "wallet_id": "W006",
+   "balance_cents": 207,
+   "transactions": 9
+  },
+  {
+   "wallet_id": "W007",
+   "balance_cents": 4116,
+   "transactions": 19
+  },
+  {
+   "wallet_id": "W008",
+   "balance_cents": 2,
+   "transactions": 17
+  },
+  {
+   "wallet_id": "W009",
+   "balance_cents": 877,
+   "transactions": 11
+  },
+  {
+   "wallet_id": "W010",
+   "balance_cents": 186,
+   "transactions": 21
+  },
+  {
+   "wallet_id": "W011",
+   "balance_cents": 64,
+   "transactions": 15
+  },
+  {
+   "wallet_id": "W012",
+   "balance_cents": 10897,
+   "transactions": 17
+  },
+  {
+   "wallet_id": "W013",
+   "balance_cents": 219,
+   "transactions": 17
+  },
+  {
+   "wallet_id": "W014",
+   "balance_cents": 152,
+   "transactions": 31
+  },
+  {
+   "wallet_id": "W015",
+   "balance_cents": 4857,
+   "transactions": 17
+  },
+  {
+   "wallet_id": "W016",
+   "balance_cents": 55,
+   "transactions": 21
+  },
+  {
+   "wallet_id": "W017",
+   "balance_cents": 520,
+   "transactions": 9
+  },
+  {
+   "wallet_id": "W018",
+   "balance_cents": 1991,
+   "transactions": 10
+  },
+  {
+   "wallet_id": "W019",
+   "balance_cents": 116,
+   "transactions": 14
+  },
+  {
+   "wallet_id": "W020",
+   "balance_cents": 4080,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W021",
+   "balance_cents": 697,
+   "transactions": 12
+  },
+  {
+   "wallet_id": "W022",
+   "balance_cents": 937,
+   "transactions": 19
+  },
+  {
+   "wallet_id": "W023",
+   "balance_cents": 10573,
+   "transactions": 13
+  },
+  {
+   "wallet_id": "W024",
+   "balance_cents": 447,
+   "transactions": 15
+  },
+  {
+   "wallet_id": "W025",
+   "balance_cents": 195,
+   "transactions": 8
+  },
+  {
+   "wallet_id": "W026",
+   "balance_cents": 299,
+   "transactions": 6
+  },
+  {
+   "wallet_id": "W027",
+   "balance_cents": 9721,
+   "transactions": 13
+  },
+  {
+   "wallet_id": "W028",
+   "balance_cents": 2841,
+   "transactions": 16
+  },
+  {
+   "wallet_id": "W029",
+   "balance_cents": 128,
+   "transactions": 13
+  },
+  {
+   "wallet_id": "W030",
+   "balance_cents": 118,
+   "transactions": 3
+  },
+  {
+   "wallet_id": "W031",
+   "balance_cents": 2915,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W032",
+   "balance_cents": 390,
+   "transactions": 21
+  },
+  {
+   "wallet_id": "W033",
+   "balance_cents": 202,
+   "transactions": 14
+  },
+  {
+   "wallet_id": "W034",
+   "balance_cents": 2580,
+   "transactions": 12
+  },
+  {
+   "wallet_id": "W035",
+   "balance_cents": 613,
+   "transactions": 12
+  },
+  {
+   "wallet_id": "W036",
+   "balance_cents": 4206,
+   "transactions": 12
+  },
+  {
+   "wallet_id": "W037",
+   "balance_cents": 9,
+   "transactions": 9
+  },
+  {
+   "wallet_id": "W038",
+   "balance_cents": 3655,
+   "transactions": 15
+  },
+  {
+   "wallet_id": "W039",
+   "balance_cents": 70,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W040",
+   "balance_cents": 172,
+   "transactions": 10
+  },
+  {
+   "wallet_id": "W041",
+   "balance_cents": 993,
+   "transactions": 23
+  },
+  {
+   "wallet_id": "W042",
+   "balance_cents": 42,
+   "transactions": 10
+  },
+  {
+   "wallet_id": "W043",
+   "balance_cents": 2059,
+   "transactions": 8
+  },
+  {
+   "wallet_id": "W044",
+   "balance_cents": 3250,
+   "transactions": 3
+  },
+  {
+   "wallet_id": "W045",
+   "balance_cents": 3302,
+   "transactions": 20
+  },
+  {
+   "wallet_id": "W046",
+   "balance_cents": 2,
+   "transactions": 17
+  },
+  {
+   "wallet_id": "W047",
+   "balance_cents": 150,
+   "transactions": 22
+  },
+  {
+   "wallet_id": "W048",
+   "balance_cents": 2181,
+   "transactions": 17
+  },
+  {
+   "wallet_id": "W049",
+   "balance_cents": 9776,
+   "transactions": 6
+  },
+  {
+   "wallet_id": "W050",
+   "balance_cents": 4035,
+   "transactions": 12
+  },
+  {
+   "wallet_id": "W051",
+   "balance_cents": 73,
+   "transactions": 16
+  },
+  {
+   "wallet_id": "W052",
+   "balance_cents": 7443,
+   "transactions": 26
+  },
+  {
+   "wallet_id": "W053",
+   "balance_cents": 93,
+   "transactions": 10
+  },
+  {
+   "wallet_id": "W054",
+   "balance_cents": 2818,
+   "transactions": 19
+  },
+  {
+   "wallet_id": "W055",
+   "balance_cents": 10260,
+   "transactions": 16
+  },
+  {
+   "wallet_id": "W056",
+   "balance_cents": 287,
+   "transactions": 11
+  },
+  {
+   "wallet_id": "W057",
+   "balance_cents": 4,
+   "transactions": 21
+  },
+  {
+   "wallet_id": "W058",
+   "balance_cents": 4550,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W059",
+   "balance_cents": 3050,
+   "transactions": 5
+  },
+  {
+   "wallet_id": "W060",
+   "balance_cents": 4158,
+   "transactions": 6
+  },
+  {
+   "wallet_id": "W061",
+   "balance_cents": 976,
+   "transactions": 19
+  },
+  {
+   "wallet_id": "W062",
+   "balance_cents": 2028,
+   "transactions": 14
+  },
+  {
+   "wallet_id": "W063",
+   "balance_cents": 7009,
+   "transactions": 16
+  },
+  {
+   "wallet_id": "W064",
+   "balance_cents": 244,
+   "transactions": 8
+  },
+  {
+   "wallet_id": "W065",
+   "balance_cents": 908,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W066",
+   "balance_cents": 111,
+   "transactions": 9
+  },
+  {
+   "wallet_id": "W067",
+   "balance_cents": 91,
+   "transactions": 12
+  },
+  {
+   "wallet_id": "W068",
+   "balance_cents": 5223,
+   "transactions": 16
+  },
+  {
+   "wallet_id": "W069",
+   "balance_cents": 8116,
+   "transactions": 14
+  },
+  {
+   "wallet_id": "W070",
+   "balance_cents": 225,
+   "transactions": 24
+  },
+  {
+   "wallet_id": "W071",
+   "balance_cents": 366,
+   "transactions": 3
+  },
+  {
+   "wallet_id": "W072",
+   "balance_cents": 6176,
+   "transactions": 26
+  },
+  {
+   "wallet_id": "W073",
+   "balance_cents": 222,
+   "transactions": 21
+  },
+  {
+   "wallet_id": "W074",
+   "balance_cents": 242,
+   "transactions": 12
+  },
+  {
+   "wallet_id": "W075",
+   "balance_cents": 9462,
+   "transactions": 17
+  },
+  {
+   "wallet_id": "W076",
+   "balance_cents": 1376,
+   "transactions": 9
+  },
+  {
+   "wallet_id": "W077",
+   "balance_cents": 3640,
+   "transactions": 3
+  },
+  {
+   "wallet_id": "W078",
+   "balance_cents": 220,
+   "transactions": 8
+  },
+  {
+   "wallet_id": "W079",
+   "balance_cents": 64,
+   "transactions": 13
+  },
+  {
+   "wallet_id": "W080",
+   "balance_cents": 26,
+   "transactions": 10
+  },
+  {
+   "wallet_id": "W081",
+   "balance_cents": 1563,
+   "transactions": 20
+  },
+  {
+   "wallet_id": "W082",
+   "balance_cents": 322,
+   "transactions": 7
+  },
+  {
+   "wallet_id": "W083",
+   "balance_cents": 106,
+   "transactions": 23
+  },
+  {
+   "wallet_id": "W084",
+   "balance_cents": 5563,
+   "transactions": 10
+  },
+  {
+   "wallet_id": "W085",
+   "balance_cents": 60,
+   "transactions": 3
+  },
+  {
+   "wallet_id": "W086",
+   "balance_cents": 2342,
+   "transactions": 11
+  },
+  {
+   "wallet_id": "W087",
+   "balance_cents": 57,
+   "transactions": 14
+  },
+  {
+   "wallet_id": "W088",
+   "balance_cents": 566,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W089",
+   "balance_cents": 7,
+   "transactions": 7
+  },
+  {
+   "wallet_id": "W090",
+   "balance_cents": 1540,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W091",
+   "balance_cents": 5264,
+   "transactions": 16
+  },
+  {
+   "wallet_id": "W092",
+   "balance_cents": 966,
+   "transactions": 18
+  },
+  {
+   "wallet_id": "W093",
+   "balance_cents": 3246,
+   "transactions": 9
+  },
+  {
+   "wallet_id": "W094",
+   "balance_cents": 223,
+   "transactions": 9
+  },
+  {
+   "wallet_id": "W095",
+   "balance_cents": 3900,
+   "transactions": 7
+  },
+  {
+   "wallet_id": "W096",
+   "balance_cents": 137,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W097",
+   "balance_cents": 310,
+   "transactions": 8
+  },
+  {
+   "wallet_id": "W098",
+   "balance_cents": 162,
+   "transactions": 10
+  },
+  {
+   "wallet_id": "W099",
+   "balance_cents": 3647,
+   "transactions": 11
+  },
+  {
+   "wallet_id": "W100",
+   "balance_cents": 6288,
+   "transactions": 4
+  },
+  {
+   "wallet_id": "W101",
+   "balance_cents": 3755,
+   "transactions": 11
+  },
+  {
+   "wallet_id": "W102",
+   "balance_cents": 4375,
+   "transactions": 2
+  },
+  {
+   "wallet_id": "W103",
+   "balance_cents": 3103,
+   "transactions": 17
+  },
+  {
+   "wallet_id": "W104",
+   "balance_cents": 650,
+   "transactions": 19
+  },
+  {
+   "wallet_id": "W105",
+   "balance_cents": 19,
+   "transactions": 10
+  },
+  {
+   "wallet_id": "W106",
+   "balance_cents": 1482,
+   "transactions": 15
+  },
+  {
+   "wallet_id": "W107",
+   "balance_cents": 16,
+   "transactions": 8
+  },
+  {
+   "wallet_id": "W108",
+   "balance_cents": 9,
+   "transactions": 19
+  },
+  {
+   "wallet_id": "W109",
+   "balance_cents": 8517,
+   "transactions": 21
+  },
+  {
+   "wallet_id": "W110",
+   "balance_cents": 2225,
+   "transactions": 15
+  },
+  {
+   "wallet_id": "W111",
+   "balance_cents": 4693,
+   "transactions": 15
+  },
+  {
+   "wallet_id": "W112",
+   "balance_cents": 54,
+   "transactions": 20
+  },
+  {
+   "wallet_id": "W113",
+   "balance_cents": 9,
+   "transactions": 14
+  },
+  {
+   "wallet_id": "W114",
+   "balance_cents": 143,
+   "transactions": 15
+  },
+  {
+   "wallet_id": "W115",
+   "balance_cents": 1141,
+   "transactions": 9
+  },
+  {
+   "wallet_id": "W116",
+   "balance_cents": 6365,
+   "transactions": 21
+  },
+  {
+   "wallet_id": "W117",
+   "balance_cents": 6286,
+   "transactions": 11
+  },
+  {
+   "wallet_id": "W118",
+   "balance_cents": 2237,
+   "transactions": 16
+  },
+  {
+   "wallet_id": "W119",
+   "balance_cents": 1742,
+   "transactions": 20
+  },
+  {
+   "wallet_id": "W120",
+   "balance_cents": 2049,
+   "transactions": 15
+  }
+ ],
+ "spend_alerts": [
+  {
+   "wallet_id": "W058",
+   "at": "2026-11-27T12:39:20.000",
+   "spent_cents": 15450,
+   "since": "2026-11-27T12:36:10.000",
+   "transactions": [
+    "W058-0002",
+    "W058-0003",
+    "W058-0004"
+   ]
+  }
+ ]
+}

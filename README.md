@@ -1,0 +1,320 @@
+# Live Transactions: Event to Dashboard
+
+**A hands-on streaming project.** Take one customer transaction from the moment it happens to a number on a live dashboard, and be able to say why that number is right.
+
+> How much money moved in the last minute, how old is that number, and can I trust it?
+
+The payments lead of a wallet app asks that at any moment of the day. You answer it seven times. Each time a part crashes, arrives late or arrives twice, and you count exactly what it cost.
+
+![The flow page: the reader is stopped for ten seconds, and four events have nowhere to wait](images/m1_flow.png)
+
+*The flow page of milestone 1. Pick a fault and watch real transactions go through the five boxes: first wrong, then right.*
+
+| | |
+|---|---|
+| **Who it is for** | You know Python and SQL, and you have used Docker once. You have never built a streaming pipeline. You do not need to know Kafka, Spark or Flink |
+| **What you need** | Git, Python 3.12 or later, and [uv](https://docs.astral.sh/uv/). **Milestone 1 needs no Docker.** Milestones 2 to 7 need Docker with 8 GB of memory |
+| **What it costs** | Nothing. No API key, no cloud account, no AI. Everything runs on your computer |
+| **Status** | Milestone 1 of 7 is complete. Milestones 2 to 7 are planned, and not built yet |
+
+It is the fourth project of the [D8Loop Data Engineering Projects](https://www.d8loop.com/modules/knowledge-corner/data-engineering-projects) series, in the **Streaming and real-time** category. The first three are [Retail Profit Stack](https://github.com/vijaysngrajput/retail-profit-stack), [Daily Orders: API to Warehouse](https://github.com/vijaysngrajput/daily-orders-api-to-warehouse) and [Quality Gates on a Running Pipeline](https://github.com/vijaysngrajput/quality-gates-on-a-running-pipeline).
+
+## Try it in two minutes
+
+You need Git and uv. **No Docker.**
+
+```sh
+git clone https://github.com/vijaysngrajput/live-transactions-event-to-dashboard.git
+cd live-transactions-event-to-dashboard
+uv sync                   # makes the virtual environment and installs everything
+uv run python try_it.py   # 90 minutes of a wallet app, through two plain Python scripts
+```
+
+A sender writes each transaction to a file. A reader follows the file and adds up. The reader crashes three times.
+
+```
+Marigold Pay, a wallet app. Friday 27 November 2026, 11:30 to 13:00.
+phones:  1,561 transactions sent. $17,672.97 paid in shops.
+
+Two scripts and a file between them. A sender writes each transaction to the file.
+A reader follows the file. For every transaction it does two things:
+it counts it, and it saves its place. The reader crashed three times, between the two.
+
+  the reader saves its place, then counts    lost 3 · counted twice 0 · wrong minute 5
+  the reader counts, then saves its place    lost 0 · counted twice 3 · wrong minute 5
+
+The same two lines, in the other order. Both dashboards are wrong.
+Which line of the reader would you move to fix it?
+```
+
+That question is the project. **There is no such line.** Milestone 1 shows why, and the six after it build what does fix it.
+
+Now play the same stream through the finished logic:
+
+```sh
+uv run python try_it.py --finished
+```
+
+```
+The finished logic. The reader was stopped for ten seconds, and it crashed three times.
+  reader started 5 times, crashed 3 times
+  lost 0 · counted twice 0 · wrong minute 0
+
+The dashboard equals the answer key: every minute, and every wallet.
+```
+
+## Or run it from a page, and stop the reader yourself
+
+```sh
+uv run python pipeline_live/server.py
+```
+
+The [live page](pipeline_live/) opens in your browser. It needs no Docker. The stream plays, the dashboard's number stands beside the answer key, and a button stops the reader.
+
+![The live page: the stream playing, and a button that stops the reader](images/live.png)
+
+## The idea
+
+Most guides to streaming show one tool on a quiet day. They start Kafka, send ten messages, print them, and stop. Nothing crashes, nothing arrives late, nothing arrives twice. So you learn the commands, and you cannot answer the first follow-up question in an interview.
+
+This project teaches it the other way round.
+
+1. **Start with no tools.** You build the pipeline with two plain Python scripts. It works. Then you stop the reader halfway, and count the transactions that were lost and the ones that were counted twice.
+2. **Every tool arrives as the answer to a fault.** Kafka is added because one file on one disk could not be shared or replayed. Retries and a dead-letter queue are added because one bad message stopped everything. Spark is added because adding up by arrival time gave wrong minutes. Flink is added because small batches were too slow for an alert. No tool is added because it is popular.
+3. **One number tells the truth.** The stream of transactions is fixed and has an answer key. At the end of every milestone you compare the dashboard with the key: how many transactions were lost, how many were counted twice, how many landed in the wrong minute. Those three counts go down, milestone by milestone, to zero.
+4. **The calculation stays simple, on purpose.** The pipeline adds up money per minute, keeps a balance, and raises one alert. Your hours go into the handling: order, retries, duplicates, late events, crashes, load.
+
+## The business
+
+**Marigold Pay** is a fictional wallet app. A customer adds money to their wallet, then pays in shops by tapping their phone. It is money moving, one event at a time, from phones. That gives it problems of its own: a phone with no signal that sends its payments four minutes late, an app that sends the same payment twice after a timeout, a phone with a wrong clock.
+
+Three groups use the live numbers. Each is hurt in a different way when they are wrong.
+
+| Who | What a wrong number does |
+|---|---|
+| The payments lead on call | They watch money per minute. A drop means shops cannot take payments. A number that is late or doubled sends them chasing a fault that is not there, or hides one that is |
+| Customers | They see their wallet balance. A payment counted twice is money that seems to vanish |
+| The risk team | They are told when one wallet spends a lot in a few minutes. An alert that comes a minute late is too late to stop the next payment |
+
+Open [the business page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/understand_business/marigold_pay.html) to follow one payment from the tap to the dashboard.
+
+![The business page: one payment, from the tap to the dashboard](images/business.png)
+
+## The pipeline diagram
+
+Every milestone draws the same five boxes in the same places, so you see which box changed. This is the finished pipeline, as milestone 7 will leave it.
+
+```mermaid
+flowchart LR
+    P["Phones<br/><b>generator</b>"] --> T["Transport<br/><b>Kafka</b>"] --> R["Processor<br/><b>Flink</b>"] --> S[("Store<br/><b>ClickHouse</b>")] --> D["Dashboard<br/><b>Grafana</b>"]
+    subgraph SIDE["Side strips"]
+        direction LR
+        Q["Dead-letter queue"] ~~~ G["Schema registry"] ~~~ C["State and checkpoints"] ~~~ M["Monitoring"]
+    end
+```
+
+And the pipeline as it grows. One row is one milestone. A box in **bold** is the box that milestone changes.
+
+| Milestone | Phones | Transport | Processor | Store | Dashboard | Side strip added |
+|---|---|---|---|---|---|---|
+| 1. Two scripts | generator | **a file** | **plain Python** | **SQLite** | **a printed table** | |
+| 2. Kafka | generator | **Kafka** | plain Python, three readers | **Postgres** | **Grafana** | |
+| 3. Counted once | generator | Kafka | **plain Python, idempotent** | Postgres | Grafana | Dead-letter queue |
+| 4. Schemas | generator | **Kafka, with schemas** | plain Python | Postgres | Grafana | Schema registry |
+| 5. Spark | generator | Kafka | **PySpark Structured Streaming** | Postgres | Grafana | State and checkpoints |
+| 6. Flink | generator | Kafka | **Apache Flink** | Postgres | Grafana | |
+| 7. Live | generator | Kafka | Flink | **ClickHouse** | Grafana | Monitoring |
+
+Rows 2 to 7 are the plan. They are not built yet.
+
+## Milestones
+
+Seven milestones. Each one opens with what is **still wrong** in the one before it, and closes with a measured scorecard.
+
+| Milestone | What you do | Still wrong at the end | Status |
+|---|---|---|---|
+| [1. Two scripts, and what they lose](src/milestone_1_two_scripts/) | Build the pipeline with two plain Python scripts. Stop the reader for ten seconds: 4 transactions are lost. Put a file between them: 0 are lost. Crash the reader between its two lines: 3 are counted twice, or 3 are lost | One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die | Done. 8 notebooks |
+| 2. Kafka: one log, many readers | Replace the file with Kafka. Topics, partitions and keys. Consumer groups, offsets, lag | After any restart some transactions are counted twice. One broken message stops its partition for ever | Planned |
+| 3. Every transaction counted once | The three delivery guarantees, each one measured. Retries, a dead-letter queue, an idempotent reader, a transaction | The app team adds a field and renames another. Our reader breaks, or reads empty values and carries on | Planned |
+| 4. The message changes shape | A schema and a schema registry. Which changes are safe. A contract between two teams | A phone that was offline lands its money in the wrong minute | Planned |
+| 5. Time, with PySpark Structured Streaming | Event time, windows, the watermark, state and checkpoints | The answer comes in small batches. A very late event is dropped in silence | Planned |
+| 6. The same job in Flink | One event at a time. State per key, timers, late events kept. Spark and Flink side by side | It has only run on a quiet day. Nobody is told when it falls behind | Planned |
+| 7. Run it live | Serve, watch, load, recover, cost | Nothing | Planned |
+
+You practise the five things this category is made of: **event streams, windows, late events, exactly-once output and state**.
+
+After milestone 6 a comparison page sets Kafka and Kinesis side by side, on a local emulator. A first test of that emulator is written up in [docs/spike_emulator.md](docs/spike_emulator.md).
+
+## The scorecard
+
+The same six factors are measured at the end of every milestone. A milestone is allowed to make a factor worse. When it does, the scorecard says so, and says why we pay it.
+
+| Factor | The question it answers | Milestone 1 |
+|---|---|---|
+| **Correct** | Does the dashboard equal the answer key? | lost 0, counted twice 0, wrong minute 5 |
+| **Fresh** | How old is the number on the dashboard? | 0.59 seconds in the middle. 146 seconds for the slowest 1 in 100: a phone that was offline |
+| **Fast** | How many transactions per second before it falls behind? | Keeps up at 2,000. Falls behind at 4,000 |
+| **Survives** | What happens when a part is stopped? | Stop the reader: lost 0. Crash the reader three times: counted twice 3 |
+| **Cost** | What does it use? | 0 containers, 46 MB, 402 kB. In a cloud: about $3 a month, an estimate |
+| **Effort** | What must a person know and do to run it? | 4 moving parts, 201 lines of our own code, 3 things to check |
+
+Measured on macOS, Apple silicon, on 2026-11-28. Every row, with its note and the command that measures it, is on [the scorecard page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/scorecard/scorecard.html) and in [scorecard/scorecard.json](scorecard/scorecard.json).
+
+## The planted cases
+
+Sixteen faults are planted at known moments of the fixed stream, so each can be checked with a pencil.
+
+| Case | What happens | First seen | Fixed in |
+|---|---|---|---|
+| The reader is stopped for ten seconds | 4 transactions are lost. A customer who added $50.00 sees -$49.91 | 1 | 1 |
+| The reader crashes between writing and saving its place | 3 transactions are counted twice, or lost. One wallet shows -$4.96 where the key says $14.82 | 1 | 3 |
+| A top-up and a payment for one wallet arrive in the wrong order | The balance goes to -$34.60 | 2 | 2 |
+| A phone was offline for four minutes | Three payments land in the wrong minute | 4 | 5 |
+| A phone's clock is two hours ahead | The watermark jumps, and every honest event after it is "late" | 5 | 6 |
+
+All sixteen, with their moments and amounts, are in [answer_key/planted_cases.json](answer_key/planted_cases.json) and in the [data proposal](docs/source_data_proposal.md#3-the-planted-cases).
+
+Four things **look wrong and are not**: a customer who really buys two coffees at the same shop, a minute with no payments at all, a real rise at lunchtime, and a wallet fifty cents under the alert limit. A pipeline must not remove, invent or alert on these.
+
+## Start here
+
+1. **Understand the business.** Open [the business page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/understand_business/marigold_pay.html).
+2. **Try it in two minutes** (above).
+3. **Work through the milestones in order**, starting with [milestone 1](src/milestone_1_two_scripts/).
+
+The pages ending in `.html` are animated. GitHub shows only their source, so view them online here, or open them from your own copy of the project.
+
+| Page | What it shows |
+|---|---|
+| [One payment, from the tap to the dashboard](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/understand_business/marigold_pay.html) | The message, the five boxes, the three groups, and what a wrong number does to each |
+| Flow pages: [1](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_flow.html) | The whole pipeline at each milestone, with real transactions moving through it. The same layout every time, so you see what changed |
+| Recap pages: [1](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
+| [The scorecard](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/scorecard/scorecard.html) | All seven milestones in one table, growing as the project goes on |
+| [The live page](pipeline_live/) | The stream playing, the dashboard beside the answer key, and a button that stops the reader. It needs a small local server, so it is not online |
+
+No number on these pages is typed by hand. A script runs the real code and writes what happened into the page, and a test fails when a page is out of date.
+
+| ![The recap page of milestone 1](images/m1_recap.png) | ![The scorecard](images/scorecard.png) |
+|---|---|
+| *The recap page of milestone 1.* | *The scorecard: six factors, measured.* |
+
+## What you are given, and what you build
+
+**Given, ready-made:**
+
+| Folder | Holds |
+|---|---|
+| [generator/](generator/) | The transaction generator. It plays a fixed, seeded stream: the same events in the same order every time. At real speed, faster, or at a set number per second for load |
+| [answer_key/](answer_key/) | The true count and total for every minute and category. The true final balance of every wallet. Every planted case |
+| [compare/](compare/) | The compare script. It reads the dashboard's tables and the key, and prints three counts: lost, counted twice, wrong minute |
+| [drills/](drills/) | One script per drill. Each stops or measures one part at a known moment |
+| [scorecard/](scorecard/) | The scorecard: the file, the page, and the script that measures and builds them |
+
+**Built by you, one milestone at a time:** everything between the generator and the dashboard.
+
+## The words you learn
+
+You meet the fault in Marigold Pay's own transactions first, and the word second. Milestone 1 teaches eleven: event, stream, batch and streaming, producer, consumer, long-running process, buffer, log, offset, at-least-once, at-most-once.
+
+Every word is in [GLOSSARY.md](GLOSSARY.md), with a line you can say in an interview. The theory behind each one is in the [D8Loop Data Pipeline knowledge base](https://www.d8loop.com/modules/knowledge-corner/data-pipeline). The project is the practice. The knowledge base is the theory.
+
+## The interview spine
+
+The opening question is almost always the same: *"Design a pipeline that takes transactions and shows them on a dashboard in real time."* The follow-ups decide the interview. Each one is answered by a milestone.
+
+| The interviewer asks | Answered in |
+|---|---|
+| Your reader crashes halfway through. What happens to those transactions? | 1, 3 |
+| How do you keep one customer's transactions in order? | 2 |
+| The same transaction arrives twice. How does the total stay right? | 3 |
+| One message is broken. Does everything stop? | 3 |
+| The team upstream adds a field. What breaks? | 4 |
+| An event arrives ten minutes late. Is it counted, and in which minute? | 5, 6 |
+| Spark or Flink, and why? | 6 |
+| How does the dashboard read the data? | 7 |
+| How fresh is the dashboard, and how do you know when it falls behind? | 7 |
+| Traffic is ten times higher on sale day. What do you change? | 7 |
+| You shipped a bug yesterday. How do you fix yesterday's numbers? | 7 |
+| Kafka or Kinesis, and why? | The comparison page |
+
+## How every milestone is built
+
+The same standard as the three earlier projects, so if you know one project you know all four.
+
+Each milestone is a **self-contained folder** under `src/`. It imports nothing from another milestone. Code is copied forward on purpose, so you can compare two folders.
+
+```
+src/<milestone>/
+  README.md               what is still wrong, the two diagrams, the reading order, how to run it, the scorecard
+  docs/                   BRD.md, HLD.md, LLD.md, each with the pipeline diagram
+  notebooks/              the lab: numbered notebooks, run in order
+  marigold_pipeline/      production code
+  tests/                  tests for the production code
+  milestone_N_flow.html   the whole pipeline at this milestone, animated
+  milestone_N_recap.html  an animated closing page
+```
+
+Inside a milestone the work goes in this order: the three design documents, the lab notebooks, the production code and its tests, the drills, then the flow page and the recap page. **Every planted case has two tests.** A milestone is not done until its scorecard row is measured.
+
+Shared by every milestone:
+
+| Folder or file | Holds |
+|---|---|
+| [understand_business/](understand_business/) | The business page |
+| [docs/source_data_proposal.md](docs/source_data_proposal.md) | The design of the event, the fixed stream, the planted cases and the answer key |
+| [docs/spike_emulator.md](docs/spike_emulator.md) | A test of the local emulator for Kinesis and S3, used from milestone 5 on |
+| `try_it.py` | The two-minute run |
+| [pipeline_live/](pipeline_live/) | The live page |
+| `Live_Transactions_Event_to_Dashboard.md` | The plan this project is built from |
+
+## Set up
+
+Milestone 1 needs only this. The full steps for macOS, Windows and Linux, each with a command that proves it worked, are in [milestone 1's README](src/milestone_1_two_scripts/#set-up).
+
+```sh
+uv sync   # the virtual environment. Nothing is installed outside the project
+```
+
+| Port | Used by |
+|---|---|
+| 8045 | The live page |
+| 8046 | Milestone 1's direct link between the two scripts |
+
+## Shut everything down
+
+In milestone 1 only two things keep running, and only if you started them: the reader, and the live page. Stop each with **Ctrl+C** in its terminal. Everything a run makes is in the `data` folder. Delete it any time.
+
+## Run the tests
+
+```sh
+cd generator && uv run pytest                          # the fixed stream, the answer key, the business page
+cd compare && uv run pytest                            # the compare script
+cd scorecard && uv run pytest                          # the scorecard and its page
+cd src/milestone_1_two_scripts && uv run pytest        # milestone 1: about twenty seconds
+uv run pytest pipeline_live                            # the live page, from the project folder
+```
+
+Nothing needs to be running.
+
+## Built with
+
+Python 3.12, [uv](https://docs.astral.sh/uv/), SQLite, pandas in the notebooks, psutil for one measurement, and pytest. That is all of milestone 1. The versions of Kafka, Spark, Flink, Postgres, ClickHouse and Grafana are pinned, and listed here, when their milestone is built.
+
+## What this project is not
+
+| Not here | Where it belongs |
+|---|---|
+| A clever calculation. The maths stays simple on purpose | |
+| Fraud models, or any machine learning | |
+| A cloud account, a real bill, or a deploy to a cloud | |
+| Kubernetes | |
+| Batch pipelines, dbt and Airflow | Daily Orders, and Quality Gates |
+| AI | Retail Profit Stack |
+
+## About the data
+
+Everything here is fictional: Marigold Pay, its wallets, its merchants and every transaction. The stream is generated from a fixed seed, so everyone gets the same numbers. The project does not describe any real company's systems or data.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it, and teach with it.

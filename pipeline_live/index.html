@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marigold Pay, live: stop the reader and watch the numbers</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f4ef; --surface: #fffdf9; --ink: #1d2327; --muted: #5c6670; --line: #d9d4c8;
+    --accent: #0f6b5c; --accent-ink: #ffffff; --accent-soft: #dcefe9;
+    --neg: #a23b2a; --neg-soft: #f6e1dc; --pos: #1f6f43; --pos-soft: #dff0e5;
+    --warn: #8a5a00; --warn-soft: #f7ebcf; --tag-bg: #ecebe4;
+    --shadow: 0 1px 2px rgba(29, 35, 39, .06), 0 6px 18px rgba(29, 35, 39, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #14181a; --surface: #1c2226; --ink: #e8e6e1; --muted: #9aa4ab; --line: #2e373c;
+      --accent: #5fc5b0; --accent-ink: #0d1f1c; --accent-soft: #1d3a35;
+      --neg: #e58a78; --neg-soft: #3a2420; --pos: #7fd0a0; --pos-soft: #1d3527;
+      --warn: #e2b85c; --warn-soft: #3a3019; --tag-bg: #262e33;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .page { max-width: 1200px; margin: 0 auto; padding: 28px 24px 56px; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0 0 8px; font: 600 34px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
+  h2 { margin: 0 0 6px; font: 600 22px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .lede { margin: 0 0 18px; max-width: 74ch; color: var(--muted); font-size: 16px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* The buttons */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .btn, select {
+    padding: 7px 14px; font: inherit; font-weight: 500; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+  }
+  select { padding: 7px 8px; max-width: min(100%, 250px); }
+  .btn:hover:not(:disabled), select:hover { border-color: var(--accent); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.primary { min-width: 84px; background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn.danger { border-color: var(--neg); color: var(--neg); }
+  :is(.btn, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  label.pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .clock { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: var(--tag-bg); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin-bottom: 14px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s linear; }
+  .message { min-height: 22px; margin: 0 0 10px; color: var(--neg); font-size: 14px; }
+
+  /* The pipeline: the same five boxes in every milestone */
+  .lane { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; }
+  .stage { position: relative; padding: 12px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; transition: border-color .3s, background .3s; }
+  .stage + .stage::before { content: "\2192"; position: absolute; left: -18px; top: 18px; color: var(--muted); }
+  .stage.problem { border-color: var(--neg); background: var(--neg-soft); }
+  .stage.empty { border-style: dashed; }
+  .role { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .name { display: block; margin: 1px 0 4px; font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .note { display: block; min-height: 38px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+  .big { display: block; margin-top: 8px; font: 600 26px/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .what { display: block; color: var(--muted); font-size: 12.5px; }
+  .badge { display: inline-block; margin-top: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--pos-soft); color: var(--pos); }
+  .badge.off { background: var(--neg); color: var(--surface); }
+  .badge.wait { background: var(--warn-soft); color: var(--warn); }
+
+  /* The number, and the three counts */
+  .two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; margin-top: 16px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .kicker { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .versus { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .versus div { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+  .versus span { display: block; font-size: 12px; color: var(--muted); }
+  .versus b { display: block; font: 600 32px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .versus small { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .versus .says.same { border-color: var(--pos); background: var(--pos-soft); }
+  .versus .says.differ { border-color: var(--neg); background: var(--neg-soft); }
+  .verdict { margin: 10px 0 0; font-weight: 600; }
+  .verdict.same { color: var(--pos); }
+  .verdict.differ { color: var(--neg); }
+  .counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .count { padding: 10px 8px; border: 1px solid var(--line); border-radius: 10px; text-align: center; }
+  .count b { display: block; font: 600 32px/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .count span { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+  .count.bad { border-color: var(--neg); background: var(--neg-soft); }
+  .count.bad b { color: var(--neg); }
+  .count.zero { border-color: var(--pos); background: var(--pos-soft); }
+  .count.zero b { color: var(--pos); }
+  .count.wait { border-color: var(--warn); background: var(--warn-soft); }
+  .count.wait b { color: var(--warn); }
+  .small { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+
+  .table-wrap { margin-top: 8px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child, th:last-child, td:last-child { text-align: left; }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  tr.differ td { background: var(--neg-soft); }
+  tr.differ td:last-child { color: var(--neg); font-weight: 600; }
+  tr.same td:last-child { color: var(--pos); }
+
+  h2.section { margin: 30px 0 4px; }
+  ol.try { margin: 8px 0 0; padding-left: 22px; max-width: 86ch; }
+  ol.try li { margin-bottom: 6px; }
+  .foot { margin: 28px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; max-width: 92ch; }
+  kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font: 12px ui-monospace, Menlo, Consolas, monospace; }
+
+  @media (max-width: 900px) {
+    .lane { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+    .stage + .stage::before { content: "\2193"; left: 16px; top: -24px; }
+    .note { min-height: 0; }
+    .two { grid-template-columns: minmax(0, 1fr); }
+    .clock { margin-left: 0; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 20px 14px 40px; }
+    h1 { font-size: 27px; }
+    .versus b, .count b { font-size: 25px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="eyebrow">Marigold Pay · the live page</p>
+    <h1>Stop the reader, and watch the numbers</h1>
+    <p class="lede">Marigold Pay is a wallet app. Phones send one message for every top-up, payment and refund. A reader adds them up for a dashboard. Play the stream of one Friday lunchtime. Then stop the reader, or crash it, and hold the dashboard against the answer key.</p>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn primary" id="play" type="button">Play</button>
+    <button class="btn danger" id="stop" type="button">Stop the reader</button>
+    <button class="btn danger" id="crash" type="button">Crash the reader</button>
+    <button class="btn" id="reset" type="button">Reset</button>
+    <label class="pick">Pipeline
+      <select id="pipeline">
+        <option value="direct">Two scripts, nothing between</option>
+        <option value="file-after">A file: count, then save the place</option>
+        <option value="file-before">A file: save the place, then count</option>
+        <option value="finished">The finished logic</option>
+      </select>
+    </label>
+    <label class="pick">Speed
+      <select id="speed">
+        <option value="20">20 times: 4.5 minutes</option>
+        <option value="60">60 times: 90 seconds</option>
+        <option value="200">200 times: 27 seconds</option>
+      </select>
+    </label>
+    <span class="clock num" id="clock" title="The time at Marigold Pay">11:30:00</span>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+  <p class="message" id="message" role="status" aria-live="polite"></p>
+
+  <main>
+    <div class="lane" aria-label="The pipeline">
+      <section class="stage" aria-label="Phones">
+        <span class="role">Phones</span><span class="name">The generator</span>
+        <span class="note">The same messages in the same order, every time</span>
+        <b class="big num" id="n-sent">0</b><span class="what">messages sent, of <span id="n-total"></span></span>
+      </section>
+      <section class="stage" id="box-transport" aria-label="Transport">
+        <span class="role">Transport</span><span class="name" id="transport-name"></span>
+        <span class="note" id="transport-note"></span>
+        <b class="big num" id="n-transport">0</b><span class="what" id="transport-what"></span>
+      </section>
+      <section class="stage" id="box-processor" aria-label="Processor">
+        <span class="role">Processor</span><span class="name">reader.py</span>
+        <span class="note" id="processor-note"></span>
+        <b class="big num" id="n-counted">0</b><span class="what">times a transaction was counted</span>
+        <span class="badge" id="reader-badge">running</span>
+        <span class="what" id="reader-what"></span>
+      </section>
+      <section class="stage" aria-label="Store">
+        <span class="role">Store</span><span class="name">SQLite</span>
+        <span class="note">Two small tables, already added up</span>
+        <b class="big num" id="n-rows">0</b><span class="what">rows in <code>money_per_minute</code></span>
+        <span class="what"><span class="num" id="n-wallets">0</span> wallets in <code>wallet_balance</code></span>
+      </section>
+      <section class="stage" aria-label="Dashboard">
+        <span class="role">Dashboard</span><span class="name">This page</span>
+        <span class="note">It reads the store. It never sees a message</span>
+        <b class="big num" id="n-dash">–</b><span class="what" id="dash-what">paid in the last full minute</span>
+      </section>
+    </div>
+
+    <div class="two">
+      <section class="panel" aria-label="The dashboard number">
+        <p class="kicker">How much money moved in the last minute? <span id="minute-label"></span></p>
+        <div class="versus">
+          <div class="says" id="says"><span>The dashboard says</span><b id="d-amount">–</b><small id="d-payments"></small></div>
+          <div><span>The answer key says</span><b id="k-amount">–</b><small id="k-payments"></small></div>
+        </div>
+        <p class="verdict" id="verdict"></p>
+      </section>
+      <section class="panel" aria-label="The three counts">
+        <p class="kicker">The dashboard against the answer key, so far</p>
+        <div class="counts">
+          <div class="count" id="c-lost"><b>0</b><span id="lost-label">lost</span></div>
+          <div class="count" id="c-doubled"><b>0</b><span>counted twice</span></div>
+          <div class="count" id="c-wrong"><b>0</b><span>in the wrong minute</span></div>
+        </div>
+        <p class="small" id="counts-note"></p>
+      </section>
+    </div>
+
+    <h2 class="section">The last ten minutes</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Minute</th><th>Dashboard: payments</th><th>Dashboard: paid</th><th>Key: payments</th><th>Key: paid</th><th>Equal?</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="6">No full minute yet. Press Play.</td></tr></tbody>
+      </table>
+    </div>
+  </main>
+
+  <h2 class="section">Things to try</h2>
+  <ol class="try">
+    <li><b>Nothing between the scripts.</b> Choose "Two scripts, nothing between", press Play, stop the reader for a few seconds, and start it again. <b>Lost</b> grows while it is stopped. It never comes back.</li>
+    <li><b>A file between them.</b> Choose "A file: count, then save the place" and do the same. Lines wait in the file. When the reader is back it reads them, and lost is 0.</li>
+    <li><b>A crash, counting first.</b> With the same pipeline, press "Crash the reader". The reader dies after it counted a transaction and before it saved its place. <b>Counted twice</b> goes up by 1.</li>
+    <li><b>A crash, saving first.</b> Choose "A file: save the place, then count" and crash it. Now the transaction is <b>lost</b>. The same two lines, in the other order.</li>
+    <li><b>The finished logic.</b> Stop it, crash it, as often as you like. All three numbers end at 0.</li>
+  </ol>
+  <p class="small">You choose the moment here, so your numbers are your own. The drills of milestone 1 stop the reader at fixed moments of the stream, and give everybody the same numbers: 4 lost, or 3 counted twice.</p>
+
+  <p class="foot">Press <kbd>Space</kbd> to play or pause. This page runs the real code of milestone 1: the same reader, the same events file, the same store. "Wrong minute" is 5 at the end with milestone 1's readers: five payments were made by phones with no signal, and they reach us late. Milestone 5 explains them. All data is fictional. Marigold Pay does not exist.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var last = null, busy = false, chosen = false;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+
+  function setCount(id, value, tone) {
+    var box = $(id);
+    box.className = 'count ' + tone;
+    box.querySelector('b').textContent = value;
+  }
+
+  function render(s) {
+    last = s;
+    $('clock').textContent = s.clock;
+    $('bar').style.width = (s.sent / s.total * 100) + '%';
+    $('play').textContent = s.playing ? 'Pause' : 'Play';
+    $('play').disabled = s.ended;
+    var running = s.reader === 'running';
+    $('stop').textContent = running ? 'Stop the reader' : 'Start the reader';
+    $('stop').className = 'btn' + (running ? ' danger' : ' primary');
+    $('crash').disabled = !running || s.pipeline === 'direct' || s.crash_armed;
+    if (!chosen) {
+      $('pipeline').value = s.pipeline;
+      if (!$('speed').querySelector('option[value="' + s.speed + '"]')) {
+        var extra = el('option', null, s.speed + ' times');
+        extra.value = String(s.speed);
+        $('speed').appendChild(extra);
+      }
+      $('speed').value = String(s.speed);
+    }
+
+    // The five boxes.
+    $('n-sent').textContent = s.sent.toLocaleString('en-US');
+    $('n-total').textContent = s.total.toLocaleString('en-US');
+    $('transport-name').textContent = s.transport;
+    $('transport-note').textContent = s.transport_note;
+    var direct = s.pipeline === 'direct';
+    $('n-transport').textContent = direct ? s.lost_at_the_door : s.lag;
+    $('transport-what').textContent = direct ? 'messages sent while nobody listened: gone' : 'lines waiting to be read';
+    $('box-transport').className = 'stage' + (direct ? ' empty' : '') + (direct && s.lost_at_the_door ? ' problem' : '');
+    $('processor-note').textContent = s.processor_note;
+    $('n-counted').textContent = s.counted.toLocaleString('en-US');
+    $('reader-badge').textContent = running ? (s.crash_armed ? 'about to crash' : 'running') : 'stopped';
+    $('reader-badge').className = 'badge' + (running ? (s.crash_armed ? ' wait' : '') : ' off');
+    $('reader-what').textContent = 'started ' + plural(s.starts, 'time') + ', crashed ' + plural(s.crashes, 'time');
+    $('box-processor').className = 'stage' + (running ? '' : ' problem');
+    $('n-rows').textContent = s.store.minute_rows;
+    $('n-wallets').textContent = s.store.wallets;
+
+    // The dashboard number, beside the answer key.
+    var m = s.last_minute;
+    if (m) {
+      $('minute-label').textContent = 'Minute ' + m.minute;
+      $('n-dash').textContent = m.dashboard;
+      $('dash-what').textContent = 'paid in minute ' + m.minute;
+      $('d-amount').textContent = m.dashboard;
+      $('d-payments').textContent = plural(m.dashboard_payments, 'payment');
+      $('k-amount').textContent = m.key;
+      $('k-payments').textContent = plural(m.key_payments, 'payment');
+      $('says').className = 'says ' + (m.equal ? 'same' : 'differ');
+      $('verdict').className = 'verdict ' + (m.equal ? 'same' : 'differ');
+      $('verdict').textContent = m.equal ? '✓ The dashboard equals the answer key for this minute.' : '✗ The dashboard is wrong for this minute.';
+    } else {
+      ['n-dash', 'd-amount', 'k-amount'].forEach(function (id) { $(id).textContent = '–'; });
+      ['minute-label', 'd-payments', 'k-payments', 'verdict'].forEach(function (id) { $(id).textContent = ''; });
+      $('says').className = 'says';
+    }
+
+    // The three counts. A line that waits in the file is not lost.
+    var c = s.counts;
+    setCount('c-lost', c.lost, c.lost ? (s.settled ? 'bad' : 'wait') : 'zero');
+    $('lost-label').textContent = s.settled ? 'lost' : 'not counted yet';
+    setCount('c-doubled', c.doubled, c.doubled ? 'bad' : 'zero');
+    setCount('c-wrong', c.wrong_minute, c.wrong_minute ? 'bad' : 'zero');
+    var note;
+    if (!s.settled) note = 'The reader is ' + (running ? 'behind' : 'stopped') + '. ' + plural(s.lag, 'line') + ' wait in the file. They are not lost: they are not counted yet.';
+    else if (direct && s.lost_at_the_door) note = plural(s.lost_at_the_door, 'message') + ' were sent while the reader was stopped. Nothing kept them.';
+    else if (s.equal) note = 'The dashboard equals the answer key for everything sent so far.';
+    else note = 'Counted against the answer key for the ' + s.sent.toLocaleString('en-US') + ' messages sent so far.';
+    if (s.crashed_on) note += ' The last crash was on transaction ' + s.crashed_on + '.';
+    if (s.ended) note += ' The stream has ended. Press Reset to play it again.';
+    $('counts-note').textContent = note;
+
+    // The last ten minutes.
+    var body = $('rows');
+    body.textContent = '';
+    if (!s.minutes.length) {
+      var empty = el('tr'), cell = el('td', null, 'No full minute yet. Press Play.');
+      cell.colSpan = 6; empty.appendChild(cell); body.appendChild(empty);
+    }
+    s.minutes.forEach(function (r) {
+      var row = el('tr', r.equal ? 'same' : 'differ');
+      [r.minute, r.dashboard_payments, r.dashboard, r.key_payments, r.key, r.equal ? '✓ equal' : '✗ differs'].forEach(function (v) {
+        row.appendChild(el('td', null, v));
+      });
+      body.appendChild(row);
+    });
+  }
+
+  function refresh() {
+    if (busy) return;
+    fetch('/state').then(function (r) { return r.json(); }).then(render).catch(function () {
+      $('message').textContent = 'The server does not answer. Is it still running?';
+    });
+  }
+
+  function post(path, body) {
+    busy = true;
+    $('message').textContent = '';
+    return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json(); })
+      .then(function (s) {
+        busy = false;
+        if (s.error) { $('message').textContent = s.error; refresh(); } else render(s);
+      })
+      .catch(function () { busy = false; $('message').textContent = 'The server does not answer. Is it still running?'; });
+  }
+
+  function togglePlay() {
+    if (!last || last.ended) return;
+    post(last.playing ? '/pause' : '/play', last.playing ? {} : { speed: Number($('speed').value) });
+  }
+  function reset() {
+    chosen = false;
+    post('/reset', { pipeline: $('pipeline').value, speed: Number($('speed').value) });
+  }
+
+  $('play').addEventListener('click', togglePlay);
+  $('stop').addEventListener('click', function () { post(last && last.reader === 'running' ? '/stop-reader' : '/start-reader'); });
+  $('crash').addEventListener('click', function () { post('/crash-reader'); });
+  $('reset').addEventListener('click', reset);
+  // A new pipeline starts from nothing: the three files are deleted.
+  $('pipeline').addEventListener('change', reset);
+  $('speed').addEventListener('change', function () {
+    chosen = true;
+    if (last && last.playing) post('/play', { speed: Number($('speed').value) }).then(function () { chosen = false; });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === ' ' && !e.target.closest('button, select')) { e.preventDefault(); togglePlay(); }
+  });
+
+  refresh();
+  setInterval(refresh, 400);
+})();
+</script>
+</body>
+</html>
