@@ -4,7 +4,9 @@
 
 This folder is self-contained. Nothing in it imports from another milestone. **It needs no Docker.**
 
-![The flow page of milestone 1: the reader is stopped, and four messages wait in the file](../../images/m1_flow.png)
+**[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html)**. Nothing to install. It shows the business, then the two scripts running, then each fault and its fix. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html).
+
+[![The flow page of milestone 1: the reader is stopped, and four messages wait in the file. Click to open the live page](../../images/m1_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html)
 
 ## Why this milestone exists
 
@@ -326,7 +328,7 @@ No number on the flow page or the recap page is typed by hand. A script plays th
 uv run python -m marigold_pipeline.flow_data
 ```
 
-![The recap page of milestone 1](../../images/m1_recap.png)
+[![The recap page of milestone 1. Click to open it](../../images/m1_recap.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html)
 
 ## Five things you learn
 

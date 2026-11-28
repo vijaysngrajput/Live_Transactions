@@ -6,9 +6,22 @@
 
 The payments lead of a wallet app asks that at any moment of the day. You answer it seven times. Each time a part crashes, arrives late or arrives twice, and you count exactly what it cost.
 
-![The flow page: the reader is stopped, and four messages wait in the file](images/m1_flow.png)
+## Watch it run, in your browser
 
-*The flow page of milestone 1. It opens on the business, with the pipeline already running on real transactions. Then it stops the reader, and you watch what that costs.*
+**[▶ Open the live page of milestone 1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html)**. Nothing to install.
+
+It plays one real lunchtime of a wallet app through the pipeline. You see the business, then the two scripts running, then what happens when the reader is stopped, and when it crashes.
+
+[![The flow page of milestone 1: the reader is stopped, and four messages wait in the file. Click to open the live page](images/m1_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html)
+
+*Click the picture to open the page. It runs by itself. Use the six steps at the top to move through the story.*
+
+| Live page | What you see |
+|---|---|
+| [**Milestone 1, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) | The business, the pipeline on a quiet day, then each fault and its fix, on real transactions |
+| [Milestone 1, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) | What was built, the two faults drawn side by side, the scorecard, three questions |
+| [The business](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | One payment, from the tap of a phone to the dashboard, and who is hurt by a wrong number |
+| [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | Six factors, measured at the end of every milestone |
 
 | | |
 |---|---|
@@ -98,7 +111,7 @@ Three groups use the live numbers. Each is hurt in a different way when they are
 
 Open [the business page](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) to follow one payment from the tap to the dashboard.
 
-![The business page: one payment, from the tap to the dashboard](images/business.png)
+[![The business page: one payment, from the tap to the dashboard. Click to open it](images/business.png)](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html)
 
 ## The pipeline diagram
 
@@ -133,7 +146,7 @@ Seven milestones. Each one opens with what is **still wrong** in the one before 
 
 | Milestone | What you do | Still wrong at the end | Status |
 |---|---|---|---|
-| [1. Two scripts, and what they lose](src/milestone_1_two_scripts/) | Build the pipeline with two plain Python scripts. Stop the reader for ten seconds: 4 transactions are lost. Put a file between them: 0 are lost. Crash the reader between its two lines: 3 are counted twice, or 3 are lost | One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die | Done. 8 notebooks |
+| [1. Two scripts, and what they lose](src/milestone_1_two_scripts/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) | Build the pipeline with two plain Python scripts. Stop the reader for ten seconds: 4 transactions are lost. Put a file between them: 0 are lost. Crash the reader between its two lines: 3 are counted twice, or 3 are lost | One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die | Done. 8 notebooks |
 | 2. Kafka: one log, many readers | Replace the file with Kafka. Topics, partitions and keys. Consumer groups, offsets, lag | After any restart some transactions are counted twice. One broken message stops its partition for ever | Planned |
 | 3. Every transaction counted once | The three delivery guarantees, each one measured. Retries, a dead-letter queue, an idempotent reader, a transaction | The app team adds a field and renames another. Our reader breaks, or reads empty values and carries on | Planned |
 | 4. The message changes shape | A schema and a schema registry. Which changes are safe. A contract between two teams | A phone that was offline lands its money in the wrong minute | Planned |
@@ -182,7 +195,7 @@ Four things **look wrong and are not**: a customer who really buys two coffees a
 2. **Try it in two minutes** (above).
 3. **Work through the milestones in order**, starting with [milestone 1](src/milestone_1_two_scripts/).
 
-The pages ending in `.html` are animated. GitHub shows only their source, so view them online here, or open them from your own copy of the project.
+The pages ending in `.html` are animated. GitHub shows only their source, so open them with these links. They are served by GitHub Pages, straight from this repository.
 
 | Page | What it shows |
 |---|---|
@@ -194,9 +207,9 @@ The pages ending in `.html` are animated. GitHub shows only their source, so vie
 
 No number on these pages is typed by hand. A script runs the real code and writes what happened into the page, and a test fails when a page is out of date.
 
-| ![The recap page of milestone 1](images/m1_recap.png) | ![The scorecard](images/scorecard.png) |
+| [![The recap page of milestone 1. Click to open it](images/m1_recap.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) | [![The scorecard. Click to open it](images/scorecard.png)](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) |
 |---|---|
-| *The recap page of milestone 1.* | *The scorecard: six factors, measured.* |
+| *The recap page of milestone 1. Click to open it.* | *The scorecard: six factors, measured. Click to open it.* |
 
 ## What you are given, and what you build
 
