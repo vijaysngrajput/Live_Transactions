@@ -4,7 +4,7 @@
 
 This folder is self-contained. Nothing in it imports from another milestone. **It needs no Docker.**
 
-![The flow page of milestone 1: four events have nowhere to wait](../../images/m1_flow.png)
+![The flow page of milestone 1: the pipeline is running, the reader is stopped, and four messages are lost](../../images/m1_flow.png)
 
 ## Why this milestone exists
 
@@ -22,7 +22,7 @@ There is no earlier milestone, so nothing is "still wrong" yet. This milestone m
 
 | Notebooks | Tests | Drills | Planted cases seen | Planted cases fixed | New words | Docker containers |
 |---|---|---|---|---|---|---|
-| 8 | 63 | 4 | 2 | 1 | 11 | 0 |
+| 8 | 64 | 4 | 2 | 1 | 11 | 0 |
 
 Case 1, the stopped reader, is fixed here. Case 2, the crash between two lines, is seen here and fixed in milestone 3.
 
@@ -64,7 +64,7 @@ The dashboard in this milestone is a printed table, the compare script, and the 
 
 ## Read it in this order
 
-1. **[The flow page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_flow.html)**: open it in a browser first, to see where you are going.
+1. **[The flow page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_flow.html)**: open it in a browser first. It shows the business, then the pipeline running, then each fault and its fix.
 2. [docs/BRD.md](docs/BRD.md): what the business needs and why.
 3. [docs/HLD.md](docs/HLD.md): the two scripts, the file, and the two lines of the reader.
 4. [docs/LLD.md](docs/LLD.md): the message, the tables, the commands, the drills. Keep it open for the next two steps.
@@ -83,7 +83,7 @@ On GitHub these links open the live pages. In your own copy of the project, the 
 | `notebooks/` | The lab: eight notebooks, run in order, plus `lab_helpers.py` |
 | `marigold_pipeline/` | The production code: `store`, `log_file`, `reader`, `direct`, `scripts`, `pipeline` |
 | `tests/` | Tests for the production code |
-| `milestone_1_flow.html` | The whole pipeline at this milestone, animated, with real transactions |
+| `milestone_1_flow.html` | The whole pipeline at this milestone, running, with real transactions: the business, the pipeline on a quiet day, then each fault |
 | `milestone_1_recap.html` | The closing page |
 
 Given, and shared by every milestone, in the project folder: [generator/](../../generator/), [answer_key/](../../answer_key/), [compare/](../../compare/), [drills/](../../drills/), [scorecard/](../../scorecard/).
@@ -320,7 +320,7 @@ Three tests use two real programs and a real crash between the two lines.
 
 ## The pages show real numbers
 
-No number on the flow page or the recap page is typed by hand. A script plays the fixed stream through this milestone's real code, with each drill, and writes what happened into the pages. A test fails when a page is out of date.
+No number on the flow page or the recap page is typed by hand. A script plays the fixed stream through this milestone's real code, with each drill, and writes what happened into the pages. The flow page then plays the same 1,561 messages in your browser, and counts each one as many times as the real run did. A test fails when a page is out of date.
 
 ```sh
 uv run python -m marigold_pipeline.flow_data

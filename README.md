@@ -6,9 +6,9 @@
 
 The payments lead of a wallet app asks that at any moment of the day. You answer it seven times. Each time a part crashes, arrives late or arrives twice, and you count exactly what it cost.
 
-![The flow page: the reader is stopped for ten seconds, and four events have nowhere to wait](images/m1_flow.png)
+![The flow page: the pipeline is running, the reader is stopped, and four messages are lost](images/m1_flow.png)
 
-*The flow page of milestone 1. Pick a fault and watch real transactions go through the five boxes: first wrong, then right.*
+*The flow page of milestone 1. It opens on the business, with the pipeline already running on real transactions. Then it stops the reader, and you watch what that costs.*
 
 | | |
 |---|---|
@@ -187,7 +187,7 @@ The pages ending in `.html` are animated. GitHub shows only their source, so vie
 | Page | What it shows |
 |---|---|
 | [One payment, from the tap to the dashboard](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/understand_business/marigold_pay.html) | The message, the five boxes, the three groups, and what a wrong number does to each |
-| Flow pages: [1](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_flow.html) | The whole pipeline at each milestone, with real transactions moving through it. The same layout every time, so you see what changed |
+| Flow pages: [1](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
 | Recap pages: [1](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
 | [The scorecard](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/scorecard/scorecard.html) | All seven milestones in one table, growing as the project goes on |
 | [The live page](pipeline_live/) | The stream playing, the dashboard beside the answer key, and a button that stops the reader. It needs a small local server, so it is not online |

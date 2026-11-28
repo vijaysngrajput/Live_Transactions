@@ -23,9 +23,8 @@ from compare.compare import load_key
 from drills import plan
 from generator import cases as planted_cases
 from generator import planted
-from generator.catalog import MERCHANTS, minute_text, money
+from generator.catalog import MERCHANTS, STREAM_START, money
 from generator.generate import Transaction, messages, transactions
-from marigold_pipeline import log_file
 from marigold_pipeline.config import MILESTONE_DIR, PROJECT_DIR, Paths
 from marigold_pipeline.pipeline import play
 
@@ -117,38 +116,31 @@ def label(t: Transaction) -> str:
     return f"{kind}, {MERCHANTS[t.merchant_id][0]}" if t.merchant_id else kind
 
 
-def card(t: Transaction, sub: str, tone: str = "") -> dict:
-    return {"id": t.transaction_id, "amount": money(t.amount_cents), "sub": sub, "tone": tone}
-
-
 def by_id(transaction_id: str) -> Transaction:
     return next(t for t in messages() if t.transaction_id == transaction_id)
 
 
-def watched(pipeline: str, save_place: str, drill, focus: set[str]) -> dict:
-    """Play the stream once. Keep what the store held right after each thing that happened to `focus`."""
-    seen: list[dict] = []
+def ms(moment) -> int:
+    """A moment as milliseconds since 11:30:00, the start of the stream."""
+    return round((moment - STREAM_START).total_seconds() * 1000)
+
+
+def watched(pipeline: str, save_place: str, drill) -> dict:
+    """Play the whole stream once, and keep how many times each transaction was counted."""
+    times: dict[str, int] = {}
+
+    def watch(what: str, **details) -> None:
+        if what == "counted":
+            transaction_id = details["event"]["transaction_id"]
+            times[transaction_id] = times.get(transaction_id, 0) + 1
+
     with tempfile.TemporaryDirectory() as folder:
         where = Paths(Path(folder))
-
-        def watch(what: str, **details) -> None:
-            if "event" in details:
-                transaction_id = details["event"]["transaction_id"]
-            elif "message" in details:
-                transaction_id = details["message"].transaction_id
-            else:
-                transaction_id = details.get("transaction_id")
-            entry = {"what": what, "id": transaction_id, "place": details.get("place")}
-            near = transaction_id in focus or (seen and seen[-1]["id"] in focus and transaction_id is None)
-            if near and what != "sent":
-                entry["tables"] = tables.read_sqlite(where.database)
-                entry["saved_place"] = log_file.read_place(where.place_file)
-            seen.append(entry)
-
         run = play(pipeline, save_place, drill, where, watch=watch)
         final = tables.read_sqlite(where.database)
-        lines = log_file.lines_waiting(where.events_file, 0)
-    return {"run": run, "seen": seen, "final": final, "lines": lines}
+    # Only the transactions that were not counted exactly once are kept: the page assumes 1.
+    odd = {t.transaction_id: times.get(t.transaction_id, 0) for t in messages() if times.get(t.transaction_id, 0) != 1}
+    return {"run": run, "final": final, "odd": odd}
 
 
 def _cell(made: dict, minute: str, category: str) -> dict:
@@ -169,482 +161,130 @@ def counts(result: dict) -> dict:
     return {"lost": result["lost"], "doubled": result["doubled"], "wrong_minute": result["wrong_minute"]}
 
 
-def step(step_id, phase, active, title, text, word, when, boxes, **more) -> dict:
+@lru_cache(maxsize=1)
+def facts() -> dict:
+    """Every run of this milestone, played once. Both pages take their numbers from here."""
     return {
-        "id": step_id,
-        "phase": phase,
-        "active": active,
-        "title": title,
-        "text": text,
-        "word": {"term": word, "meaning": WORDS[word]},
-        "clock": when,
-        "boxes": boxes,
-        "problem": False,
-        "plant": False,
-        "moves": [],
-        **more,
+        "quiet": watched("direct", "after", plan.NO_DRILL),
+        "stop_direct": watched("direct", "after", plan.stop_the_reader()),
+        "stop_file": watched("file", "after", plan.stop_the_reader()),
+        "never": watched("file", "never", plan.stop_the_reader()),
+        "crash_after": watched("file", "after", plan.crash_the_reader()),
+        "crash_before": watched("file", "before", plan.crash_the_reader()),
     }
 
 
-def box(count: str = "", cards: list | None = None) -> dict:
-    return {"count": count, "cards": cards or []}
+PEOPLE = [
+    {"who": "The payments lead on call", "reads": "Money per minute", "hurt": "A drop means shops cannot take payments. A number that is wrong sends them chasing a fault that is not there."},
+    {"who": "Customers", "reads": "Their wallet balance", "hurt": "A payment counted twice is money that seems to vanish."},
+    {"who": "The risk team", "reads": "An alert when a wallet spends a lot", "hurt": "An alert that is late is too late. It arrives in milestone 5."},
+]
 
 
-# ---- Case 1: the reader is stopped for ten seconds ---------------------------------------
-
-
-def case_stop() -> dict:
-    down = planted_cases.sent_while_the_reader_is_down()
-    first = down[0]
-    ids = {t.transaction_id for t in down}
-    key = load_key()
-    stream = list(messages())
-    before_stop = stream[stream.index(down[0]) - 1]
-    after_stop = stream[stream.index(down[-1]) + 1]
-    quiet = play("direct", folder=tempfile.mkdtemp()).result
-    lost = watched("direct", "after", plan.stop_the_reader(), ids | {before_stop.transaction_id})
-    kept = watched("file", "after", plan.stop_the_reader(), ids)
-    minute, wallet = minute_text(first.happened_at), "W037"
-    place_before = next(e["place"] for e in kept["seen"] if e["what"] == "started" and e["place"])
-    top_up = next(t for t in down if t.kind == "top_up")
-
-    cards_down = [card(t, f"{label(t)} · sent {clock(t.sent_time)}") for t in down]
-    lost_cards = [{**c, "tone": "bad", "sub": c["sub"] + " · lost"} for c in cards_down]
-    wait_cards = [{**c, "tone": "changed", "sub": "a line in the file, waiting"} for c in cards_down]
-    good_cards = [{**c, "tone": "good", "sub": "counted once"} for c in cards_down]
-    paid = sum(t.amount_cents for t in down if t.kind == "payment")
-    key_cell = cell_text(key, minute, "cafe")
-
-    steps = [
-        step(
-            "happened", "before", "phones",
-            "A customer adds money to their wallet",
-            f"It is {clock(before_stop.happened_at)}. Wallet {before_stop.wallet_id} adds {money(before_stop.amount_cents)}. "
-            f"The phone makes one message for it, with the id {before_stop.transaction_id}. "
-            "That message is an event: a record of one thing that happened.",
-            "Event", clock(before_stop.happened_at),
-            {"phones": box("1 event", [card(before_stop, label(before_stop))])},
-        ),
-        step(
-            "stream", "before", "phones",
-            "It is one of 1,561",
-            f"The phones send {len(stream):,} events between 11:30 and 13:00, one after another. "
-            "Nobody knows which one is the last. Events that keep arriving like this are a stream.",
-            "Stream", clock(before_stop.sent_time),
-            {"phones": box(f"{len(stream):,} events in 90 minutes", [card(before_stop, label(before_stop))])},
-        ),
-        step(
-            "two_scripts", "before", "processor",
-            "Two scripts: the sender hands each event to the reader",
-            f"The sender hands {before_stop.transaction_id} straight to the reader. The reader adds it to the store, "
-            "and waits for the next one. The sender is a producer. The reader is a consumer. There is nothing between them.",
-            "Producer", clock(before_stop.sent_time),
-            {
-                "phones": box("the sender", [card(before_stop, "handed over")]),
-                "transport": box("nothing here"),
-                "processor": box("the reader is running", [card(before_stop, "counted", "good")]),
-                "store": box(f"wallet {before_stop.wallet_id}: {wallet_text(next(e['tables'] for e in lost['seen'] if e['what'] == 'counted' and e['id'] == before_stop.transaction_id), before_stop.wallet_id)}"),
-            },
-            moves=[{"from": "phones", "to": "processor"}],
-        ),
-        step(
-            "stopped", "before", "processor",
-            "The reader is stopped for ten seconds",
-            "At 12:20:00 the reader stops. Maybe its computer restarts. Maybe somebody ships a new version. "
-            "A reader is a program with no last line, so one day it will stop when it should not.",
-            "Long-running process", "12:20:00",
-            {"phones": box("the sender keeps sending"), "transport": box("nothing here"), "processor": box("the reader is stopped")},
-            problem=True, plant=True,
-        ),
-        step(
-            "lost", "before", "transport",
-            "Four events have nowhere to wait",
-            f"In those ten seconds the phones send {len(down)} events. The sender tries to hand each one over. "
-            "Nobody is listening. The sender keeps nothing, so all four are gone. "
-            "What is missing here is a buffer: a place where events can wait.",
-            "Buffer", clock(down[-1].sent_time),
-            {
-                "phones": box(f"{len(down)} events sent", cards_down),
-                "transport": box("nothing here: 4 events lost", lost_cards),
-                "processor": box("the reader is stopped"),
-            },
-            problem=True, moves=[{"from": "phones", "to": "transport"}],
-        ),
-        step(
-            "back", "before", "processor",
-            "The reader comes back, and nobody knows",
-            f"At 12:20:10 the reader starts again. The next event, {after_stop.transaction_id}, is counted as usual. "
-            "No program printed an error. The reader is a consumer: it can only count what reaches it.",
-            "Consumer", clock(after_stop.sent_time),
-            {
-                "phones": box("the sender", [card(after_stop, "handed over")]),
-                "transport": box("nothing here"),
-                "processor": box("the reader is running", [card(after_stop, "counted", "good")]),
-            },
-            moves=[{"from": "phones", "to": "processor"}],
-        ),
-        step(
-            "wrong_number", "before", "dashboard",
-            "The dashboard is wrong, and looks fine",
-            f"Minute 12:20, cafe: the dashboard has {cell_text(lost['final'], minute, 'cafe')}. The answer key has {key_cell}. "
-            f"A customer added {money(top_up.amount_cents)} to wallet {wallet}, and the dashboard shows {wallet_text(lost['final'], wallet)}. "
-            "The answer key was made the batch way: all the events of the day, added up at the end. It is right, and it is 90 minutes late.",
-            "Batch and streaming", "13:00:00",
-            {
-                "store": box(f"12:20 cafe: {cell_text(lost['final'], minute, 'cafe')}"),
-                "dashboard": box(
-                    f"lost {lost['run'].result['lost']}",
-                    [
-                        {"id": "12:20 cafe", "amount": cell_text(lost["final"], minute, "cafe"), "sub": f"answer key: {key_cell}", "tone": "bad"},
-                        {"id": f"wallet {wallet}", "amount": wallet_text(lost["final"], wallet), "sub": f"answer key: {wallet_text(key, wallet)}", "tone": "bad"},
-                    ],
-                ),
-            },
-            problem=True, counts=counts(lost["run"].result),
-        ),
-        step(
-            "file", "after", "transport",
-            "The fix: write every event to a file first",
-            "Play the same ten seconds again, with one change. The sender does not hand events to the reader. "
-            "It adds each one at the end of a file. A line is never changed, and never removed. A file used this way is a log.",
-            "Log", clock(before_stop.sent_time),
-            {
-                "phones": box("the sender", [card(before_stop, "added to the file")]),
-                "transport": box(f"events.log: {stream.index(before_stop) + 1} lines", [card(before_stop, "the newest line", "changed")]),
-                "processor": box("the reader follows the file"),
-            },
-            moves=[{"from": "phones", "to": "transport"}],
-        ),
-        step(
-            "waiting", "after", "transport",
-            "The reader stops again. The four events wait",
-            f"From 12:20:00 to 12:20:10 the reader is down, as before. The sender does not notice: it only writes to the file. "
-            f"The {len(down)} events are four lines in the file. The file is now a buffer between the two programs.",
-            "Buffer", clock(down[-1].sent_time),
-            {
-                "phones": box(f"{len(down)} events sent", cards_down),
-                "transport": box(f"events.log: {len(down)} lines not read yet", wait_cards),
-                "processor": box("the reader is stopped"),
-            },
-            plant=True, moves=[{"from": "phones", "to": "transport"}],
-        ),
-        step(
-            "place", "after", "processor",
-            "The reader comes back, and knows where it was",
-            f"The reader saved its place after every event. The place is one number: byte {place_before:,} of the file. "
-            "That number is its offset. It starts reading there, and finds the four lines it missed.",
-            "Offset", "12:20:10",
-            {
-                "transport": box(f"events.log: read again from byte {place_before:,}", wait_cards),
-                "processor": box(f"reader.place: {place_before:,}", good_cards),
-                "store": box(f"12:20 cafe: {key_cell}"),
-            },
-            moves=[{"from": "transport", "to": "processor"}, {"from": "processor", "to": "store"}],
-        ),
-        step(
-            "right_number", "after", "dashboard",
-            "Nothing is lost",
-            f"Minute 12:20, cafe: {cell_text(kept['final'], minute, 'cafe')}, the same as the answer key. Wallet {wallet}: {wallet_text(kept['final'], wallet)}. "
-            f"The {money(paid)} of payments and the {money(top_up.amount_cents)} top-up are all there. "
-            "The reader counted each event, then saved its place. That order never loses an event. It is called at-least-once.",
-            "At-least-once", "13:00:00",
-            {
-                "store": box(f"12:20 cafe: {cell_text(kept['final'], minute, 'cafe')}"),
-                "dashboard": box(
-                    "lost 0",
-                    [
-                        {"id": "12:20 cafe", "amount": cell_text(kept["final"], minute, "cafe"), "sub": "equal to the answer key", "tone": "good"},
-                        {"id": f"wallet {wallet}", "amount": wallet_text(kept["final"], wallet), "sub": "equal to the answer key", "tone": "good"},
-                    ],
-                ),
-            },
-            counts=counts(kept["run"].result),
-        ),
-        step(
-            "still_wrong", "after", "processor",
-            "But the reader now does two things, and a crash can fall between them",
-            "For every event the reader counts it, and saves its place. Those are two writes to two files. "
-            "Stop the reader between them, and the event is counted twice. Put the place first, and the event is lost: that order is called at-most-once. "
-            "Pick the next fault above to watch it happen.",
-            "At-most-once", "13:00:00",
-            {"processor": box("1. count   2. save the place"), "dashboard": box(f"wrong minute {quiet['wrong_minute']}: two phones were offline")},
-            problem=True, counts=counts(kept["run"].result),
-        ),
-    ]
+def _scenario(name: str, transport: str, processor: str, run: dict, down: bool, crash: bool, save: str = "") -> dict:
     return {
-        "id": "stop",
-        "label": "Case 1",
-        "hint": "The reader is stopped for ten seconds",
-        "name": "The reader is stopped for ten seconds",
-        "where": "12:20:00 to 12:20:10 · four events are sent",
-        "says_label": "Minute 12:20, cafe, with nothing between the two scripts",
-        "dashboard_says": cell_text(lost["final"], minute, "cafe"),
-        "answer_key_says": key_cell,
-        "fixed": "Fixed in this milestone: a file between the two scripts.",
-        "steps": steps,
-    }
-
-
-# ---- Case 2: the reader crashes between its two lines -------------------------------------
-
-
-def case_crash(save_place: str) -> dict:
-    victim = by_id("W106-0007")
-    key = load_key()
-    minute, wallet = minute_text(victim.happened_at), victim.wallet_id
-    seen = watched("file", save_place, plan.crash_the_reader(), {victim.transaction_id})
-    events = [e for e in seen["seen"] if e["id"] == victim.transaction_id or "tables" in e]
-    counted = [e for e in events if e["what"] == "counted"]
-    crashed = next(e for e in events if e["what"] == "crashed")
-    line_number = list(messages()).index(victim) + 1
-    # Where the line starts and ends in the file: the bytes of every line before it.
-    old_place = sum(len(t.line().encode()) + 1 for t in list(messages())[: line_number - 1])
-    new_place = old_place + len(victim.line().encode()) + 1
-    final, result = seen["final"], seen["run"].result
-    pay = card(victim, label(victim))
-    key_wallet, key_cell = wallet_text(key, wallet), cell_text(key, minute, "pharmacy")
-    crash_ids = ", ".join(t.transaction_id for t in planted_cases.crash_transactions())
-
-    opening = [
-        step(
-            "happened", "after", "phones",
-            "A customer pays at a pharmacy",
-            f"It is {clock(victim.happened_at)}. Wallet {wallet} pays {money(victim.amount_cents)} at {MERCHANTS[victim.merchant_id][0]}. "
-            f"The phone sends one event: {victim.transaction_id}.",
-            "Event", clock(victim.happened_at),
-            {"phones": box("1 event", [pay])},
-        ),
-        step(
-            "appended", "after", "transport",
-            "The sender adds it to the file",
-            f"It becomes line {line_number:,} of events.log. The line starts at byte {old_place:,} and ends at byte {new_place:,}. "
-            f"The reader's saved place is {old_place:,}: it has read everything before this line.",
-            "Log", clock(victim.sent_time),
-            {
-                "phones": box("the sender", [card(victim, "added to the file")]),
-                "transport": box(f"events.log: line {line_number:,}", [card(victim, f"bytes {old_place:,} to {new_place:,}", "changed")]),
-                "processor": box(f"reader.place: {old_place:,}"),
-            },
-            moves=[{"from": "phones", "to": "transport"}],
-        ),
-    ]
-
-    if save_place == "after":
-        once, twice = counted[0]["tables"], counted[1]["tables"]
-        middle = [
-            step(
-                "counted", "after", "store",
-                "Line 1 of the reader: count it",
-                f"The reader adds the payment to the store. Wallet {wallet} goes to {wallet_text(once, wallet)}. "
-                f"Minute 12:20, pharmacy, is now {cell_text(once, minute, 'pharmacy')}. The place is not saved yet.",
-                "Consumer", clock(victim.sent_time),
-                {
-                    "transport": box(f"events.log: line {line_number:,}", [card(victim, "being read", "changed")]),
-                    "processor": box(f"reader.place: still {old_place:,}", [card(victim, "1. counted", "good")]),
-                    "store": box(f"wallet {wallet}: {wallet_text(once, wallet)}", [{"id": "12:20 pharmacy", "amount": cell_text(once, minute, "pharmacy"), "sub": "the payment is in", "tone": "good"}]),
-                },
-                code="self._count(event)            # 1. count\nself.between(event)           #    a crash here counts the transaction twice\nself._save(next_place)        # 2. save the place",
-                moves=[{"from": "transport", "to": "processor"}, {"from": "processor", "to": "store"}],
-            ),
-            step(
-                "crash", "after", "processor",
-                "The reader crashes before line 2",
-                f"The reader stops right here, between its two lines. The store has the payment. "
-                f"The place file still says {crashed['saved_place']:,}, the start of this line. Nothing saw the crash but the reader.",
-                "Long-running process", clock(victim.sent_time),
-                {
-                    "processor": box("crashed between line 1 and line 2", [card(victim, "counted. Place not saved", "bad")]),
-                    "store": box(f"wallet {wallet}: {wallet_text(once, wallet)}"),
-                },
-                problem=True, plant=True,
-            ),
-            step(
-                "again", "after", "processor",
-                "It starts again, and reads the same line",
-                f"A reader that starts reads its saved place: {old_place:,}. For the reader, this line was never read. "
-                "So it reads the line again, and counts the payment a second time. Then it saves the place. Nothing was lost. That is the promise of at-least-once.",
-                "At-least-once", clock(victim.sent_time),
-                {
-                    "transport": box(f"events.log: read again from byte {old_place:,}", [card(victim, "read a second time", "bad")]),
-                    "processor": box(f"reader.place: {new_place:,}", [card(victim, "counted again", "bad")]),
-                    "store": box(f"wallet {wallet}: {wallet_text(twice, wallet)}", [{"id": "12:20 pharmacy", "amount": cell_text(twice, minute, "pharmacy"), "sub": "the payment is in twice", "tone": "bad"}]),
-                },
-                problem=True,
-                moves=[{"from": "transport", "to": "processor"}, {"from": "processor", "to": "store"}],
-            ),
-        ]
-        ending = (
-            f"The customer paid {money(victim.amount_cents)} once. The dashboard took it twice. Their balance shows {wallet_text(final, wallet)}, and the answer key says {key_wallet}. "
-            f"The drill crashes the reader three times ({crash_ids}), so three transactions are counted twice. "
-            "Now pick the next fault: the same crash, with the two lines the other way round."
-        )
-        name, hint = "A crash, when the reader counts first", "Count, then save the place: counted twice"
-    else:
-        after_crash = crashed["tables"]
-        middle = [
-            step(
-                "saved", "after", "processor",
-                "Line 1 of the reader: save the place",
-                f"This reader has its two lines the other way round. First it writes {new_place:,} to the place file: "
-                "'I have read this line.' It has not counted the payment yet.",
-                "Offset", clock(victim.sent_time),
-                {
-                    "transport": box(f"events.log: line {line_number:,}", [card(victim, "being read", "changed")]),
-                    "processor": box(f"reader.place: {new_place:,}", [card(victim, "1. place saved", "changed")]),
-                    "store": box(f"wallet {wallet}: {wallet_text(after_crash, wallet)}"),
-                },
-                code="self._save(next_place)        # 1. save the place\nself.between(event)           #    a crash here loses the transaction\nself._count(event)            # 2. count",
-                moves=[{"from": "transport", "to": "processor"}],
-            ),
-            step(
-                "crash", "after", "processor",
-                "The reader crashes before line 2",
-                f"The reader stops between its two lines. The place file says {crashed['saved_place']:,}: the line is behind it. "
-                f"The store never got the payment. Wallet {wallet} still shows {wallet_text(after_crash, wallet)}.",
-                "Long-running process", clock(victim.sent_time),
-                {
-                    "processor": box("crashed between line 1 and line 2", [card(victim, "place saved. Not counted", "bad")]),
-                    "store": box(f"wallet {wallet}: {wallet_text(after_crash, wallet)}"),
-                },
-                problem=True, plant=True,
-            ),
-            step(
-                "again", "after", "processor",
-                "It starts again, after the line",
-                f"A reader that starts reads its saved place: {new_place:,}. For the reader, this line is done. "
-                "It carries on with the next line, and never reads this one again. Nothing is counted twice. That is the promise of at-most-once.",
-                "At-most-once", clock(victim.sent_time),
-                {
-                    "transport": box(f"events.log: read from byte {new_place:,}", [card(victim, "never read again", "bad")]),
-                    "processor": box(f"reader.place: {new_place:,}"),
-                    "store": box(f"wallet {wallet}: {wallet_text(after_crash, wallet)}", [{"id": "12:20 pharmacy", "amount": cell_text(after_crash, minute, "pharmacy"), "sub": "the payment is missing", "tone": "bad"}]),
-                },
-                problem=True,
-            ),
-        ]
-        ending = (
-            f"The customer paid {money(victim.amount_cents)}. The dashboard never took it. Their balance shows {wallet_text(final, wallet)}, and the answer key says {key_wallet}. "
-            f"With three crashes ({crash_ids}), three transactions are lost. "
-            "Two lines have two orders, and both are wrong. Milestone 3 fixes it another way."
-        )
-        name, hint = "The same crash, when the reader saves its place first", "Save the place, then count: lost"
-
-    closing = [
-        step(
-            "wrong_number", "after", "dashboard",
-            "The dashboard is wrong, and nothing failed",
-            ending,
-            "Batch and streaming", "13:00:00",
-            {
-                "store": box(f"12:20 pharmacy: {cell_text(final, minute, 'pharmacy')}"),
-                "dashboard": box(
-                    f"lost {result['lost']} · counted twice {result['doubled']}",
-                    [
-                        {"id": f"wallet {wallet}", "amount": wallet_text(final, wallet), "sub": f"answer key: {key_wallet}", "tone": "bad"},
-                        {"id": "12:20 pharmacy", "amount": cell_text(final, minute, "pharmacy"), "sub": f"answer key: {key_cell}", "tone": "bad"},
-                    ],
-                ),
-            },
-            problem=True, counts=counts(result),
-        ),
-    ]
-    return {
-        "id": "crash_" + save_place,
-        "label": "Case 2" + ("a" if save_place == "after" else "b"),
-        "hint": hint,
         "name": name,
-        "where": f"{clock(victim.sent_time)} · {victim.transaction_id}, a payment of {money(victim.amount_cents)}",
-        "says_label": f"Wallet {wallet} at the end of the stream",
-        "dashboard_says": wallet_text(final, wallet),
-        "answer_key_says": key_wallet,
-        "fixed": "Not fixed in this milestone. Milestone 3: every transaction counted once.",
-        "steps": opening + middle + closing,
+        "transport": transport,
+        "processor": processor,
+        "keeps": transport != "nothing",  # does the transport keep a message while the reader is down?
+        "save_place": save,
+        "down": [ms(planted.READER_DOWN_FROM), ms(planted.READER_DOWN_UNTIL)] if down else None,
+        "crash_on": [t.transaction_id for t in planted_cases.crash_transactions()] if crash else [],
+        "counted": run["odd"],
+        "result": counts(run["run"].result),
     }
 
 
-# ---- Cases 10 and 11: seen in the numbers, explained in milestone 5 ------------------------
-
-
-def case_offline() -> dict:
-    late = [t for t in planted_cases.late_payments() if t.wallet_id == planted.OFFLINE_4]
-    first = late[0]
-    key = load_key()
-    seen = watched("file", "after", plan.NO_DRILL, {first.transaction_id})
-    final, result = seen["final"], seen["run"].result
-    own, arrived = minute_text(first.happened_at), minute_text(first.sent_time)
-    cards = [card(t, f"{label(t)} · paid {clock(t.happened_at)}") for t in late]
-    steps = [
-        step(
-            "happened", "after", "phones",
-            "A phone with no signal pays three times",
-            f"Wallet {first.wallet_id} has no signal from 12:14:10 to 12:18:21. A tap still works: the phone keeps each payment and sends it later. "
-            f"It pays at {', '.join(clock(t.happened_at) for t in late)}. Each event has its own event_time.",
-            "Event", clock(late[-1].happened_at),
-            {"phones": box("3 events, kept on the phone", cards)},
-        ),
-        step(
-            "sent", "after", "transport",
-            "The signal is back, and all three are sent",
-            f"At {clock(first.sent_time)} the phone sends the three events, one after another. They are added to the file like any other line. "
-            "Nothing is lost, and nothing is doubled.",
-            "Log", clock(first.sent_time),
-            {
-                "phones": box("3 events sent", cards),
-                "transport": box("events.log: 3 new lines", [{**c, "tone": "changed", "sub": f"sent {clock(first.sent_time)}"} for c in cards]),
-            },
-            plant=True, moves=[{"from": "phones", "to": "transport"}],
-        ),
-        step(
-            "counted", "after", "processor",
-            "The reader files them under the minute they reached us",
-            f"The reader takes the minute from sent_time. It does not look at event_time. So the coffee of {clock(first.happened_at)} goes into minute {arrived[-5:]}. "
-            "The reader is a consumer that does the simplest thing, and the simplest thing is wrong here.",
-            "Consumer", clock(first.sent_time),
-            {
-                "transport": box("events.log", [{**cards[0], "tone": "changed"}]),
-                "processor": box("minute = sent_time", [{**c, "tone": "bad", "sub": f"filed under {arrived[-5:]}"} for c in cards]),
-                "store": box(f"{arrived[-5:]} cafe: {cell_text(final, arrived, 'cafe')}"),
-            },
-            code='minute = event["sent_time"][:16]   # the minute the message reached us',
-            problem=True,
-            moves=[{"from": "transport", "to": "processor"}, {"from": "processor", "to": "store"}],
-        ),
-        step(
-            "wrong_number", "after", "dashboard",
-            "Three minutes are too low, and one is too high",
-            f"Minute {own[-5:]}, cafe: the dashboard has {cell_text(final, own, 'cafe')}, and the answer key has {cell_text(key, own, 'cafe')}. "
-            f"Minute {arrived[-5:]}, cafe: {cell_text(final, arrived, 'cafe')} against {cell_text(key, arrived, 'cafe')}. "
-            f"With a second phone that was offline for forty minutes, {result['wrong_minute']} payments are in the wrong minute. "
-            "Every run of this milestone has them. Milestone 5 is about time, and fixes this.",
-            "Batch and streaming", "13:00:00",
-            {
-                "store": box(f"{own[-5:]} cafe: {cell_text(final, own, 'cafe')}"),
-                "dashboard": box(
-                    f"wrong minute {result['wrong_minute']}",
-                    [
-                        {"id": f"{own[-5:]} cafe", "amount": cell_text(final, own, "cafe"), "sub": f"answer key: {cell_text(key, own, 'cafe')}", "tone": "bad"},
-                        {"id": f"{arrived[-5:]} cafe", "amount": cell_text(final, arrived, "cafe"), "sub": f"answer key: {cell_text(key, arrived, 'cafe')}", "tone": "bad"},
-                    ],
-                ),
-            },
-            problem=True, counts=counts(result),
-        ),
+def chapters() -> list[dict]:
+    f, key = facts(), load_key()
+    down = planted_cases.sent_while_the_reader_is_down()
+    victim = by_id("W106-0007")
+    top_up = next(t for t in down if t.kind == "top_up")
+    minute = "2026-11-27T12:20"
+    stop = {"from": ms(planted.at(12, 19, 40)), "to": ms(planted.at(12, 20, 40)), "speed": 4}
+    crash = {"from": ms(planted.at(12, 20, 14)), "to": ms(planted.at(12, 20, 52)), "speed": 3}
+    return [
+        {
+            "id": "business", "tone": "story", "scenario": "quiet", "kicker": "The business",
+            "title": "Every tap of a phone is one message",
+            "text": "Marigold Pay is a wallet app. A customer adds money, then pays in shops by tapping a phone. "
+            "Each dot below is one real transaction of one Friday lunchtime. The payments lead watches the number on the right: how much money moved in each minute.",
+            "points": [],
+            "words": ["Event", "Stream"],
+            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 30, "loop": True, "watch": None, "verdict": "",
+        },
+        {
+            "id": "running", "tone": "story", "scenario": "quiet", "kicker": "The pipeline",
+            "title": "Two scripts, and it works",
+            "text": "This is all of milestone 1 on a quiet day. A sender plays the phones. It hands each message straight to a reader. "
+            "The reader adds it up and writes two small tables. The dashboard reads the tables. Nothing waits for the end of the day: the number is there a second later.",
+            "points": [
+                f"All {f['quiet']['run'].sent:,} transactions are counted once. Lost 0, counted twice 0.",
+                "The dark line on each bar is the answer key. The bar reaches it, minute after minute.",
+            ],
+            "words": ["Producer", "Consumer", "Batch and streaming"],
+            "from": ms(planted.at(12, 2)), "to": ms(planted.at(12, 13)), "speed": 30, "loop": True, "watch": None, "verdict": "",
+        },
+        {
+            "id": "stop", "tone": "fault", "scenario": "stop_direct", "kicker": "Fault 1",
+            "title": "Stop the reader for ten seconds",
+            "text": "A reader is a program with no last line. One day it is stopped: a restart, a new version, a crash. "
+            "Watch 12:20:00 to 12:20:10. The sender has nothing between it and the reader, so it has nowhere to put a message.",
+            "points": [
+                f"{len(down)} messages are sent in those ten seconds. All {len(down)} are gone.",
+                f"Minute 12:20, cafes: the dashboard ends on {cell_text(f['stop_direct']['final'], minute, 'cafe')}. The answer key says {cell_text(key, minute, 'cafe')}.",
+                f"A customer adds {money(top_up.amount_cents)} to wallet {top_up.wallet_id}. At the end of the day their balance shows {wallet_text(f['stop_direct']['final'], top_up.wallet_id)}.",
+                "No program prints an error.",
+            ],
+            "words": ["Long-running process"],
+            **stop, "loop": False, "watch": top_up.wallet_id,
+            "verdict": f"lost {f['stop_direct']['run'].result['lost']}",
+        },
+        {
+            "id": "file", "tone": "fix", "scenario": "stop_file", "kicker": "The fix",
+            "title": "Put a file between them",
+            "text": "The same ten seconds, with one change. The sender writes every message at the end of a file. The reader follows the file, and remembers how far it has read. "
+            "Now the two scripts do not need each other.",
+            "points": [
+                f"The {len(down)} messages wait in the file while the reader is down.",
+                "The reader comes back, finds its saved place, and reads what it missed.",
+                f"Minute 12:20, cafes: {cell_text(f['stop_file']['final'], minute, 'cafe')}, equal to the answer key. Wallet {top_up.wallet_id}: {wallet_text(f['stop_file']['final'], top_up.wallet_id)}.",
+            ],
+            "words": ["Buffer", "Log", "Offset"],
+            **stop, "loop": False, "watch": top_up.wallet_id,
+            "verdict": f"lost {f['stop_file']['run'].result['lost']}",
+        },
+        {
+            "id": "crash_after", "tone": "fault", "scenario": "crash_after", "kicker": "Fault 2",
+            "title": "Crash the reader between its two lines",
+            "text": "The reader now does two things for every message: it counts it, and it saves its place. They are two writes to two files. "
+            f"At 12:20:32 wallet {victim.wallet_id} pays {money(victim.amount_cents)}. The reader counts it, and crashes before it saves its place.",
+            "points": [
+                "It starts again from its saved place. For the reader, that line was never read. So it counts the payment a second time.",
+                f"Wallet {victim.wallet_id} ends the day at {wallet_text(f['crash_after']['final'], victim.wallet_id)}. The answer key says {wallet_text(key, victim.wallet_id)}.",
+                f"With three crashes in the day: counted twice {f['crash_after']['run'].result['doubled']}.",
+            ],
+            "words": ["At-least-once"],
+            "code": "count(event)          # 1. count\n                      #    a crash here counts the transaction twice\nsave_place(next)      # 2. save the place",
+            **crash, "loop": False, "watch": victim.wallet_id,
+            "verdict": f"counted twice {f['crash_after']['run'].result['doubled']}",
+        },
+        {
+            "id": "crash_before", "tone": "fault", "scenario": "crash_before", "kicker": "Fault 2, the other way",
+            "title": "Swap the two lines, and it is lost",
+            "text": "A teammate says: save the place first, then count. Play the same crash. The place is saved, the reader dies, and the payment is never counted. "
+            "After the restart the reader is already past that line.",
+            "points": [
+                f"Wallet {victim.wallet_id} ends the day at {wallet_text(f['crash_before']['final'], victim.wallet_id)}. The answer key says {wallet_text(key, victim.wallet_id)}.",
+                f"With three crashes in the day: lost {f['crash_before']['run'].result['lost']}.",
+                "Two lines have two orders, and both are wrong. Moving the line only chooses the fault. Milestone 3 fixes it another way.",
+            ],
+            "words": ["At-most-once"],
+            "code": "save_place(next)      # 1. save the place\n                      #    a crash here loses the transaction\ncount(event)          # 2. count",
+            **crash, "loop": False, "watch": victim.wallet_id,
+            "verdict": f"lost {f['crash_before']['run'].result['lost']}",
+        },
     ]
-    return {
-        "id": "offline",
-        "label": "Case 10",
-        "hint": "A phone was offline for four minutes",
-        "name": "A phone was offline for four minutes",
-        "where": "No signal from 12:14:10 to 12:18:21 · three payments",
-        "says_label": f"Minute {own[-5:]}, cafe",
-        "dashboard_says": cell_text(final, own, "cafe"),
-        "answer_key_says": cell_text(key, own, "cafe"),
-        "fixed": "Seen in the numbers from this milestone on. Explained and fixed in milestone 5.",
-        "steps": steps,
-    }
-
-
-# ---- The pages -------------------------------------------------------------------------------
 
 
 def scorecard_rows() -> list[dict]:
@@ -658,22 +298,39 @@ def scorecard_rows() -> list[dict]:
 
 @lru_cache(maxsize=1)
 def _built() -> str:
-    cases = [case_stop(), case_crash("after"), case_crash("before"), case_offline()]
+    f = facts()
+    names = sorted(MERCHANTS)
+    categories = ["", "cafe", "groceries", "pharmacy", "restaurant", "transport"]
     data = {
         "milestone": 1,
         "of": 7,
         "title": "Two scripts, and what they lose",
-        "lede": "Marigold Pay is a fictional wallet app. Every tap of a phone is one event. Two plain Python scripts take the events "
-        "to a dashboard. Pick a fault, and watch real transactions of the fixed stream go through the five boxes: first wrong, then right.",
+        "lede": "A wallet app wants to see its money move, live. This page plays one real lunchtime of it through the first, simplest pipeline. Then it stops a part, and counts what that cost.",
+        "question": QUESTION,
+        "people": PEOPLE,
         "boxes": BOXES,
         "strips": STRIPS,
         "before": BEFORE,
         "after": AFTER,
-        "phases": {
-            "before": "Before: two scripts, with nothing between them",
-            "after": "After: a file between them, and a reader that remembers its place",
+        "categories": categories,
+        "merchants": [""] + [MERCHANTS[m][0] for m in names],
+        # One row per message, in the order it was sent:
+        # id, kind, cents, category, merchant, sent (ms after 11:30), happened (ms after 11:30).
+        "events": [
+            [
+                t.transaction_id, t.kind[0], t.amount_cents, categories.index(t.merchant_category),
+                names.index(t.merchant_id) + 1 if t.merchant_id else 0, ms(t.sent_time), ms(t.happened_at),
+            ]
+            for t in messages()
+        ],  # fmt: skip
+        "scenarios": {
+            "quiet": _scenario("Two scripts, a quiet day", "nothing", "reader", f["quiet"], False, False),
+            "stop_direct": _scenario("Two scripts, the reader is stopped", "nothing", "reader", f["stop_direct"], True, False),
+            "stop_file": _scenario("A file between them, the reader is stopped", "a file: events.log", "reader, with a saved place", f["stop_file"], True, False, "after"),
+            "crash_after": _scenario("Count, then save the place", "a file: events.log", "reader, with a saved place", f["crash_after"], False, True, "after"),
+            "crash_before": _scenario("Save the place, then count", "a file: events.log", "reader, with a saved place", f["crash_before"], False, True, "before"),
         },
-        "cases": cases,
+        "chapters": chapters(),
         "words": [{"term": term, "meaning": meaning} for term, meaning in WORDS.items()],
         "scorecard": scorecard_rows(),
         "still_wrong": STILL_WRONG,
@@ -697,19 +354,11 @@ def _tests() -> int:
 
 
 def build_recap(tests: int | None = None) -> dict:
-    flow = build()
-    stop, after, before = flow["cases"][0], flow["cases"][1], flow["cases"][2]
+    f, key = facts(), load_key()
     down = planted_cases.sent_while_the_reader_is_down()
-    key = load_key()
-    with tempfile.TemporaryDirectory() as folder:
-        quiet = play("direct", folder=folder)
-        direct = play("direct", drill=plan.stop_the_reader(), folder=folder)
-        filed = play("file", "after", plan.stop_the_reader(), folder)
-        never = play("file", "never", plan.stop_the_reader(), folder)
-        crash_after = play("file", "after", plan.crash_the_reader(), folder)
-        crash_before = play("file", "before", plan.crash_the_reader(), folder)
-        after_tables = None
-    del after_tables
+    quiet, direct, filed, never = (f[k]["run"] for k in ("quiet", "stop_direct", "stop_file", "never"))
+    crash_after, crash_before = f["crash_after"]["run"], f["crash_before"]["run"]
+    minute = "2026-11-27T12:20"
     runs = [
         {"what": "Two scripts, a quiet day", "drill": "Nothing is stopped", **counts(quiet.result), "counted": quiet.counted},
         {"what": "Two scripts, nothing between them", "drill": "The reader is stopped for ten seconds", **counts(direct.result), "counted": direct.counted, "bad": True},
@@ -734,16 +383,16 @@ def build_recap(tests: int | None = None) -> dict:
                 {"id": t.transaction_id, "what": label(t), "amount": money(t.amount_cents), "sent": clock(t.sent_time)}
                 for t in down
             ],
-            "cell": stop["says_label"],
-            "dashboard": stop["dashboard_says"],
-            "answer_key": stop["answer_key_says"],
+            "cell": "Minute 12:20, cafe, with nothing between the two scripts",
+            "dashboard": cell_text(f["stop_direct"]["final"], minute, "cafe"),
+            "answer_key": cell_text(key, minute, "cafe"),
         },
         "crash": {
             "wallet": "W106",
             "paid": money(by_id("W106-0007").amount_cents),
-            "answer_key": after["answer_key_says"],
-            "counted_twice": after["dashboard_says"],
-            "lost": before["dashboard_says"],
+            "answer_key": wallet_text(key, "W106"),
+            "counted_twice": wallet_text(f["crash_after"]["final"], "W106"),
+            "lost": wallet_text(f["crash_before"]["final"], "W106"),
             "doubled_count": crash_after.result["doubled"],
             "lost_count": crash_before.result["lost"],
             "crashes": crash_after.crashes,
@@ -802,7 +451,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     _write(PAGE, flow)
     _write(RECAP_PAGE, recap)
-    print(f"Wrote {PAGE.name}: {len(flow['cases'])} cases, {sum(len(c['steps']) for c in flow['cases'])} steps.")
+    print(f"Wrote {PAGE.name}: {len(flow['events'])} events, {len(flow['chapters'])} chapters.")
     print(f"Wrote {RECAP_PAGE.name}.")
     return 0
 

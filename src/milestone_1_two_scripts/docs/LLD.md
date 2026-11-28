@@ -26,7 +26,7 @@ marigold_pipeline/        production code
   flow_data.py            builds the numbers shown on the flow page and the recap page
   __main__.py             the command line
 tests/                    one test file per code file
-milestone_1_flow.html     the whole pipeline, animated
+milestone_1_flow.html     the whole pipeline, running
 milestone_1_recap.html    the closing page
 ```
 
@@ -262,7 +262,7 @@ The reader files each one under the minute it reached us. This milestone does no
 | `test_measure.py` | The measurements run, and the count of our own code is what the scorecard says |
 | `test_notebook_parity.py` | Eight notebooks, run with no error. The answer worked out by hand equals the answer key |
 | `test_words.py` | Every word means the same on the pages, in the README and in the glossary |
-| `test_flow_page.py` | Every number on the flow page and the recap page comes from the code |
+| `test_flow_page.py` | The flow page plays the real 1,561 messages. What it adds up equals what the real run wrote to the store, wallet by wallet and minute by minute. Every number on the recap page comes from the code |
 
 ## 11. Where each part is built
 

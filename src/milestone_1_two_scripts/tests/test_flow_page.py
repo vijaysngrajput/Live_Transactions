@@ -3,6 +3,7 @@
 import re
 
 from generator import cases
+from generator.generate import messages
 from marigold_pipeline import flow_data
 
 
@@ -19,66 +20,103 @@ def test_the_recap_page_holds_exactly_what_the_code_produces_now():
     )
 
 
-def test_the_five_boxes_are_drawn_in_the_fixed_order_with_four_strips_not_built_yet():
+def test_the_five_boxes_are_named_in_the_fixed_order_with_four_strips_not_built_yet():
     data = flow_data.page_data()
     assert [b["name"] for b in data["boxes"]] == ["Phones", "Transport", "Processor", "Store", "Dashboard"]
     assert data["strips"] == ["Dead-letter queue", "Schema registry", "State and checkpoints", "Monitoring"]
-    assert set(data["before"]) == set(data["after"]) == {b["id"] for b in data["boxes"]}
+    html = flow_data.PAGE.read_text(encoding="utf-8")
+    places = [html.index(f'aria-label="{b["name"]}"') for b in data["boxes"]]
+    assert places == sorted(places)  # drawn left to right in that order
 
 
-def test_the_pipeline_is_drawn_twice_and_only_two_boxes_changed():
+def test_the_page_plays_the_real_stream_message_by_message():
     data = flow_data.page_data()
-    changed = [box for box in data["before"] if data["before"][box] != data["after"][box]]
-    assert changed == ["transport", "processor"]
-    assert data["before"]["transport"] == "nothing" and data["after"]["transport"] == "a file: events.log"
+    real = list(messages())
+    assert len(data["events"]) == len(real) == 1561
+    for row, t in zip(data["events"], real, strict=True):
+        assert row[:3] == [t.transaction_id, t.kind[0], t.amount_cents]
+        assert data["categories"][row[3]] == t.merchant_category
+        assert row[5] == flow_data.ms(t.sent_time) and row[6] == flow_data.ms(t.happened_at)
+    assert [row[5] for row in data["events"]] == sorted(row[5] for row in data["events"])
 
 
-def test_the_reader_can_follow_four_planted_cases():
+def test_the_story_is_the_business_then_the_pipeline_then_the_faults():
+    chapters = flow_data.page_data()["chapters"]
+    assert [c["id"] for c in chapters] == ["business", "running", "stop", "file", "crash_after", "crash_before"]
+    assert [c["tone"] for c in chapters] == ["story", "story", "fault", "fix", "fault", "fault"]
+    assert chapters[0]["loop"] and chapters[1]["loop"]  # the pipeline runs without end before anything breaks
+    for chapter in chapters:
+        assert chapter["title"] and chapter["text"] and chapter["from"] < chapter["to"]
+        assert chapter["scenario"] in flow_data.page_data()["scenarios"]
+
+
+def played(data: dict, name: str) -> dict:
+    """Do in Python what the page does in the browser: add up the stream, as this run counted it."""
+    counted = data["scenarios"][name]["counted"]
+    lost = doubled = total = 0
+    wallets: dict[str, int] = {}
+    cells: dict[tuple[int, int], list[int]] = {}
+    for transaction_id, kind, cents, category, _, sent, _ in data["events"]:
+        times = counted.get(transaction_id, 1)
+        lost += times == 0
+        doubled += times == 2
+        total += times
+        wallets[transaction_id[:4]] = wallets.get(transaction_id[:4], 0) + times * (-cents if kind == "p" else cents)
+        if kind == "p" and times:
+            cell = cells.setdefault((sent // 60000, category), [0, 0])
+            cell[0] += times
+            cell[1] += times * cents
+    return {"lost": lost, "doubled": doubled, "total": total, "wallets": wallets, "cells": cells}
+
+
+def test_what_the_page_adds_up_is_what_the_real_run_wrote_to_the_store():
+    data, facts = flow_data.page_data(), flow_data.facts()
+    for name in data["scenarios"]:
+        page, real = played(data, name), facts[name]
+        assert (page["lost"], page["doubled"]) == (real["run"].result["lost"], real["run"].result["doubled"]), name
+        assert page["total"] == real["run"].counted, name
+        assert data["scenarios"][name]["result"]["wrong_minute"] == 5
+        for wallet, row in real["final"]["wallet_balance"].items():
+            assert page["wallets"][wallet] == row["balance_cents"], (name, wallet)
+        for (minute, category), row in real["final"]["money_per_minute"].items():
+            hour, minutes = int(minute[11:13]), int(minute[14:16])
+            cell = page["cells"][((hour - 11) * 60 + minutes - 30, data["categories"].index(category))]
+            assert cell == [row["payments"], row["amount_cents"]], (name, minute, category)
+
+
+def test_the_first_fault_and_its_fix_play_the_same_ten_seconds():
     data = flow_data.page_data()
-    assert [c["id"] for c in data["cases"]] == ["stop", "crash_after", "crash_before", "offline"]
-    for case in data["cases"]:
-        assert case["dashboard_says"] != case["answer_key_says"]
-        assert sum(bool(s["plant"]) for s in case["steps"]) >= 1  # "play the fault again"
-        assert case["steps"][-1]["counts"]  # ends on what the compare script counts
-        for step in case["steps"]:
-            assert step["title"] and step["text"] and step["clock"]
-            assert step["word"]["meaning"] == flow_data.WORDS[step["word"]["term"]]
-            assert step["active"] in step["boxes"] or step["active"] in ("phones", "processor")
-            assert step["phase"] in ("before", "after")
-
-
-def test_case_1_shows_the_fault_and_then_the_fix_with_the_real_four_events():
-    case = flow_data.page_data()["cases"][0]
-    phases = [s["phase"] for s in case["steps"]]
-    assert phases == sorted(phases, key=["before", "after"].index)  # first wrong, then right
-    lost = next(s for s in case["steps"] if s["id"] == "lost")
+    stop, fixed = data["scenarios"]["stop_direct"], data["scenarios"]["stop_file"]
     real = [t.transaction_id for t in cases.sent_while_the_reader_is_down()]
-    assert [c["id"] for c in lost["boxes"]["transport"]["cards"]] == real
-    assert all(c["tone"] == "bad" for c in lost["boxes"]["transport"]["cards"])
-    wrong = next(s for s in case["steps"] if s["id"] == "wrong_number")
-    right = next(s for s in case["steps"] if s["id"] == "right_number")
-    assert (wrong["counts"]["lost"], right["counts"]["lost"]) == (4, 0)
-    assert (case["dashboard_says"], case["answer_key_says"]) == ("1 payment, $2.86", "3 payments, $11.01")
-    assert "-$49.91" in wrong["text"]
+    assert stop["down"] == fixed["down"] and stop["down"][1] - stop["down"][0] == 10_000
+    assert stop["counted"] == dict.fromkeys(real, 0) and fixed["counted"] == {}
+    assert (stop["keeps"], fixed["keeps"]) == (False, True)
+    assert (stop["transport"], fixed["transport"]) == ("nothing", "a file: events.log")
+    fault, fix = data["chapters"][2], data["chapters"][3]
+    assert (fault["from"], fault["to"]) == (fix["from"], fix["to"])
+    assert fault["from"] < stop["down"][0] and stop["down"][1] < fault["to"]
+    assert "-$49.91" in " ".join(fault["points"]) and "1 payment, $2.86" in " ".join(fault["points"])
+    assert "$0.09" in " ".join(fix["points"])
 
 
-def test_case_2_shows_both_orders_of_the_two_lines():
-    after, before = flow_data.page_data()["cases"][1:3]
-    assert (after["dashboard_says"], before["dashboard_says"]) == ("-$4.96", "$34.60")
-    assert after["answer_key_says"] == before["answer_key_says"] == "$14.82"
-    assert after["steps"][-1]["counts"] == {"lost": 0, "doubled": 3, "wrong_minute": 5}
-    assert before["steps"][-1]["counts"] == {"lost": 3, "doubled": 0, "wrong_minute": 5}
-    assert "169,900" in after["steps"][1]["text"] and "170,127" in after["steps"][1]["text"]
-    assert any("counts the transaction twice" in (s.get("code") or "") for s in after["steps"])
-    assert any("loses the transaction" in (s.get("code") or "") for s in before["steps"])
+def test_the_second_fault_is_shown_in_both_orders_of_the_two_lines():
+    data = flow_data.page_data()
+    after, before = data["scenarios"]["crash_after"], data["scenarios"]["crash_before"]
+    crash = [t.transaction_id for t in cases.crash_transactions()]
+    assert after["crash_on"] == before["crash_on"] == crash
+    assert after["counted"] == dict.fromkeys(crash, 2) and before["counted"] == dict.fromkeys(crash, 0)
+    first, second = data["chapters"][4], data["chapters"][5]
+    assert "counts the transaction twice" in first["code"] and "loses the transaction" in second["code"]
+    assert "-$4.96" in " ".join(first["points"]) and "$34.60" in " ".join(second["points"])
+    assert first["watch"] == second["watch"] == "W106"
 
 
-def test_every_word_of_the_milestone_is_on_the_page_and_taught_at_a_step():
+def test_every_word_of_the_milestone_is_met_in_a_part_of_the_story():
     data = flow_data.page_data()
     words = {w["term"]: w["meaning"] for w in data["words"]}
     assert len(words) == 11 and words == flow_data.WORDS
-    taught = {step["word"]["term"] for step in data["cases"][0]["steps"]}
-    assert taught == set(words)
+    met = {term for chapter in data["chapters"] for term in chapter["words"]}
+    assert met == set(words)
 
 
 def test_the_page_ends_with_the_scorecard_row_and_what_is_still_wrong():
