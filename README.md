@@ -24,8 +24,8 @@ It is the fourth project of the [D8Loop Data Engineering Projects](https://www.d
 You need Git and uv. **No Docker.**
 
 ```sh
-git clone https://github.com/vijaysngrajput/live-transactions-event-to-dashboard.git
-cd live-transactions-event-to-dashboard
+git clone https://github.com/vijaysngrajput/Live_Transactions.git
+cd Live_Transactions
 uv sync                   # makes the virtual environment and installs everything
 uv run python try_it.py   # 90 minutes of a wallet app, through two plain Python scripts
 ```
@@ -96,7 +96,7 @@ Three groups use the live numbers. Each is hurt in a different way when they are
 | Customers | They see their wallet balance. A payment counted twice is money that seems to vanish |
 | The risk team | They are told when one wallet spends a lot in a few minutes. An alert that comes a minute late is too late to stop the next payment |
 
-Open [the business page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/understand_business/marigold_pay.html) to follow one payment from the tap to the dashboard.
+Open [the business page](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) to follow one payment from the tap to the dashboard.
 
 ![The business page: one payment, from the tap to the dashboard](images/business.png)
 
@@ -158,7 +158,7 @@ The same six factors are measured at the end of every milestone. A milestone is 
 | **Cost** | What does it use? | 0 containers, 46 MB, 402 kB. In a cloud: about $3 a month, an estimate |
 | **Effort** | What must a person know and do to run it? | 4 moving parts, 201 lines of our own code, 3 things to check |
 
-Measured on macOS, Apple silicon, on 2026-11-28. Every row, with its note and the command that measures it, is on [the scorecard page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/scorecard/scorecard.html) and in [scorecard/scorecard.json](scorecard/scorecard.json).
+Measured on macOS, Apple silicon, on 2026-11-28. Every row, with its note and the command that measures it, is on [the scorecard page](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) and in [scorecard/scorecard.json](scorecard/scorecard.json).
 
 ## The planted cases
 
@@ -178,7 +178,7 @@ Four things **look wrong and are not**: a customer who really buys two coffees a
 
 ## Start here
 
-1. **Understand the business.** Open [the business page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/understand_business/marigold_pay.html).
+1. **Understand the business.** Open [the business page](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html).
 2. **Try it in two minutes** (above).
 3. **Work through the milestones in order**, starting with [milestone 1](src/milestone_1_two_scripts/).
 
@@ -186,10 +186,10 @@ The pages ending in `.html` are animated. GitHub shows only their source, so vie
 
 | Page | What it shows |
 |---|---|
-| [One payment, from the tap to the dashboard](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/understand_business/marigold_pay.html) | The message, the five boxes, the three groups, and what a wrong number does to each |
-| Flow pages: [1](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
-| Recap pages: [1](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
-| [The scorecard](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/scorecard/scorecard.html) | All seven milestones in one table, growing as the project goes on |
+| [One payment, from the tap to the dashboard](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | The message, the five boxes, the three groups, and what a wrong number does to each |
+| Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
+| Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
+| [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | All seven milestones in one table, growing as the project goes on |
 | [The live page](pipeline_live/) | The stream playing, the dashboard beside the answer key, and a button that stops the reader. It needs a small local server, so it is not online |
 
 No number on these pages is typed by hand. A script runs the real code and writes what happened into the page, and a test fails when a page is out of date.

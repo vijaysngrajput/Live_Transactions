@@ -48,15 +48,14 @@
   .kicker { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 
   /* Things slide up as they come into view. They are never hidden, so the page reads without JavaScript. */
-  .js .rise { opacity: .25; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
-  .js .rise.in { opacity: 1; transform: none; }
 
-  .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
-  .tile { padding: 14px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; text-align: center; }
-  .tile b { display: block; font: 600 30px/1.1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
-  .tile span { color: var(--muted); font-size: 13px; line-height: 1.3; display: block; }
-  .tile.bad b { color: var(--neg); }
-  .tile.good b { color: var(--pos); }
+  /* The result of the milestone, in three numbers. No boxes: the numbers carry it. */
+  .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .results b { display: block; font: 600 46px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .results .bad b { color: var(--neg); } .results .good b { color: var(--pos); }
+  .results span { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .made { margin: 16px 0 0; color: var(--muted); font-size: 13.5px; }
+  .made b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
   blockquote { margin: 14px 0 18px; padding: 14px 18px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 12px 12px 0; font: 500 18px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
   .card { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
@@ -77,19 +76,18 @@
   td.note { color: var(--muted); font-size: 13.5px; }
   .est { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 11px; font-weight: 600; }
 
-  /* The pipeline, drawn small, twice */
-  .pipe-title { margin: 16px 0 0; font-size: 13.5px; font-weight: 600; }
-  .pipe { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; margin: 8px 0 4px; }
-  .box { position: relative; padding: 10px 12px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; transition: border-color .4s, box-shadow .4s; }
-  .box + .box::before { content: "\2192"; position: absolute; left: -17px; top: 16px; color: var(--muted); }
-  .box.lit { box-shadow: var(--shadow); }
-  .box.fault { border-color: var(--neg); background: var(--neg-soft); }
-  .box.changed { border-color: var(--accent); background: var(--accent-soft); }
-  .box .role { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .box b { display: block; line-height: 1.25; }
-  .box > span:not(.role) { display: block; margin-top: 4px; font: 12.5px ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-  .strips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
-  .strips span { padding: 2px 10px; border: 1.5px dashed var(--line); border-radius: 999px; color: var(--muted); font-size: 12.5px; }
+  /* The pipeline, drawn twice: the same picture as the flow page, standing still */
+  .scene-title { margin: 18px 0 2px; font-size: 14px; font-weight: 600; }
+  .scene-title span { font-weight: 400; color: var(--muted); }
+  .scene { margin: 0; padding: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .scene.fault { border-color: var(--neg); } .scene.fixed { border-color: var(--pos); }
+  .scene svg { display: block; width: 100%; height: auto; font-family: inherit; }
+  .scene svg .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .later { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+  .orders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .orders figure { margin: 0; }
+  .orders figcaption { margin-top: 6px; font-size: 14px; }
+  .orders figcaption b { display: block; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   ul.plain { margin: 6px 0 0; padding-left: 18px; }
 
@@ -128,15 +126,12 @@
   @media (max-width: 760px) {
     .page { padding: 24px 16px 48px; }
     h1 { font-size: 29px; } h2 { font-size: 22px; }
-    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .results, .orders { grid-template-columns: minmax(0, 1fr); }
     .versus, .words, .two, .three { grid-template-columns: minmax(0, 1fr); }
-    .pipe { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-    .box + .box::before { content: "\2193"; left: 16px; top: -22px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation: none !important; transition: none !important; }
-    .js .rise { opacity: 1; transform: none; }
   }
 </style>
 </head>
@@ -146,14 +141,12 @@
     <p class="eyebrow">Milestone 1 of 7 · recap</p>
     <h1>Two scripts, and what they lose</h1>
     <p class="lede">Marigold Pay is a fictional wallet app. A customer adds money to a wallet, then pays in shops by tapping a phone. You built the first pipeline from the phones to a dashboard with two plain Python scripts. Then you stopped one of them. Here is what you did, what you learned, and what is still wrong.</p>
-    <div class="tiles">
-      <div class="tile rise"><b class="num" data-k="numbers.notebooks" data-count></b><span>lab notebooks</span></div>
-      <div class="tile rise"><b class="num" data-k="numbers.tests" data-count></b><span>tests</span></div>
-      <div class="tile rise"><b class="num" data-k="numbers.drills" data-count></b><span>drills</span></div>
-      <div class="tile rise bad"><b class="num" data-k="numbers.lost_before" data-count></b><span>transactions lost, with nothing between the scripts</span></div>
-      <div class="tile rise good"><b class="num" data-k="numbers.lost_after" data-count></b><span>lost, with a file between them</span></div>
-      <div class="tile rise"><b class="num" data-k="numbers.words" data-count></b><span>new words</span></div>
+    <div class="results">
+      <div class="bad"><b class="num" data-k="numbers.lost_before"></b><span>transactions lost when the reader stops for ten seconds, with nothing between the two scripts</span></div>
+      <div class="good"><b class="num" data-k="numbers.lost_after"></b><span>lost in the same ten seconds, with a file between them. Fixed in this milestone</span></div>
+      <div class="bad"><b class="num" data-k="crash.doubled_count"></b><span>counted twice, or lost, when the reader crashes between its two lines. Not fixed yet</span></div>
     </div>
+    <p class="made"><b data-k="numbers.notebooks"></b> lab notebooks · <b data-k="numbers.tests"></b> tests · <b data-k="numbers.drills"></b> drills · <b data-k="numbers.words"></b> new words · no Docker</p>
   </header>
 
   <nav class="nav" aria-label="Sections">
@@ -174,38 +167,37 @@
     <p class="kicker">1 · What was asked</p>
     <h2>One question, at any moment of the day</h2>
     <p><b>Why this milestone exists.</b> The payments lead is on call for payments. A drop in money per minute means shops cannot take payments. They ask:</p>
-    <blockquote class="rise" data-k="question"></blockquote>
+    <blockquote data-k="question"></blockquote>
     <p>Three parts: the number is correct, it is fresh, and it survives a part that stops. Marigold Pay had nothing between the phones and that number. The phones send <b data-k="stream.transactions"></b> transactions between 11:30 and 13:00 on one Friday: <span data-k="stream.payments"></span> payments worth <span data-k="stream.paid"></span>, on <span data-k="stream.wallets"></span> wallets.</p>
   </section>
 
   <section id="built">
     <p class="kicker">2 · What you were given, and what you built</p>
-    <h2>The same five boxes, twice</h2>
-    <p>Every milestone draws the same five boxes in the same places. Only what is inside a box changes.</p>
-    <p class="pipe-title">Where the milestone starts. The fault is in the red box.</p>
-    <div class="pipe" id="pipe-before"></div>
-    <p class="pipe-title">Where it ends. The changed boxes are green.</p>
-    <div class="pipe" id="pipe-after"></div>
-    <p class="strips" id="strips" aria-label="Side strips, not built yet"></p>
-    <button class="btn" id="run" type="button">Light the boxes again</button>
+    <h2>Two scripts, drawn twice</h2>
+    <p>Script 1 is the sender: it plays the phones. Script 2 is the reader: it adds up and writes two small tables. Every milestone draws these same five places in this order: phones, transport, processor, store, dashboard. Only what stands in each place changes.</p>
+    <p class="scene-title">Where the milestone starts. <span>Nothing between the two scripts.</span></p>
+    <figure class="scene fault" id="scene-before"></figure>
+    <p class="scene-title">Where it ends. <span>A file between them, and a reader that remembers its place.</span></p>
+    <figure class="scene fixed" id="scene-after"></figure>
+    <p class="later" id="strips"></p>
     <div class="two" style="margin-top:14px">
-      <div class="card rise"><h3>Given, ready-made</h3>
+      <div class="card"><h3>Given, ready-made</h3>
         <ul class="plain"><li>The transaction generator, with its fixed stream</li><li>The answer key, worked out with no pipeline code</li><li>The compare script: lost, counted twice, wrong minute</li><li>The drill scripts, which stop a part at a known moment</li></ul></div>
-      <div class="card rise"><h3>Built by you</h3>
+      <div class="card"><h3>Built by you</h3>
         <ul class="plain"><li>A reader that adds up as each event arrives</li><li>A store with the dashboard's two tables</li><li>A file between the sender and the reader</li><li>A reader that remembers its place, and carries on from it</li></ul></div>
     </div>
-    <p style="margin-top:14px"><b>The outcome.</b> A pipeline that loses nothing when its reader is stopped, and an exact count of what a crash still costs. Open the <a href="milestone_1_flow.html">flow page</a> to watch real transactions go through the five boxes.</p>
+    <p style="margin-top:14px"><b>The outcome.</b> A pipeline that loses nothing when its reader is stopped, and an exact count of what a crash still costs. Open the <a href="milestone_1_flow.html">flow page</a> to watch the same pipeline running, on real transactions.</p>
   </section>
 
   <section id="stop">
     <p class="kicker">3 · The stop</p>
     <h2>Ten seconds without a reader</h2>
     <p>At 12:20:00 the reader stops. At 12:20:10 it starts again. In between, the phones send four events:</p>
-    <div class="table-wrap rise"><table><thead><tr><th>Transaction</th><th>What</th><th class="r">Amount</th><th class="r">Sent at</th></tr></thead><tbody id="stop-rows"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Transaction</th><th>What</th><th class="r">Amount</th><th class="r">Sent at</th></tr></thead><tbody id="stop-rows"></tbody></table></div>
     <p style="margin-top:14px" data-k="stop.cell"></p>
     <div class="versus">
-      <div class="card bad rise"><h3>The dashboard</h3><span class="a" data-k="stop.dashboard"></span><small><span data-k="stop.lost"></span> transactions lost. No error anywhere</small></div>
-      <div class="card good rise"><h3>The answer key</h3><span class="a" data-k="stop.answer_key"></span><small>With a file between the scripts, the dashboard says this too: <span data-k="stop.lost_with_file"></span> lost</small></div>
+      <div class="card bad"><h3>The dashboard</h3><span class="a" data-k="stop.dashboard"></span><small><span data-k="stop.lost"></span> transactions lost. No error anywhere</small></div>
+      <div class="card good"><h3>The answer key</h3><span class="a" data-k="stop.answer_key"></span><small>With a file between the scripts, the dashboard says this too: <span data-k="stop.lost_with_file"></span> lost</small></div>
     </div>
     <p style="margin-top:14px">With nothing between them, the sender can only give an event to a reader that is running. With a file between them, the sender writes, and the reader reads when it can.</p>
   </section>
@@ -215,13 +207,14 @@
     <h2>Two lines, two orders, both wrong</h2>
     <p>The reader now does two things for every event: it counts it, and it saves its place. Wallet <span data-k="crash.wallet"></span> pays <span data-k="crash.paid"></span>, and the reader crashes between the two.</p>
     <div class="versus three">
-      <div class="card bad rise"><h3>Count, then save the place</h3><span class="a" data-k="crash.counted_twice"></span><small>The payment is counted twice. At-least-once</small></div>
-      <div class="card bad rise"><h3>Save the place, then count</h3><span class="a" data-k="crash.lost"></span><small>The payment is lost. At-most-once</small></div>
-      <div class="card good rise"><h3>The answer key</h3><span class="a" data-k="crash.answer_key"></span><small>The wallet's true balance</small></div>
+      <div class="card bad"><h3>Count, then save the place</h3><span class="a" data-k="crash.counted_twice"></span><small>The payment is counted twice. At-least-once</small></div>
+      <div class="card bad"><h3>Save the place, then count</h3><span class="a" data-k="crash.lost"></span><small>The payment is lost. At-most-once</small></div>
+      <div class="card good"><h3>The answer key</h3><span class="a" data-k="crash.answer_key"></span><small>The wallet's true balance</small></div>
     </div>
-    <pre>self._count(event)            # 1. count
-                              #    a crash here counts the transaction twice
-self._save(next_place)        # 2. save the place</pre>
+    <div class="orders">
+      <figure><div class="scene fault" id="order-after"></div><figcaption><b>Count, then save the place.</b> The crash comes after the count. The place is still before the line, so after the restart the line is read again.</figcaption></figure>
+      <figure><div class="scene fault" id="order-before"></div><figcaption><b>Save the place, then count.</b> The crash comes after the place is saved. The place is past the line, so the line is never read again.</figcaption></figure>
+    </div>
     <p style="margin-top:12px">The drill crashes the reader <span data-k="crash.crashes"></span> times. One order counts <b data-k="crash.doubled_count"></b> transactions twice. The other loses <b data-k="crash.lost_count"></b>. Moving the line does not fix it. It only chooses the fault.</p>
   </section>
 
@@ -229,7 +222,7 @@ self._save(next_place)        # 2. save the place</pre>
     <p class="kicker">5 · Every run of the milestone</p>
     <h2>The same stream, six ways</h2>
     <p>Each row is the whole stream, played once, and held against the answer key by the compare script.</p>
-    <div class="table-wrap rise"><table><thead><tr><th>The pipeline</th><th>The drill</th><th class="r">Counted</th><th class="r">Lost</th><th class="r">Counted twice</th></tr></thead><tbody id="run-rows"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>The pipeline</th><th>The drill</th><th class="r">Counted</th><th class="r">Lost</th><th class="r">Counted twice</th></tr></thead><tbody id="run-rows"></tbody></table></div>
     <p style="margin-top:12px">In every run, <b data-k="numbers.wrong_minute"></b> payments are in the wrong minute. Two phones had no signal, and the reader uses the minute an event reached us. This milestone does not explain that. Milestone 5 does.</p>
   </section>
 
@@ -237,7 +230,7 @@ self._save(next_place)        # 2. save the place</pre>
     <p class="kicker">6 · The scorecard</p>
     <h2>Six factors, measured</h2>
     <p>The same scorecard is filled in at the end of every milestone, so you can read down a column and watch one thing change.</p>
-    <div class="table-wrap rise"><table><thead><tr><th>Factor</th><th>What was measured</th><th>Value</th><th>Note</th></tr></thead><tbody id="score-rows"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>Factor</th><th>What was measured</th><th>Value</th><th>Note</th></tr></thead><tbody id="score-rows"></tbody></table></div>
   </section>
 
   <section id="learned">
@@ -264,8 +257,8 @@ self._save(next_place)        # 2. save the place</pre>
     <p class="kicker">10 · What is still wrong</p>
     <h2>One file, one disk, one reader</h2>
     <p>The file fixed the stop. It did not fix the crash, and it brought new limits of its own.</p>
-    <div class="wrong rise"><b>Still wrong</b><span data-k="still_wrong"></span></div>
-    <div class="next rise"><b>Next:</b> <span data-k="next"></span></div>
+    <div class="wrong"><b>Still wrong</b><span data-k="still_wrong"></span></div>
+    <div class="next"><b>Next:</b> <span data-k="next"></span></div>
   </section>
 
   <section id="setup">
@@ -707,7 +700,6 @@ uv run pytest                                                                   
   var DATA = JSON.parse(document.getElementById('page-data').textContent);
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var FACTORS = { correct: 'Correct', fresh: 'Fresh', fast: 'Fast', survives: 'Survives', cost: 'Cost', effort: 'Effort' };
-  var BOXES = [['phones', 'Phones'], ['transport', 'Transport'], ['processor', 'Processor'], ['store', 'Store'], ['dashboard', 'Dashboard']];
   function get(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, DATA); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function $(id) { return document.getElementById(id); }
@@ -715,18 +707,89 @@ uv run pytest                                                                   
   // Fill every number from the data.
   document.querySelectorAll('[data-k]').forEach(function (node) { node.textContent = get(node.dataset.k); });
 
-  // The pipeline, twice: as the milestone starts, and as it ends.
-  function draw(target, inside, mark) {
-    BOXES.forEach(function (pair) {
-      var box = el('div', 'box' + (mark(pair[0]) ? ' ' + mark(pair[0]) : ''));
-      box.appendChild(el('span', 'role', pair[1]));
-      box.appendChild(el('span', null, inside[pair[0]]));
-      $(target).appendChild(box);
-    });
+  // The pipeline as a drawing: phones, script 1, what is between, script 2, the two tables.
+  var NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs, text) {
+    var node = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    if (text != null) node.textContent = text;
+    return node;
   }
-  draw('pipe-before', DATA.before, function (id) { return id === 'transport' ? 'fault' : ''; });
-  draw('pipe-after', DATA.after, function (id) { return DATA.after[id] !== DATA.before[id] ? 'changed' : ''; });
-  DATA.strips.forEach(function (name) { $('strips').appendChild(el('span', null, name + ': not yet')); });
+  function label(g, x, y, words, fill, more) {
+    var attrs = { x: x, y: y, fill: fill || 'var(--muted)', 'font-size': 12, 'text-anchor': 'middle' };
+    Object.keys(more || {}).forEach(function (k) { attrs[k] = more[k]; });
+    g.appendChild(svg('text', attrs, words));
+  }
+  // One script: a small program window with its file name and its lines.
+  function script(g, cx, cy, w, tag, name, lines, bad) {
+    var h = 28 + lines.length * 17, x = cx - w / 2, y = cy - h / 2, edge = bad ? 'var(--neg)' : 'var(--ink)';
+    g.appendChild(svg('rect', { x: x, y: y, width: w, height: h, rx: 7, fill: bad ? 'var(--neg-soft)' : 'var(--surface)', stroke: edge, 'stroke-width': 2 }));
+    g.appendChild(svg('path', { d: 'M' + x + ' ' + (y + 20) + 'V' + (y + 7) + 'a7 7 0 0 1 7 -7H' + (x + w - 7) + 'a7 7 0 0 1 7 7V' + (y + 20) + 'Z', fill: edge }));
+    label(g, cx, y + 14, name, bad ? 'var(--neg-soft)' : 'var(--surface)', { 'class': 'mono', 'font-weight': 600, 'font-size': 11.5 });
+    lines.forEach(function (line, i) {
+      label(g, x + 9, y + 36 + i * 17, line.text, line.bad ? 'var(--neg)' : 'var(--muted)', { 'class': 'mono', 'text-anchor': 'start', 'font-size': 11.5, 'font-weight': line.bad ? 600 : 400 });
+    });
+    label(g, cx, y - 9, tag, 'var(--muted)', { 'font-weight': 600, 'font-size': 11 });
+  }
+  function tape(g, x, y, cells, focus, focusTone) {
+    for (var i = 0; i < cells; i++) {
+      var tone = i === focus ? focusTone : '';
+      g.appendChild(svg('rect', { x: x + i * 15 + 1.5, y: y - 13, width: 12, height: 26, rx: 3,
+        fill: tone === 'bad' ? 'var(--neg-soft)' : 'var(--bg)', stroke: tone === 'bad' ? 'var(--neg)' : 'var(--muted)', 'stroke-width': tone ? 2 : 1.2 }));
+    }
+  }
+  function marker(g, x, y, bad) {
+    g.appendChild(svg('path', { d: 'M' + x + ' ' + (y + 18) + 'l-7 12h14Z', fill: bad ? 'var(--neg)' : 'var(--accent)' }));
+    label(g, x, y + 45, 'reader.place', bad ? 'var(--neg)' : 'var(--accent)', { 'class': 'mono', 'font-weight': 600, 'font-size': 11.5 });
+  }
+  function scene(target, keeps) {
+    var g = svg('svg', { viewBox: '0 0 760 190', role: 'img', 'aria-label': keeps ? 'Phones, script 1 the sender, the events file, script 2 the reader, the store' : 'Phones, script 1 the sender, nothing, script 2 the reader, the store' });
+    var y = 92;
+    [38, 74, 110, 146].forEach(function (py) {
+      g.appendChild(svg('line', { x1: 44, y1: py, x2: 112, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));
+      g.appendChild(svg('rect', { x: 22, y: py - 14, width: 16, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
+    });
+    if (keeps) {
+      tape(g, 250, y, 15, -1, '');
+      marker(g, 475, y, false);
+      label(g, 362, y - 24, 'events.log', 'var(--ink)', { 'class': 'mono', 'font-weight': 600 });
+      g.appendChild(svg('line', { x1: 480, y1: y, x2: 520, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));
+      label(g, 362, y + 78, 'A message waits here while the reader is down.', 'var(--pos)', { 'font-weight': 600 });
+    } else {
+      g.appendChild(svg('line', { x1: 222, y1: y, x2: 470, y2: y, stroke: 'var(--neg)', 'stroke-width': 2 }));
+      g.appendChild(svg('line', { x1: 470, y1: y - 9, x2: 470, y2: y + 9, stroke: 'var(--neg)', 'stroke-width': 2 }));
+      label(g, 346, y - 14, 'nothing between them', 'var(--neg)', { 'font-weight': 600 });
+      label(g, 362, y + 78, 'A message sent while the reader is down is gone.', 'var(--neg)', { 'font-weight': 600 });
+    }
+    g.appendChild(svg('line', { x1: 652, y1: y, x2: 690, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));
+    script(g, 167, y, 110, 'SCRIPT 1', 'sender.py', [{ text: keeps ? 'add to file' : 'hand to reader' }]);
+    script(g, 586, y, 132, 'SCRIPT 2', 'reader.py', keeps ? [{ text: '1 count' }, { text: '2 save place' }] : [{ text: 'count' }]);
+    [y - 19, y + 19].forEach(function (ty) {
+      g.appendChild(svg('rect', { x: 694, y: ty - 14, width: 40, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
+      g.appendChild(svg('path', { d: 'M694 ' + (ty - 5) + 'h40M694 ' + (ty + 4) + 'h40M710 ' + (ty - 14) + 'v28', stroke: 'var(--muted)', 'stroke-width': 1.5, fill: 'none' }));
+    });
+    label(g, 30, 182, 'phones'); label(g, 714, 182, 'store');
+    $(target).appendChild(g);
+  }
+  // One order of the reader's two lines, at the moment of the crash: where is the place?
+  function order(target, placeFirst) {
+    var g = svg('svg', { viewBox: '0 0 380 170', role: 'img', 'aria-label': placeFirst ? 'The place is saved, then the reader crashes' : 'The payment is counted, then the reader crashes' });
+    var y = 78;
+    tape(g, 20, y, 9, 6, 'bad');
+    marker(g, placeFirst ? 20 + 7 * 15 : 20 + 6 * 15, y, true);
+    label(g, 117, y - 24, 'line 761: the payment', 'var(--ink)', { 'font-weight': 600 });
+    g.appendChild(svg('line', { x1: 160, y1: y, x2: 214, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));
+    script(g, 290, y, 140, 'SCRIPT 2 · CRASHED', 'reader.py', placeFirst
+      ? [{ text: '1 save place' }, { text: '  crash here', bad: true }, { text: '2 count' }]
+      : [{ text: '1 count' }, { text: '  crash here', bad: true }, { text: '2 save place' }], true);
+    label(g, 117, 162, placeFirst ? 'the place is past the line' : 'the place is still before the line', 'var(--neg)', { 'font-weight': 600 });
+    $(target).appendChild(g);
+  }
+  scene('scene-before', false);
+  scene('scene-after', true);
+  order('order-after', false);
+  order('order-before', true);
+  $('strips').textContent = 'Not built yet, and drawn from the milestone that adds each: ' + DATA.strips.join(', ').toLowerCase() + '.';
 
   DATA.stop.events.forEach(function (e) {
     var row = el('tr');
@@ -761,67 +824,27 @@ uv run pytest                                                                   
   });
 
   DATA.learned.forEach(function (item) {
-    var li = el('li', 'rise');
+    var li = el('li', null);
     li.appendChild(el('b', null, item.title));
     li.appendChild(el('span', null, item.text));
     $('learned-list').appendChild(li);
   });
 
   DATA.words.forEach(function (w) {
-    var card = el('div', 'word rise');
+    var card = el('div', 'word');
     card.appendChild(el('b', null, w.term));
     card.appendChild(el('span', null, w.meaning));
     $('word-list').appendChild(card);
   });
 
   DATA.quiz.forEach(function (q, i) {
-    var box = el('details', 'quiz rise');
+    var box = el('details', 'quiz');
     box.appendChild(el('summary', null, (i + 1) + '. ' + q.question));
     box.appendChild(el('p', null, q.answer));
     $('quiz-list').appendChild(box);
   });
 
-  function countUp(node) {
-    var target = Number(get(node.dataset.k));
-    if (reduce || !isFinite(target)) return;
-    var start = performance.now();
-    (function tick(now) {
-      var t = Math.min(1, (now - start) / 900);
-      node.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
-      if (t < 1) requestAnimationFrame(tick);
-    })(start);
-  }
-
-  // Reveal things as they scroll into view.
-  document.documentElement.classList.add('js');
-  var waiting = Array.prototype.slice.call(document.querySelectorAll('.rise'));
-  function reveal() {
-    var line = window.innerHeight * 0.92;
-    waiting = waiting.filter(function (node) {
-      if (node.getBoundingClientRect().top > line) return true;
-      node.classList.add('in');
-      node.querySelectorAll('[data-count]').forEach(countUp);
-      return false;
-    });
-  }
-  window.addEventListener('scroll', reveal, { passive: true });
-  window.addEventListener('resize', reveal);
-  reveal();
-
-  // The two small pipelines light up box by box.
-  var boxes = Array.prototype.slice.call(document.querySelectorAll('.pipe .box'));
-  function runPipe() {
-    boxes.forEach(function (b) { b.classList.remove('lit'); });
-    boxes.forEach(function (box, i) {
-      setTimeout(function () { box.classList.add('lit'); }, reduce ? 0 : 150 + i * 350);
-    });
-  }
-  $('run').addEventListener('click', runPipe);
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (entries, observer) {
-      if (entries[0].isIntersecting) { runPipe(); observer.disconnect(); }
-    }, { threshold: 0.4 }).observe($('pipe-before'));
-
     // Mark the section you are reading in the jump links.
     var links = document.querySelectorAll('.nav a');
     var spy = new IntersectionObserver(function (entries) {

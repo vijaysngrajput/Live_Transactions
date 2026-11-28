@@ -64,14 +64,14 @@ The dashboard in this milestone is a printed table, the compare script, and the 
 
 ## Read it in this order
 
-1. **[The flow page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_flow.html)**: open it in a browser first. It shows the business, then the pipeline running, then each fault and its fix.
+1. **[The flow page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html)**: open it in a browser first. It shows the business, then the pipeline running, then each fault and its fix.
 2. [docs/BRD.md](docs/BRD.md): what the business needs and why.
 3. [docs/HLD.md](docs/HLD.md): the two scripts, the file, and the two lines of the reader.
 4. [docs/LLD.md](docs/LLD.md): the message, the tables, the commands, the drills. Keep it open for the next two steps.
 5. The notebooks in `notebooks/`, from `01` to `08`.
 6. The code in `marigold_pipeline/` and `tests/`.
-7. **[The flow page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_flow.html)** again, to check what you learned.
-8. [The recap page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/src/milestone_1_two_scripts/milestone_1_recap.html): a look back, the scorecard, and three questions.
+7. **[The flow page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html)** again, to check what you learned.
+8. [The recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html): a look back, the scorecard, and three questions.
 
 On GitHub these links open the live pages. In your own copy of the project, the files are `milestone_1_flow.html` and `milestone_1_recap.html` in this folder: open them in a browser.
 
@@ -121,8 +121,8 @@ It prints a version number, such as `uv 0.8.12`.
 ### Step 2: Get the project and its packages
 
 ```sh
-git clone https://github.com/vijaysngrajput/live-transactions-event-to-dashboard.git
-cd live-transactions-event-to-dashboard
+git clone https://github.com/vijaysngrajput/Live_Transactions.git
+cd Live_Transactions
 uv sync
 ```
 
@@ -300,7 +300,7 @@ What got better, and what got worse:
 
 The cloud cost is always an estimate: a laptop cannot measure it. It is one small server (AWS EC2 t4g.nano) at $0.0042 an hour for 730 hours. The price was read on 2026-11-28 from https://instances.vantage.sh/aws/ec2/t4g.nano , a third-party page that lists AWS prices. AWS's own price page did not show the number when it was read, and the page does not name the region. The disk is not in the sum.
 
-Every row, with its note and the command that measured it, is in [scorecard/scorecard.json](../../scorecard/scorecard.json) and on [the scorecard page](https://vijaysngrajput.github.io/live-transactions-event-to-dashboard/scorecard/scorecard.html). To measure the row again on your own computer, from the project folder:
+Every row, with its note and the command that measured it, is in [scorecard/scorecard.json](../../scorecard/scorecard.json) and on [the scorecard page](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html). To measure the row again on your own computer, from the project folder:
 
 ```sh
 uv run python -m scorecard measure --milestone 1   # about six minutes: it plays five minutes of the stream at real speed
