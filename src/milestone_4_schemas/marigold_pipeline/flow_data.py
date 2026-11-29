@@ -209,11 +209,13 @@ def rename_steps() -> list[dict]:
              shows("Messages with no amount", "every one", "from 12:35", "bad")),
         step("Milestone 3's reader checks that a message has its fields. `amount` is missing, so it sets the message aside in the dead-letter queue. And the next. And the next.",
              lanes(FIRST | {5: "bad", 6: "bad", 7: "bad"}, 8, {7: "set aside"}), RUNNING,
-             shows("Set aside", f"{before['set_aside']:,}", "every message after 12:35", "bad")),
+             shows("Set aside", f"{before['set_aside']:,}", "every message after 12:35", "bad"),
+             dlq={"count": f"{before['set_aside']:,}", "label": "set aside: missing field amount", "lit": True, "dot": True}),
         step(f"By 13:00 {before['never_counted']:,} transactions are in the dead-letter queue and not on the dashboard: the last third of the day. "
              "What is missing: a way to refuse such a change before the first message is sent.",
              lanes(FIRST | {5: "bad", 6: "bad", 7: "bad"}, 8, {7: "set aside"}), RUNNING,
-             shows("Never counted", f"{before['never_counted']:,}", "a third of the day", "bad"), note="we need: refuse a breaking change before it ships", note_tone="bad"),
+             shows("Never counted", f"{before['never_counted']:,}", "a third of the day", "bad"), note="we need: refuse a breaking change before it ships", note_tone="bad",
+             dlq={"count": f"{before['set_aside']:,}", "label": "set aside: missing field amount", "lit": True}),
     ]
 
 
@@ -230,7 +232,7 @@ def cents_steps() -> list[dict]:
              "What is missing: rules about what a value means, not only its type.",
              lanes(FIRST | {5: "bad", 6: "bad", 7: "bad"}, 8, {7: "×100"}), RUNNING,
              shows("Dashboard cells with the wrong amount", str(before["wrong_cells"]), f"{before['below_zero']} wallets below zero", "bad"),
-             note="we need: rules about what a value means", note_tone="bad"),
+             note="we need: rules about what a value means", note_tone="bad", flash={"lane": 1, "text": "every check green", "tone": "bad"}),
     ]
 
 
@@ -242,18 +244,21 @@ def proof_steps() -> list[dict]:
     return [
         step("The new field, as version 2 of the schema, with a default: \"unknown\". The registry checks it: a version 2 reader can read every version 1 message. Accepted. "
              f"Lost: {released.result['lost']}.", good, RUNNING, shows("Version 2, the new field", "accepted", f"lost {released.result['lost']}", "good"),
-             note="a new field with a default: safe", note_tone="good"),
+             note="a new field with a default: safe", note_tone="good", registry={"versions": [[1, "ok"], [2, "ok"]], "lit": True, "dot": True}),
         step("The rename, as version 3. A version 3 reader could not read older messages: they have no `amount_cents`. The registry refuses it. "
              "The release is stopped, and the app goes on in version 2. No message was ever sent in version 3.",
-             good, RUNNING, shows("Version 3, the rename", "refused", f"never counted {released.never_counted}", "good"), note="the registry refused version 3", note_tone="good"),
+             good, RUNNING, shows("Version 3, the rename", "refused", f"never counted {released.never_counted}", "good"), note="the registry refused version 3", note_tone="good",
+             registry={"versions": [[1, "ok"], [2, "ok"], [3, "refused"]], "lit": True, "dot": True}),
         step(f"Cents in `amount`. The schema cannot see it: both are text. The data contract can: an amount is dollars with two places. The reader sets aside {cents.set_aside} messages, with the rule they broke. "
              f"Wrong amounts on the dashboard: {wrong}.",
              lanes(FIRST | {5: "wait", 6: "wait", 7: "wait"}, 8, {7: "set aside"}), RUNNING,
              shows("Dashboard cells with the wrong amount", str(wrong), f"{cents.set_aside} set aside, with the rule", "good"),
-             note="the contract: amount is dollars with two places", note_tone="good"),
+             note="the contract: amount is dollars with two places", note_tone="good",
+             dlq={"count": f"{cents.set_aside:,}", "label": "set aside: the contract", "lit": True, "dot": True}),
         step(f"The app team fixes the cause. The set-aside messages are fixed, 1840 to 18.40, and sent again. Each is counted once. Lost: {fixed.result['lost']}. Counted twice: {fixed.result['doubled']}.",
              good, RUNNING, shows("Lost, and counted twice", f"{fixed.result['lost']} and {fixed.result['doubled']}", f"{fixed.replayed} fixed and sent again", "good"),
-             note="fixed, sent again, counted once", note_tone="good"),
+             note="fixed, sent again, counted once", note_tone="good",
+             dlq={"count": f"{fixed.set_aside:,}", "label": "fixed and sent again", "lit": True}, flash={"lane": 1, "text": "sent again: counted once"}),
     ]
 
 
@@ -270,7 +275,8 @@ def price_steps() -> list[dict]:
              good, RUNNING, shows("One message", f"{size['value']} bytes", f"in JSON: {size['json_bytes']}", "good")),
         step("And a rule people must keep. The readers are released before the app, so they know a version before its first message arrives. "
              "The contract is a file two teams must read, and agree on. And no rule catches every wrong meaning.",
-             good, RUNNING, shows("Release order", "readers first", "then the app", "bad"), note="a release needs an order", note_tone="bad"),
+             good, RUNNING, shows("Release order", "readers first", "then the app", "bad"), note="a release needs an order", note_tone="bad",
+             registry={"versions": [[1, "ok"], [2, "ok"]], "lit": True}),
     ]
 
 
@@ -444,8 +450,8 @@ def _built() -> str:
         "before": BEFORE,
         "after": AFTER,
         "scenes": {
-            "m3": {"kind": "kafka", "shared": False, "lanes": 3, "sender": "send, JSON", "transport": "Kafka + dead-letter queue", "processor": "guess the shape", "store": "Postgres", "reader_lines": ["1 check fields", "2 count, once", "3 commit, every 50"]},
-            "m4": {"kind": "kafka", "shared": False, "lanes": 3, "sender": "send, Avro v2", "transport": "Kafka + registry", "processor": "read by schema", "store": "Postgres", "reader_lines": ["1 schema, contract", "2 count, once", "3 commit, every 50"]},
+            "m3": {"kind": "kafka", "shared": False, "lanes": 3, "sender": "send, JSON", "transport": "Kafka + dead-letter queue", "processor": "guess the shape", "store": "Postgres", "reader_lines": ["1 check fields", "2 count, once", "3 commit, every 50"], "parts": ["dlq", "ids"], "dlq": "0"},
+            "m4": {"kind": "kafka", "shared": False, "lanes": 3, "sender": "send, Avro v2", "transport": "Kafka + registry", "processor": "read by schema", "store": "Postgres", "reader_lines": ["1 schema, contract", "2 count, once", "3 commit, every 50"], "parts": ["registry", "dlq", "ids"], "dlq": "0", "registry": [[1, "ok"], [2, "ok"]]},
         },
         "categories": categories,
         "merchants": [""] + [MERCHANTS[m][0] for m in names],

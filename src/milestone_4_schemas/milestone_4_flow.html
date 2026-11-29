@@ -340,7 +340,12 @@
     "1 check fields",
     "2 count, once",
     "3 commit, every 50"
-   ]
+   ],
+   "parts": [
+    "dlq",
+    "ids"
+   ],
+   "dlq": "0"
   },
   "m4": {
    "kind": "kafka",
@@ -354,6 +359,22 @@
     "1 schema, contract",
     "2 count, once",
     "3 commit, every 50"
+   ],
+   "parts": [
+    "registry",
+    "dlq",
+    "ids"
+   ],
+   "dlq": "0",
+   "registry": [
+    [
+     1,
+     "ok"
+    ],
+    [
+     2,
+     "ok"
+    ]
    ]
   }
  },
@@ -16374,7 +16395,13 @@
       "sub": "every message after 12:35",
       "tone": "bad"
      },
-     "dots": []
+     "dots": [],
+     "dlq": {
+      "count": "472",
+      "label": "set aside: missing field amount",
+      "lit": true,
+      "dot": true
+     }
     },
     {
      "caption": "By 13:00 472 transactions are in the dead-letter queue and not on the dashboard: the last third of the day. What is missing: a way to refuse such a change before the first message is sent.",
@@ -16440,7 +16467,12 @@
      },
      "dots": [],
      "note": "we need: refuse a breaking change before it ships",
-     "note_tone": "bad"
+     "note_tone": "bad",
+     "dlq": {
+      "count": "472",
+      "label": "set aside: missing field amount",
+      "lit": true
+     }
     }
    ]
   },
@@ -16651,7 +16683,12 @@
      },
      "dots": [],
      "note": "we need: rules about what a value means",
-     "note_tone": "bad"
+     "note_tone": "bad",
+     "flash": {
+      "lane": 1,
+      "text": "every check green",
+      "tone": "bad"
+     }
     }
    ]
   },
@@ -16750,7 +16787,21 @@
      },
      "dots": [],
      "note": "a new field with a default: safe",
-     "note_tone": "good"
+     "note_tone": "good",
+     "registry": {
+      "versions": [
+       [
+        1,
+        "ok"
+       ],
+       [
+        2,
+        "ok"
+       ]
+      ],
+      "lit": true,
+      "dot": true
+     }
     },
     {
      "caption": "The rename, as version 3. A version 3 reader could not read older messages: they have no `amount_cents`. The registry refuses it. The release is stopped, and the app goes on in version 2. No message was ever sent in version 3.",
@@ -16811,7 +16862,25 @@
      },
      "dots": [],
      "note": "the registry refused version 3",
-     "note_tone": "good"
+     "note_tone": "good",
+     "registry": {
+      "versions": [
+       [
+        1,
+        "ok"
+       ],
+       [
+        2,
+        "ok"
+       ],
+       [
+        3,
+        "refused"
+       ]
+      ],
+      "lit": true,
+      "dot": true
+     }
     },
     {
      "caption": "Cents in `amount`. The schema cannot see it: both are text. The data contract can: an amount is dollars with two places. The reader sets aside 472 messages, with the rule they broke. Wrong amounts on the dashboard: 0.",
@@ -16877,7 +16946,13 @@
      },
      "dots": [],
      "note": "the contract: amount is dollars with two places",
-     "note_tone": "good"
+     "note_tone": "good",
+     "dlq": {
+      "count": "472",
+      "label": "set aside: the contract",
+      "lit": true,
+      "dot": true
+     }
     },
     {
      "caption": "The app team fixes the cause. The set-aside messages are fixed, 1840 to 18.40, and sent again. Each is counted once. Lost: 0. Counted twice: 0.",
@@ -16938,7 +17013,16 @@
      },
      "dots": [],
      "note": "fixed, sent again, counted once",
-     "note_tone": "good"
+     "note_tone": "good",
+     "dlq": {
+      "count": "472",
+      "label": "fixed and sent again",
+      "lit": true
+     },
+     "flash": {
+      "lane": 1,
+      "text": "sent again: counted once"
+     }
     }
    ]
   },
@@ -17132,7 +17216,20 @@
      },
      "dots": [],
      "note": "a release needs an order",
-     "note_tone": "bad"
+     "note_tone": "bad",
+     "registry": {
+      "versions": [
+       [
+        1,
+        "ok"
+       ],
+       [
+        2,
+        "ok"
+       ]
+      ],
+      "lit": true
+     }
     }
    ]
   }
@@ -17622,10 +17719,88 @@
       script(W * X.reader, it.y, rw, tag, 'reader.py', it.lines, it.down ? 'bad' : '',
         { text: it.state === 'stopped' ? 'STOPPED' : (it.state === 'crashed' ? 'CRASHED' : 'running'), bad: it.down });
     }
+    drawParts(close, now);
     var storeGone = !!(close && close.store_gone);
     table(W * X.store, y0 - 19, now - pulse < 400, storeGone);
     table(W * X.store, y0 + 19, now - pulse < 400, storeGone);
     if (storeGone) text('gone', W * X.store, y0 + 50, colours.neg, true);
+  }
+
+
+  // ---- The new parts of a milestone, drawn into the pipeline -------------------------------------
+  function partsOf() { return scene().parts || []; }
+  function chip(x, y, words, tone) {
+    ctx.font = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif';
+    var w = ctx.measureText(words).width + 14, c = toneColours(tone);
+    ctx.fillStyle = c[0]; ctx.strokeStyle = c[1]; ctx.lineWidth = 1.5;
+    roundRect(x, y - 10, w, 20, 10); ctx.fill(); ctx.stroke();
+    text(words, x + w / 2, y + 4, c[1] === colours.muted ? colours.ink : c[1], true);
+    return w;
+  }
+  function registryBox(info, now) {
+    var sc = scene(), lit = !!(info && info.lit), x = W * X.sender, y = laneY(0) - 62;
+    var versions = (info && info.versions) || sc.registry || [];
+    var w = Math.max(160, 24 + versions.length * 52), h = 44, edge = lit ? colours.accent : colours.ink, top = y - h / 2;
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = lit ? colours.accent : colours.line; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, y + h / 2); ctx.lineTo(x, mid() - 30); ctx.stroke();                         // the sender registers a version
+    ctx.beginPath(); ctx.moveTo(x + w / 2, top + 10); ctx.lineTo(W * X.reader + readerW() / 2 + 14, top + 10); ctx.lineTo(W * X.reader + readerW() / 2 + 14, laneY(0) - 20); ctx.stroke(); // the readers fetch it by id
+    ctx.setLineDash([]);
+    ctx.fillStyle = lit ? colours['accent-soft'] : colours.surface; ctx.strokeStyle = edge; ctx.lineWidth = 2;
+    roundRect(x - w / 2, top, w, h, 8); ctx.fill(); ctx.stroke();
+    text('SCHEMA REGISTRY', x, top - 7, lit ? colours.accent : colours.muted, true);
+    var cx = x - w / 2 + 10;
+    versions.forEach(function (v) {
+      var tone = v[1] === 'ok' ? 'good' : v[1] === 'refused' ? 'bad' : 'focus';
+      cx += chip(cx, y, 'v' + v[0] + (v[1] === 'ok' ? ' ✓' : v[1] === 'refused' ? ' ✕' : ''), tone) + 6;
+    });
+    if (!versions.length) text('no versions yet', x, y + 4, colours.muted, false);
+    text('readers fetch each version by its id', (x + w / 2 + W * X.reader + readerW() / 2) / 2, top + 4, colours.muted, false);
+  }
+  function dlqBox(info) {
+    var sc = scene(), lit = !!(info && info.lit), x = W * X.reader, y = laneY(2) + 64, n = 6, cw = 15;
+    var count = info && info.count !== undefined ? String(info.count) : (sc.dlq || '0'), full = count !== '0';
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = lit ? colours.warn : colours.line; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, laneY(2) + 38); ctx.lineTo(x, y - 14); ctx.stroke();
+    ctx.setLineDash([]);
+    for (var i = 0; i < n; i++) {
+      var on = full && i < Math.min(n, Math.max(1, Math.round(Math.log10(+count + 1) * 2)));
+      ctx.fillStyle = on ? colours['warn-soft'] : colours.bg; ctx.strokeStyle = on ? colours.warn : colours.muted; ctx.lineWidth = on ? 2 : 1.2;
+      roundRect(x - n * cw / 2 + i * cw + 1.5, y - 11, cw - 3, 22, 3); ctx.fill(); ctx.stroke();
+    }
+    text('DEAD-LETTER QUEUE', x, y + 26, lit ? colours.warn : colours.muted, true);
+    text(full ? count + ' ' + ((info && info.label) || 'set aside') : 'empty: nothing set aside', x, y + 41, full ? colours.warn : colours.muted, full);
+  }
+  function flashAt(info) {
+    var y = info.lane === undefined ? laneY(0) : laneY(info.lane), x = W * X.reader + readerW() / 2 + 8;
+    var tone = info.tone || 'good', c = toneColours(tone);
+    ctx.font = '600 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+    var w = ctx.measureText(info.text).width + 16;
+    x = Math.min(x, W - w - 4);
+    ctx.fillStyle = c[0]; ctx.strokeStyle = c[1]; ctx.lineWidth = 1.5;
+    roundRect(x, y - 34, w, 22, 11); ctx.fill(); ctx.stroke();
+    text(info.text, x + w / 2, y - 19, c[1], true);
+  }
+  function drawParts(close, now) {
+    var parts = partsOf();
+    if (parts.indexOf('registry') !== -1) registryBox(close && close.registry, now);
+    if (parts.indexOf('dlq') !== -1) dlqBox(close && close.dlq);
+    if (parts.indexOf('ids') !== -1) {
+      var lit = !!(close && close.ids);
+      table(W * X.store, mid() + 57, lit, false);
+      text('ids', W * X.store, mid() + 86, lit ? colours.accent : colours.muted, true);
+    }
+    if (close && close.flash) flashAt(close.flash);
+  }
+  function partsDots() {
+    var close = closeup() ? step() : null;
+    if (!close) return;
+    if (close.dlq && close.dlq.dot) {                      // a message goes from a reader to the dead-letter queue
+      var lane = close.dlq.lane === undefined ? 2 : close.dlq.lane;
+      send('p', false, [[W * X.reader, laneY(lane) + 30], [W * X.reader, laneY(2) + 64]], LEG * 1.2, 300, null);
+    }
+    if (close.registry && close.registry.dot) {            // the sender asks the registry
+      send('t', false, [[W * X.sender, mid() - 30], [W * X.sender, laneY(0) - 40]], LEG, 200, null);
+    }
   }
 
   // ---- The words and the numbers around the scene -------------------------------
@@ -17659,6 +17834,8 @@
     $('t-processor').textContent = sc.processor;
     $('t-store').textContent = sc.store;
     ['st-transport', 'st-processor', 'st-store'].forEach(function (id) { $(id).classList.toggle('changed', c.scene === 'm4'); });
+    canvas.style.height = partsOf().length ? (window.innerWidth <= 600 ? '420px' : '480px') : '';
+    resize();
     document.querySelector('.under').hidden = closeup();
     $('chart').style.visibility = closeup() ? 'hidden' : 'visible';
     $('labels').style.visibility = closeup() ? 'hidden' : 'visible';
@@ -17728,6 +17905,7 @@
       var cw = W * (X.tape2 - X.tape1) / CELLS;
       readAndStore('p', dot.bad, dot.lane, W * X.tape2 - cw / 2, 500 + i * 700);
     });
+    partsDots();
   }
 
   function frame(now) {

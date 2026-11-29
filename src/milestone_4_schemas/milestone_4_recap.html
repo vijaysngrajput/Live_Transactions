@@ -693,9 +693,10 @@ uv run pytest                                                              # thi
     for (var i = 0; i < cells; i++) g.appendChild(svg('rect', { x: x + i * 15 + 1.5, y: y - 12, width: 12, height: 24, rx: 3, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.2 }));
     g.appendChild(svg('path', { d: 'M' + (x + cells * 15) + ' ' + (y + 16) + 'l-6 11h12Z', fill: 'var(--accent)' }));
   }
-  function scene(target, kafka) {
-    var lanes = [50, 150, 250], H = 312, mid = 150;
-    var g = svg('svg', { viewBox: '0 -14 760 ' + (H + 14), role: 'img', 'aria-label': kafka ? 'Phones, a sender that writes Avro in a registered schema, Kafka, three readers that read by the schema id and check the contract, the store' : 'Phones, a sender that writes JSON, Kafka, three readers that guess the shape, the store' });
+  function scene(target, kafka, parts) {
+    parts = parts || [];
+    var lanes = [50, 150, 250], H = 312 + (parts.indexOf('dlq') !== -1 ? 70 : 0), mid = 150, top = parts.indexOf('registry') !== -1 ? -90 : -14;
+    var g = svg('svg', { viewBox: '0 ' + top + ' 760 ' + (H - top), role: 'img', 'aria-label': kafka ? 'Phones, a sender that writes Avro in a registered schema, Kafka, three readers that read by the schema id and check the contract, the store' : 'Phones, a sender that writes JSON, Kafka, three readers that guess the shape, the store' });
     [-54, -18, 18, 54].forEach(function (dy) {
       g.appendChild(svg('line', { x1: 44, y1: mid + dy, x2: 108, y2: mid, stroke: 'var(--line)', 'stroke-width': 2 }));
       g.appendChild(svg('rect', { x: 22, y: mid + dy - 14, width: 16, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
@@ -717,10 +718,28 @@ uv run pytest                                                              # thi
       g.appendChild(svg('path', { d: 'M696 ' + (ty - 5) + 'h40M696 ' + (ty + 4) + 'h40M712 ' + (ty - 14) + 'v28', stroke: 'var(--muted)', 'stroke-width': 1.5, fill: 'none' }));
     });
     label(g, 30, H - 6, 'phones'); label(g, 716, mid + 52, 'Postgres');
+    if (parts.indexOf('ids') !== -1) {                     // the store also keeps the ids it has counted
+      g.appendChild(svg('rect', { x: 696, y: mid + 64, width: 40, height: 28, rx: 4, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 1.5 }));
+      label(g, 716, mid + 108, 'ids', 'var(--accent)', { 'font-weight': 600 });
+    }
+    if (parts.indexOf('dlq') !== -1) {                     // a second topic, for what can never be counted
+      g.appendChild(svg('line', { x1: 590, y1: 290, x2: 590, y2: 318, stroke: 'var(--warn)', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }));
+      for (var c = 0; c < 6; c++) g.appendChild(svg('rect', { x: 547 + c * 15, y: 320, width: 12, height: 22, rx: 3, fill: 'var(--bg)', stroke: 'var(--warn)', 'stroke-width': 1.4 }));
+      label(g, 590, 360, 'DEAD-LETTER QUEUE', 'var(--warn)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, 590, 375, 'what can never be counted, with its reason', 'var(--muted)', { 'font-size': 11 });
+    }
+    if (parts.indexOf('registry') !== -1) {                // every version of the message's shape
+      g.appendChild(svg('rect', { x: 88, y: -72, width: 170, height: 40, rx: 8, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      label(g, 173, -78, 'SCHEMA REGISTRY', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, 173, -47, 'v1 ✓   v2 ✓   v3 ✕ refused', 'var(--ink)', { 'font-weight': 600 });
+      g.appendChild(svg('path', { d: 'M173 -32 V' + (mid - 40), stroke: 'var(--accent)', 'stroke-width': 1.5, fill: 'none', 'stroke-dasharray': '4 4' }));
+      g.appendChild(svg('path', { d: 'M258 -60 H675 V12', stroke: 'var(--accent)', 'stroke-width': 1.5, fill: 'none', 'stroke-dasharray': '4 4' }));
+      label(g, 460, -66, 'readers fetch each version by its id', 'var(--muted)', { 'font-size': 11 });
+    }
     $(target).appendChild(g);
   }
-  scene('scene-before', false);
-  scene('scene-after', true);
+  scene('scene-before', false, ['dlq', 'ids']);
+  scene('scene-after', true, ['registry', 'dlq', 'ids']);
 
   DATA.runs.forEach(function (r) {
     var row = el('tr', r.bad ? 'bad' : r.good ? 'good' : null);

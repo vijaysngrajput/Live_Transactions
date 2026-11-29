@@ -285,19 +285,20 @@ def proof_steps() -> list[dict]:
         step(f"Problem 1, the restart. The same three crashes. The readers read again {crash.seen_again} messages, as before. "
              f"Each one finds its id already in the store, and adds nothing. Counted twice: {crash.result['doubled']}.",
              full, running, shows("Counted twice, three crashes", str(crash.result["doubled"]), f"{crash.seen_again} met again, not counted", "good"),
-             note="count and id in one store transaction", note_tone="good"),
+             note="count and id in one store transaction", note_tone="good", ids=True, flash={"lane": 1, "text": f"{crash.seen_again} seen again: not counted"}),
         step(f"Problem 2, the payment sent twice. Both messages of {resent.transaction_id} arrive. The second finds the id counted, and changes nothing. "
              f"Wallet {resent.wallet_id} equals the answer key.",
              full, running, shows("Counted twice on a quiet day", str(quiet.result["doubled"]), f"{quiet.seen_again} message met again, not counted", "good"),
-             note="the id decides", note_tone="good"),
+             note="the id decides", note_tone="good", ids=True, flash={"lane": quiet.partition_of.get(resent.transaction_id, 1), "text": f"{resent.transaction_id} again: not counted"}),
         step(f"Problem 3, the store. Postgres was stopped for {down_seconds(store)} seconds while three real readers counted the whole day. "
              "They waited, tried again with a growing wait, and went on. Nobody restarted them.",
              full, running, shows("Lost, and counted twice", f"{store['lost']} and {store['doubled']}", "with the store down, on real time", "good"),
-             note="wait, try again, wait longer", note_tone="good"),
+             note="wait, try again, wait longer", note_tone="good", flash={"lane": 0, "text": "store down: wait, try again", "tone": "wait"}),
         step(f"Problem 4, the broken message. It went to the dead-letter queue with its reason, and the partition went on. "
              f"A person sent the fixed payment again, and it was counted once. Never counted: {replayed.never_counted}.",
              full, running, shows("Never counted", str(replayed.never_counted), f"{replayed.set_aside} set aside, fixed, counted once", "good"),
-             note="set aside, fixed, sent again", note_tone="good"),
+             note="set aside, fixed, sent again", note_tone="good",
+             dlq={"count": str(replayed.set_aside), "label": "set aside: not valid JSON", "lit": True, "dot": True, "lane": f["broken"]["aside"][0]["partition"]}),
     ]
 
 
@@ -316,7 +317,8 @@ def price_steps() -> list[dict]:
              full, running, shows("One reader, counting once", f"{one['value']:,} a second", f"{one_before['value']:,} without the id check", "bad")),
         step("And a person. The dead-letter queue must be read, the bug found, and the fixed message sent again. A queue nobody reads is where money goes to be forgotten. "
              "Milestone 7 puts an alert on it.",
-             full, running, shows("In the dead-letter queue", str(f["broken"]["run"].set_aside), "until somebody reads it", "bad"), note="a dead-letter queue must be read", note_tone="bad"),
+             full, running, shows("In the dead-letter queue", str(f["broken"]["run"].set_aside), "until somebody reads it", "bad"), note="a dead-letter queue must be read", note_tone="bad",
+             dlq={"count": str(f["broken"]["run"].set_aside), "label": "waiting for a person", "lit": True}),
     ]
 
 
@@ -504,7 +506,7 @@ def _built() -> str:
         "after": AFTER,
         "scenes": {
             "kafka": {"kind": "kafka", "shared": False, "lanes": 3, "sender": "send, key = wallet", "transport": "Kafka: 1 topic, 3 partitions, 2 brokers", "processor": "count, then commit", "store": "Postgres", "reader_lines": ["1 count", "2 commit, every 50"]},
-            "once": {"kind": "kafka", "shared": False, "lanes": 3, "sender": "send, idempotent", "transport": "Kafka + dead-letter queue", "processor": "count once", "store": "Postgres + ids", "reader_lines": ["1 check", "2 count, once", "3 commit, every 50"]},
+            "once": {"kind": "kafka", "shared": False, "lanes": 3, "sender": "send, idempotent", "transport": "Kafka + dead-letter queue", "processor": "count once", "store": "Postgres + ids", "reader_lines": ["1 check", "2 count, once", "3 commit, every 50"], "parts": ["dlq", "ids"], "dlq": "0"},
         },
         "categories": categories,
         "merchants": [""] + [MERCHANTS[m][0] for m in names],
