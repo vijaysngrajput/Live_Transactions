@@ -4,9 +4,9 @@
 
 This folder is self-contained. Nothing in it imports from another milestone. **It needs Docker.**
 
-**[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html)**. Nothing to install. It shows what was still wrong, then Kafka running with three partitions and three readers, then each fault close up. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html).
+**[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html)**. Nothing to install. It first breaks the file of milestone 1 three ways (a dead disk, a busy day, a second team), then shows Kafka answering each one, then the faults Kafka brings with it. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html).
 
-[![The flow page of milestone 2: with no key, a payment is counted before its top-up. Click to open the live page](../../images/m2_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html)
+[![The flow page of milestone 2: a second reader on the same file counts every transaction twice. Click to open the live page](../../images/m2_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html)
 
 ## What was still wrong
 
@@ -23,7 +23,15 @@ Milestone 1 ended with this line:
 
 ## Why this milestone exists
 
-Every line of that list has one answer, and it is the tool that most streaming pipelines stand on: Apache Kafka. You do not meet it as a list of commands. You built a log with a file in milestone 1, so you meet Kafka as that file, with four things added: it is copied, split, shared, and it forgets on purpose.
+Milestone 1 is right, on one laptop, on a quiet day. A real company breaks it in three ways, and the flow page plays each one before Kafka appears:
+
+| The problem | What happens to the file | What it asks for | What Kafka calls it | Measured here |
+|---|---|---|---|---|
+| **The disk fails** | At 12:30 one hour of payments, 975 transactions and $10,952.01, are lines of one file. The disk goes, and the file and the store go with it. Nothing else ever had a copy | A second copy, on another machine | **Replication**: every partition is kept on two brokers | Broker 2 stopped while the stream played: lost 0 |
+| **It gets busy** | One reader keeps up with 2,000 a second. A second reader on the same file reads every line too: 1,561 transactions are counted 3,122 times | A log split into parts, one reader per part | **Partitions**, and a **consumer group** | With a backlog: one reader 1,789 a second, three readers 3,078 |
+| **A second team wants it** | The risk team needs every payment. Sharing our place, they take lines from us. With their own place, they run against our file on our machine | One log, and a place for every team | A **consumer group** per team, each with its own **offsets** | The risk team's group read all 1,562 messages from the start, from its own place |
+
+Kafka is not added because it is popular. It is the log you built in milestone 1, with those three things added. It costs four containers and about 1.5 GB of memory, where milestone 1 used 46 MB, and it brings faults of its own, which the rest of this milestone measures.
 
 **What you build:** the same pipeline, with Kafka in place of the file. A topic with three partitions on two brokers. A sender that gives every message its wallet as a key. Three readers in one consumer group. Postgres in place of SQLite, and a Grafana board in place of a printed table.
 
@@ -33,7 +41,7 @@ Every line of that list has one answer, and it is the tool that most streaming p
 
 | Notebooks | Tests | Drills | Planted cases seen | Planted cases fixed | New words | Docker containers |
 |---|---|---|---|---|---|---|
-| 8 | 46 | 9 | 5 | 1 | 13 | 4 |
+| 8 | 47 | 9 | 5 | 1 | 13 | 4 |
 
 Case 3, the wrong order, is fixed here. Cases 2, 4, 5 and 6 are seen here, and fixed in milestone 3.
 

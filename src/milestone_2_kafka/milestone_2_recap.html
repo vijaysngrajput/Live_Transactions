@@ -151,16 +151,17 @@
 
   <nav class="nav" aria-label="Sections">
     <a href="#asked">1. Was wrong</a>
-    <a href="#built">2. Built</a>
-    <a href="#key">3. The key</a>
-    <a href="#commit">4. The commit</a>
-    <a href="#broken">5. The broken message</a>
-    <a href="#runs">6. Every run</a>
-    <a href="#scorecard">7. Scorecard</a>
-    <a href="#learned">8. Learned</a>
-    <a href="#words">9. Words</a>
-    <a href="#quiz">10. Quiz</a>
-    <a href="#wrong">11. Still wrong</a>
+    <a href="#why">2. Why Kafka</a>
+    <a href="#built">3. Built</a>
+    <a href="#key">4. The key</a>
+    <a href="#commit">5. The commit</a>
+    <a href="#broken">6. The broken message</a>
+    <a href="#runs">7. Every run</a>
+    <a href="#scorecard">8. Scorecard</a>
+    <a href="#learned">9. Learned</a>
+    <a href="#words">10. Words</a>
+    <a href="#quiz">11. Quiz</a>
+    <a href="#wrong">12. Still wrong</a>
     <a href="#setup">Set up</a>
   </nav>
 
@@ -172,8 +173,28 @@
     <p>The payments lead still asks the same question: <i data-k="question"></i> "Can I trust it" now also means: is it still right when a disk dies, when a reader stops, and when we add readers because it is busy?</p>
   </section>
 
+  <section id="why">
+    <p class="kicker">2 · Why Kafka at all</p>
+    <h2>Three ways the file breaks, and what each one asks for</h2>
+    <p>Milestone 1 is right on one laptop on a quiet day. A real company breaks it in three ways. Each break asks for one thing, and Kafka is those three things.</p>
+    <div class="versus three">
+      <div class="card bad"><h3>Problem 1: the disk fails</h3><span class="a"><span id="why-lines"></span> lost</span><small>At <span data-k="why.at"></span>, one hour of payments (<span data-k="why.paid"></span>) is lines of one file. The disk fails, and the file and the store go with it. No other program ever kept them</small></div>
+      <div class="card bad"><h3>Problem 2: it gets busy</h3><span class="a"><span id="why-twice"></span> counted</span><small>One reader keeps up with <span id="why-holds"></span> a second (measured in milestone 1). A second reader on the same file reads every line too: <span id="why-all"></span> transactions are counted twice</small></div>
+      <div class="card bad"><h3>Problem 3: a second team</h3><span class="a">1 team only</span><small>The risk team wants the same payments. Sharing our place, they take lines from us. With a place of their own, they run against our file on our machine. A nightly copy is a day old</small></div>
+    </div>
+    <div class="table-wrap" style="margin-top:14px"><table>
+      <thead><tr><th>The problem</th><th>What it asks for</th><th>What Kafka calls it</th><th>Measured here</th></tr></thead>
+      <tbody>
+        <tr><td>The disk fails</td><td>A second copy, on another machine</td><td>Replication: every partition on two brokers</td><td class="flag">Broker 2 stopped while the stream played: lost <span data-k="why.broker_lost"></span></td></tr>
+        <tr><td>It gets busy</td><td>A log split into parts, one reader per part</td><td>Partitions, and a consumer group</td><td class="flag">With a backlog: one reader <span id="why-one"></span> a second, three readers <span id="why-three"></span></td></tr>
+        <tr><td>A second team</td><td>One log, a place for every team</td><td>A consumer group per team, each with its own offsets</td><td class="flag">The risk team's group read <span id="why-risk"></span> of <span id="why-sent"></span> messages from the start</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin-top:12px">The price is on the scorecard below: four containers and about 1.5 GB of memory, where milestone 1 used 46 MB. And Kafka brings faults of its own, shown in sections 4 to 6.</p>
+  </section>
+
   <section id="built">
-    <p class="kicker">2 · What you built</p>
+    <p class="kicker">3 · What you built</p>
     <h2>The same pipeline, drawn twice</h2>
     <p>The same five places as in every milestone: phones, transport, processor, store, dashboard. Three of them changed.</p>
     <p class="scene-title">Where milestone 1 left it. <span>One file on one disk, and one reader.</span></p>
@@ -191,7 +212,7 @@
   </section>
 
   <section id="key">
-    <p class="kicker">3 · The key</p>
+    <p class="kicker">4 · The key</p>
     <h2>A payment counted before the top-up that paid for it</h2>
     <p>Wallet <span data-k="order.wallet"></span> adds <span data-k="order.top_up"></span>, and 1.2 seconds later it pays <span data-k="order.payment"></span>. Order is kept inside one partition, and nowhere else. So everything depends on where the two messages land.</p>
     <div class="versus">
@@ -202,7 +223,7 @@
   </section>
 
   <section id="commit">
-    <p class="kicker">4 · The commit</p>
+    <p class="kicker">5 · The commit</p>
     <h2>The two lines are now fifty messages apart</h2>
     <p>The reader still counts, and then tells Kafka how far it is. Telling Kafka is a commit, and it is a call over the network, so it is done after every <span data-k="crash.commit_every"></span> messages. Everything counted since the last commit is read again after a crash.</p>
     <div class="versus three">
@@ -214,7 +235,7 @@
   </section>
 
   <section id="broken">
-    <p class="kicker">5 · The broken message</p>
+    <p class="kicker">6 · The broken message</p>
     <h2>One message stops a third of the dashboard</h2>
     <p>At 12:27:07 a phone sends a message that is cut off after <span data-k="broken.characters"></span> characters. It lands in partition <span data-k="broken.partition"></span>. The reader of that partition cannot read it, and stops. It is started again, reads from its last commit, and stops on the same message.</p>
     <div class="versus">
@@ -224,7 +245,7 @@
   </section>
 
   <section id="runs">
-    <p class="kicker">6 · Every run of the milestone</p>
+    <p class="kicker">7 · Every run of the milestone</p>
     <h2>The same stream, seven ways</h2>
     <p>Each row is the whole stream of <span data-k="numbers.sent"></span> messages, played once through Kafka, and held against the answer key by the compare script.</p>
     <div class="table-wrap"><table><thead><tr><th>The pipeline</th><th>The drill</th><th class="r">Counted</th><th class="r">Lost</th><th class="r">Counted twice</th><th class="r">Wallets below zero</th></tr></thead><tbody id="run-rows"></tbody></table></div>
@@ -232,34 +253,34 @@
   </section>
 
   <section id="scorecard">
-    <p class="kicker">7 · The scorecard</p>
+    <p class="kicker">8 · The scorecard</p>
     <h2>Better in one place, worse in two</h2>
     <p>The same six factors as in milestone 1. A milestone is allowed to make a factor worse, and this one does.</p>
     <div class="table-wrap"><table><thead><tr><th>Factor</th><th>What was measured</th><th>Value</th><th>Note</th></tr></thead><tbody id="score-rows"></tbody></table></div>
   </section>
 
   <section id="learned">
-    <p class="kicker">8 · What you learned</p>
+    <p class="kicker">9 · What you learned</p>
     <h2>Five things</h2>
     <ol class="learned" id="learned-list"></ol>
   </section>
 
   <section id="words">
-    <p class="kicker">9 · New words</p>
+    <p class="kicker">10 · New words</p>
     <h2>Words you can now explain</h2>
     <div class="words" id="word-list"></div>
     <p style="margin-top:12px">Each word has an interview line in the project's <a href="../../GLOSSARY.md">glossary</a>.</p>
   </section>
 
   <section id="quiz">
-    <p class="kicker">10 · Three questions</p>
+    <p class="kicker">11 · Three questions</p>
     <h2>What would you say?</h2>
     <p>Answer in your head first. Then open the answer.</p>
     <div id="quiz-list"></div>
   </section>
 
   <section id="wrong">
-    <p class="kicker">11 · What is still wrong</p>
+    <p class="kicker">12 · What is still wrong</p>
     <h2>Counted twice, four ways. Stopped, one way</h2>
     <p>A crash, a rebalance, a restart after the store was down, and the app's own retry all end with a transaction counted twice. And one message that cannot be read stops everything behind it.</p>
     <div class="wrong"><b>Still wrong</b><span data-k="still_wrong"></span></div>
@@ -289,6 +310,24 @@ uv run pytest                                                               # th
 {
  "question": "How much money moved in the last minute, how old is that number, and can I trust it?",
  "was_wrong": "One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die.",
+ "why": {
+  "at": "12:30",
+  "lines": 975,
+  "kb": 218,
+  "paid": "$10,952.01",
+  "wallets": 108,
+  "all": 1561,
+  "one_reader_holds": 2000,
+  "one_reader_falls_at": 4000,
+  "two_readers_count": 3122,
+  "broker_lost": 0,
+  "broker_doubled": 0,
+  "broker_note": "Broker 2 was down for 14.0 seconds, on real time. Broker 1 has a copy of every partition, and took over. No reader had to be restarted.",
+  "three_readers": 3078,
+  "one_reader": 1789,
+  "risk_read": 1562,
+  "sent": 1562
+ },
  "order": {
   "wallet": "W090",
   "top_up": "$50.00",
@@ -757,7 +796,7 @@ uv run pytest                                                               # th
  "next": "milestone 3, every transaction counted once. Retries, a dead-letter queue, and a reader for which the same transaction twice changes nothing.",
  "numbers": {
   "notebooks": 8,
-  "tests": 46,
+  "tests": 47,
   "drills": 9,
   "planted_cases_seen": 5,
   "planted_cases_fixed": 1,
@@ -777,6 +816,15 @@ uv run pytest                                                               # th
 
   // Fill every number from the data.
   document.querySelectorAll('[data-k]').forEach(function (node) { node.textContent = get(node.dataset.k); });
+  var fmt = function (n) { return n.toLocaleString('en-US'); };
+  $('why-lines').textContent = fmt(DATA.why.lines);
+  $('why-twice').textContent = fmt(DATA.why.two_readers_count);
+  $('why-all').textContent = fmt(DATA.why.all);
+  $('why-holds').textContent = fmt(DATA.why.one_reader_holds);
+  $('why-one').textContent = fmt(DATA.why.one_reader);
+  $('why-three').textContent = fmt(DATA.why.three_readers);
+  $('why-risk').textContent = fmt(DATA.why.risk_read);
+  $('why-sent').textContent = fmt(DATA.why.sent);
   $('pair').textContent = DATA.order.partitions_no_key.join(' and ');
   $('sizes').textContent = DATA.partitions.join(', ').replace(/, ([^,]*)$/, ' and $1');
   $('moved').textContent = DATA.join.moved.join(', ');

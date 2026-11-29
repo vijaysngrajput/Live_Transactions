@@ -51,21 +51,37 @@ def test_the_page_plays_the_real_stream_with_the_partition_kafka_gave_each_messa
 
 
 @pytest.mark.needs_nothing
-def test_the_story_opens_on_what_was_wrong_then_the_pipeline_then_the_faults():
+def test_the_story_shows_why_kafka_before_kafka_and_its_own_faults_after():
     chapters = flow_data.page_data()["chapters"]
-    assert [c["id"] for c in chapters] == ["was", "kafka", "no_key", "key", "crash", "broken"]
-    assert [c["mode"] for c in chapters] == ["run", "run", "closeup", "closeup", "closeup", "closeup"]
-    assert [c["scene"] for c in chapters] == ["file", "kafka", "kafka", "kafka", "kafka", "kafka"]
-    for chapter in chapters[2:]:
-        assert len(chapter["steps"]) == 5
-        for step in chapter["steps"]:
-            assert step["caption"] and len(step["tapes"]) == 3 and len(step["readers"]) == 3
-            assert all(len(strip["cells"]) == 8 for strip in step["tapes"])
+    assert [c["id"] for c in chapters] == ["was", "disk", "busy", "team", "kafka", "answers", "no_key", "key", "crash", "broken"]
+    assert [c["scene"] for c in chapters[:4]] == ["file", "file", "file2", "file2"]  # the file breaks before Kafka is shown
+    assert all(c["scene"] == "kafka" for c in chapters[4:])
+    for chapter in chapters:
+        if chapter["mode"] == "closeup":
+            for step in chapter["steps"]:
+                lanes = flow_data.page_data()["scenes"][chapter["scene"]]["lanes"]
+                assert step["caption"] and len(step["tapes"]) == lanes and len(step["readers"]) == lanes
+                assert all(len(strip["cells"]) == 8 for strip in step["tapes"])
+
+
+def test_every_number_of_the_why_is_from_this_project(built):
+    why = flow_data.why()
+    plain = [m for m in flow_data.stream.stream(()) if m.sent_time.strftime("%H:%M") < "12:30"]
+    assert why["lines"] == len(plain) == 975 and why["all"] == 1561 and why["two_readers_count"] == 2 * 1561
+    assert (why["one_reader_holds"], why["one_reader_falls_at"]) == (
+        flow_data.measured(1, "holds")["value"], flow_data.measured(1, "falls_behind_at")["value"],
+    )  # fmt: skip
+    assert why["broker_lost"] == flow_data.measured(2, "stop_broker")["lost"] == 0
+    assert why["three_readers"] > why["one_reader"]
+    assert why["risk_read"] == why["sent"] == 1562  # a second group reads everything, from its own place
+    disk, busy, team, answers = (c["steps"] for c in built["chapters"][1:4] + built["chapters"][5:6])
+    assert disk[-1]["shows"]["value"] == "975" and busy[2]["shows"]["value"] == "3,122"
+    assert answers[2]["shows"]["value"] == "1,562" and team[0]["names"] == ["DASHBOARD", "RISK TEAM"]
 
 
 def test_the_close_ups_say_what_the_real_runs_did(built):
     facts = flow_data.facts()
-    no_key, key, crash, broken = (c["steps"] for c in built["chapters"][2:])
+    no_key, key, crash, broken = (c["steps"] for c in built["chapters"][6:])
     assert "-$34.60" in no_key[2]["caption"] and no_key[2]["shows"]["value"] == "-$34.60"
     assert no_key[4]["shows"]["value"] == str(len(facts["no_key"]["run"].below_zero))
     assert key[4]["shows"]["value"] == "0" and "never below zero" in key[3]["shows"]["sub"]

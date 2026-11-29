@@ -99,6 +99,10 @@
   .dash .name { font-size: 14px; font-weight: 600; }
   .money { margin-top: 8px; font: 600 34px/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
   .money.bad { color: var(--neg); }
+  .money.good { color: var(--pos); }
+  .keyline.good { color: var(--pos); }
+  .caption.t-fix { border-left-color: var(--pos); }
+  .caption.t-fix b { color: var(--pos); }
   .keyline { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 40px; }
   .keyline.bad { color: var(--neg); }
   .chart { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end; min-height: 110px; margin-top: 6px; }
@@ -277,7 +281,7 @@
  "milestone": 2,
  "of": 7,
  "title": "Kafka: one log, many readers",
- "lede": "Milestone 1 left a wallet app's whole day in one file, read by one script. This page plays the same lunchtime through Kafka: three partitions, three readers. Then it shows what the key is for, and what a crash and a broken message still cost.",
+ "lede": "Milestone 1 works on one laptop. This page first breaks it three ways: a dead disk, a busy day, and a second team. Each break asks for one thing, and Kafka is those three things. Then the page shows what Kafka itself gets wrong.",
  "question": "How much money moved in the last minute, how old is that number, and can I trust it?",
  "was_wrong": "One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die.",
  "strips": [
@@ -302,7 +306,9 @@
  },
  "scenes": {
   "file": {
+   "kind": "file",
    "lanes": 1,
+   "shared": false,
    "sender": "add to file",
    "transport": "a file: events.log",
    "processor": "script 2: one reader",
@@ -312,7 +318,22 @@
     "2 save place"
    ]
   },
+  "file2": {
+   "kind": "file",
+   "lanes": 2,
+   "shared": true,
+   "sender": "add to file",
+   "transport": "a file: events.log",
+   "processor": "script 2, twice: one file",
+   "store": "SQLite",
+   "reader_lines": [
+    "1 count",
+    "2 save place"
+   ]
+  },
   "kafka": {
+   "kind": "kafka",
+   "shared": false,
    "lanes": 3,
    "sender": "send, key = wallet",
    "transport": "Kafka: 1 topic, 3 partitions, 2 brokers",
@@ -15970,22 +15991,545 @@
  "chapters": [
   {
    "id": "was",
-   "tone": "fault",
+   "tone": "story",
    "scene": "file",
    "mode": "run",
    "from": 1920000,
    "to": 2580000,
    "speed": 6,
    "loop": true,
-   "kicker": "Still wrong",
-   "title": "One file, one disk, one reader",
-   "text": "This is where milestone 1 ended. Marigold Pay's money moves from the phones to the dashboard through two scripts and one file. It works on a quiet day. Now look at what the whole company stands on.",
+   "kicker": "Where we are",
+   "title": "Milestone 1 works, on one laptop",
+   "text": "This is where milestone 1 ended. Marigold Pay's money moves from the phones to the dashboard through two scripts and one file. On a quiet day it is right: lost 0, counted twice 0. The next three parts break it in the three ways a real company breaks it.",
    "points": [
-    "The file is the only copy of the day's payments. If the disk dies, they die.",
-    "There is one reader. A second one would count every line again, so it cannot be made faster.",
-    "The risk team wants the same payments. They cannot read this file without a copy of their own."
+    "A disk fails.",
+    "It gets busy, and one reader is not enough.",
+    "A second team wants the same events."
    ],
    "words": []
+  },
+  {
+   "id": "disk",
+   "tone": "fault",
+   "scene": "file",
+   "mode": "closeup",
+   "kicker": "Problem 1",
+   "title": "The disk fails, and the day's money is gone",
+   "text": "The file is the only copy of every payment. Watch what one dead disk costs, in four steps.",
+   "points": [],
+   "words": [],
+   "steps": [
+    {
+     "caption": "It is 12:30. In one hour the phones have sent 975 messages: every top-up and every payment of 108 customers, $10,952.01 paid in shops. All of them are lines of one file, events.log, 218 kB on the laptop's disk. The dashboard is right.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": [
+        {
+         "slot": 3,
+         "text": "975 lines"
+        }
+       ]
+      }
+     ],
+     "readers": [
+      "running"
+     ],
+     "shows": {
+      "title": "Copies of this hour's payments",
+      "value": "1",
+      "sub": "one file, on one disk",
+      "tone": ""
+     },
+     "dots": []
+    },
+    {
+     "caption": "The disk fails. Or the laptop is lost, or somebody deletes the wrong folder. The file is on that disk. So is the store, the small database the dashboard reads.",
+     "tapes": [
+      {
+       "cells": [
+        "gone",
+        "gone",
+        "gone",
+        "gone",
+        "gone",
+        "gone",
+        "gone",
+        "gone"
+       ],
+       "head": -1,
+       "labels": [
+        {
+         "slot": 3,
+         "text": "the disk has failed"
+        }
+       ]
+      }
+     ],
+     "readers": [
+      "crashed"
+     ],
+     "shows": {
+      "title": "Copies of this hour's payments",
+      "value": "0",
+      "sub": "the file was the only one",
+      "tone": "bad"
+     },
+     "dots": [],
+     "note": "no file, no store",
+     "store_gone": true
+    },
+    {
+     "caption": "A new machine is started, with the same two scripts. The reader starts at the top of a new, empty file. The store is empty too: money per minute from 11:30 to 12:30, and every customer's balance, are gone.",
+     "tapes": [
+      {
+       "cells": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+       ],
+       "head": 0,
+       "labels": [
+        {
+         "slot": 3,
+         "text": "a new, empty file"
+        }
+       ]
+      }
+     ],
+     "readers": [
+      "running"
+     ],
+     "shows": {
+      "title": "Transactions that can be counted again",
+      "value": "0",
+      "sub": "of 975. There is nothing to read them from",
+      "tone": "bad"
+     },
+     "dots": [],
+     "note": "a new disk: nothing on it",
+     "store_gone": true
+    },
+    {
+     "caption": "The phones keep sending, and the new lines are counted. But the first hour is lost for good: 975 transactions, $10,952.01. Nobody can replay them, because no other program ever kept them. What was missing: a second copy, on another machine.",
+     "tapes": [
+      {
+       "cells": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": [
+        {
+         "slot": 6,
+         "text": "from 12:30 only"
+        }
+       ]
+      }
+     ],
+     "readers": [
+      "running"
+     ],
+     "shows": {
+      "title": "Lost for good",
+      "value": "975",
+      "sub": "transactions, $10,952.01",
+      "tone": "bad"
+     },
+     "dots": [],
+     "note": "we need: a second copy, on another machine"
+    }
+   ]
+  },
+  {
+   "id": "busy",
+   "tone": "fault",
+   "scene": "file2",
+   "mode": "closeup",
+   "kicker": "Problem 2",
+   "title": "One reader is not enough, and a second one counts everything again",
+   "text": "When it gets busy, the obvious fix is a second reader. Watch what it does to a file.",
+   "points": [],
+   "words": [],
+   "steps": [
+    {
+     "caption": "One reader counts every line. On this laptop it keeps up with 2,000 transactions a second, and falls behind at 4,000 (measured in milestone 1). Today's lunchtime is about 22 a minute. A sale day, or ten times the customers, is a different number.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+       ],
+       "head": -1,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "stopped"
+     ],
+     "shows": {
+      "title": "One reader keeps up with",
+      "value": "2,000 a second",
+      "sub": "and falls behind at 4,000",
+      "tone": ""
+     },
+     "dots": [],
+     "names": [
+      "READER 1",
+      "READER 2"
+     ],
+     "note": "one file, one reader"
+    },
+    {
+     "caption": "So start a second reader, to share the work. It is a second copy of the same script. It has a place of its own, and a new place starts at line 1.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 0,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "running"
+     ],
+     "shows": {
+      "title": "Readers",
+      "value": "2",
+      "sub": "on the same file",
+      "tone": ""
+     },
+     "dots": [],
+     "names": [
+      "READER 1",
+      "READER 2"
+     ],
+     "note": "two readers, one file"
+    },
+    {
+     "caption": "Reader 2 reads every line that reader 1 has already counted, and counts it again. A file cannot say \"this line is yours, that line is mine\". Each reader reads all of it: the day's 1,561 transactions are counted 3,122 times.",
+     "tapes": [
+      {
+       "cells": [
+        "bad",
+        "bad",
+        "bad",
+        "bad",
+        "bad",
+        "bad",
+        "bad",
+        "bad"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "bad",
+        "bad",
+        "bad",
+        "bad",
+        "bad",
+        "bad",
+        "bad",
+        "bad"
+       ],
+       "head": 8,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "running"
+     ],
+     "shows": {
+      "title": "Counted",
+      "value": "3,122",
+      "sub": "for 1,561 transactions: every one twice",
+      "tone": "bad"
+     },
+     "dots": [],
+     "names": [
+      "READER 1",
+      "READER 2"
+     ],
+     "note": "both readers read every line"
+    },
+    {
+     "caption": "To share the work, the readers must split the lines between them, and keep every customer's lines together, or a payment can be counted before its top-up. You would have to write that yourself, for every program that ever reads this file. What was missing: a log that is split into parts, one reader per part.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "wait",
+        "good",
+        "wait",
+        "good",
+        "wait",
+        "good",
+        "wait"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+       ],
+       "head": -1,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "stopped"
+     ],
+     "shows": {
+      "title": "Readers that can share one file",
+      "value": "1",
+      "sub": "a second one only counts again",
+      "tone": "bad"
+     },
+     "dots": [],
+     "names": [
+      "READER 1",
+      "READER 2"
+     ],
+     "note": "we need: parts, and one reader per part"
+    }
+   ]
+  },
+  {
+   "id": "team",
+   "tone": "fault",
+   "scene": "file2",
+   "mode": "closeup",
+   "kicker": "Problem 3",
+   "title": "A second team wants the same payments",
+   "text": "The risk team needs every payment as it happens. A file gives them two bad choices.",
+   "points": [],
+   "words": [],
+   "steps": [
+    {
+     "caption": "The risk team wants every payment too: they look for a wallet that spends a lot in a few minutes. They do not want a copy from us. They want the same events, as they happen.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+       ],
+       "head": -1,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "stopped"
+     ],
+     "shows": {
+      "title": "Teams reading the payments",
+      "value": "1",
+      "sub": "the dashboard",
+      "tone": ""
+     },
+     "dots": [],
+     "names": [
+      "DASHBOARD",
+      "RISK TEAM"
+     ],
+     "note": "one file, and a second team that wants it"
+    },
+    {
+     "caption": "If they use our place file, the two readers move one place. Whatever line the risk reader reads, the dashboard skips. Each line is counted by one team, never by both.",
+     "tapes": [
+      {
+       "cells": [
+        "wait",
+        "good",
+        "wait",
+        "good",
+        "wait",
+        "good",
+        "wait",
+        "good"
+       ],
+       "head": 4,
+       "labels": []
+      },
+      {
+       "cells": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+       ],
+       "head": 4,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "running"
+     ],
+     "shows": {
+      "title": "Each line is counted by",
+      "value": "one team",
+      "sub": "never by both",
+      "tone": "bad"
+     },
+     "dots": [],
+     "names": [
+      "DASHBOARD",
+      "RISK TEAM"
+     ],
+     "note": "one place, shared: they take lines from each other"
+    },
+    {
+     "caption": "So they need a place of their own. Then their program runs on our machine, against our file: their reader slows ours, and a mistake in their code can delete our file. Or we copy the file to them every night, and they work on yesterday. What was missing: one log that many teams read, each from its own place, safely.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 1,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "running"
+     ],
+     "shows": {
+      "title": "Teams that can read it safely",
+      "value": "1",
+      "sub": "a second team is a risk to the first",
+      "tone": "bad"
+     },
+     "dots": [],
+     "names": [
+      "DASHBOARD",
+      "RISK TEAM"
+     ],
+     "note": "we need: one log, and a place per team"
+    }
+   ]
   },
   {
    "id": "kafka",
@@ -15996,13 +16540,13 @@
    "to": 2580000,
    "speed": 6,
    "loop": true,
-   "kicker": "The fix",
-   "title": "Kafka: the same log, copied, split and shared",
-   "text": "Kafka is the file of milestone 1, run as a service. The log is called a topic. It is split into three partitions, and each one is kept on two brokers. Three readers form one group, and Kafka gives each of them one partition.",
+   "kicker": "So: Kafka",
+   "title": "A log with a second copy, parts, and a place per group",
+   "text": "The three problems ask for three things: a copy on a second machine, a log split into parts with one reader per part, and a place for every team. Kafka is exactly that: the log of milestone 1, run by servers called brokers. Watch it run the same lunchtime.",
    "points": [
-    "The same 1,561 transactions. Lost 0. Three readers share the work.",
-    "Each partition is a log of its own: only added to, and read from a remembered place.",
-    "The place is now called an offset, and Kafka keeps it for the group."
+    "The log is called a topic. It is split into three partitions, and each partition is kept on two brokers.",
+    "Three readers form one consumer group. Kafka gives each of them one partition.",
+    "Each group has its own place in every partition. Kafka keeps it, and calls it an offset."
    ],
    "words": [
     "Broker",
@@ -16013,12 +16557,268 @@
    ]
   },
   {
+   "id": "answers",
+   "tone": "fix",
+   "scene": "kafka",
+   "mode": "closeup",
+   "kicker": "The proof",
+   "title": "The three problems, on Kafka",
+   "text": "The same three problems, measured on this project's own Kafka.",
+   "points": [],
+   "words": [],
+   "steps": [
+    {
+     "caption": "Problem 1, the disk. Every partition is kept on two brokers: two servers, in real life two machines. In this milestone's drill, broker 2 is stopped while the whole stream plays. Broker 1 already has a copy of every partition, and takes over. Lost: 0.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "running",
+      "running"
+     ],
+     "shows": {
+      "title": "Lost, with a broker stopped",
+      "value": "0",
+      "sub": "measured: uv run python -m drills.stop_the_broker --milestone 2",
+      "tone": "good"
+     },
+     "dots": [],
+     "note": "broker 2 stopped: broker 1 has a copy of every partition",
+     "note_tone": "good"
+    },
+    {
+     "caption": "Problem 2, one reader. The topic is split into three partitions. Each reader has its own partition and its own place, so no message is counted twice. With 30,000 messages waiting, one reader counts 1,789 a second. Three readers count 3,078.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "running",
+      "running"
+     ],
+     "shows": {
+      "title": "Three readers count",
+      "value": "3,078 a second",
+      "sub": "one reader: 1,789. Measured on this laptop",
+      "tone": "good"
+     },
+     "dots": [],
+     "note": "three partitions: one reader for each",
+     "note_tone": "good"
+    },
+    {
+     "caption": "Problem 3, a second team. The risk team starts a reader with another group name. Kafka keeps a place for every group. On this page's own run their reader read all 1,562 messages from the start, into a store of their own. The dashboard's readers did not notice.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "running",
+      "running"
+     ],
+     "shows": {
+      "title": "Read by the risk team",
+      "value": "1,562",
+      "sub": "of 1,562, from the start, from its own place",
+      "tone": "good"
+     },
+     "dots": [],
+     "note": "one log, a place per group",
+     "note_tone": "good"
+    },
+    {
+     "caption": "That is Kafka: the log you built in milestone 1, with three things added. A copy on a second machine. Parts, with one reader per part. A place per group, kept by Kafka. It costs something: four containers, where there were none. The next parts show what it does not fix.",
+     "tapes": [
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      },
+      {
+       "cells": [
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good",
+        "good"
+       ],
+       "head": 8,
+       "labels": []
+      }
+     ],
+     "readers": [
+      "running",
+      "running",
+      "running"
+     ],
+     "shows": {
+      "title": "What it costs",
+      "value": "4 containers",
+      "sub": "about 1.5 GB of memory, where milestone 1 used 46 MB",
+      "tone": ""
+     },
+     "dots": []
+    }
+   ]
+  },
+  {
    "id": "no_key",
    "tone": "fault",
    "scene": "kafka",
    "mode": "closeup",
-   "kicker": "Fault 1",
+   "kicker": "New fault 1",
    "sender": "send, no key",
+   "subtitle": "one customer, close up",
    "title": "With no key, a payment is counted before its top-up",
    "text": "Three partitions are read by three readers, each at its own speed. So nobody can say which of two messages in two partitions is counted first. Follow one customer through it, in five slow steps.",
    "points": [],
@@ -16387,6 +17187,7 @@
    "scene": "kafka",
    "mode": "closeup",
    "kicker": "The fix",
+   "subtitle": "one customer, close up",
    "title": "The wallet is the key",
    "text": "The business needs one order only: the order of one wallet. So the sender gives every message its wallet as a key. Follow the same customer again.",
    "points": [],
@@ -16751,7 +17552,7 @@
    "tone": "fault",
    "scene": "kafka",
    "mode": "closeup",
-   "kicker": "Fault 2",
+   "kicker": "New fault 2",
    "title": "A crash now reads up to fifty again",
    "text": "The reader still does two things: it counts, and it tells Kafka how far it is. Telling Kafka is called a commit. It is done once for every 50 messages. So the two lines of milestone 1 are now 50 messages apart.",
    "points": [],
@@ -17100,7 +17901,7 @@
    "tone": "fault",
    "scene": "kafka",
    "mode": "closeup",
-   "kicker": "Fault 3",
+   "kicker": "New fault 3",
    "title": "One broken message stops a partition for ever",
    "text": "A partition is read in order, one message after the other. That is what keeps a wallet right. It also means: a message that cannot be read stands in the way of everything behind it.",
    "points": [],
@@ -17873,7 +18674,10 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   }
   function mid() { return H * .5; }
-  function laneY(i) { return scene().lanes === 1 ? mid() : mid() + (i - 1) * H * .27; }
+  function laneY(i) {
+    var lanes = scene().lanes;
+    return lanes === 1 ? mid() : lanes === 2 ? mid() + (i - .5) * H * .36 : mid() + (i - 1) * H * .27;
+  }
   function phoneY(e) { return mid() + ((parseInt(e[0].slice(1, 4), 10) % 4) - 1.5) * (H * .13); }
   function senderW() { return Math.min(150, W * .2); }
   function readerW() { return Math.min(150, W * .2); }
@@ -17892,7 +18696,7 @@
   }
   function readAndStore(kind, bad, lane, fromX, delay) {
     var y = laneY(lane), rIn = W * X.reader - readerW() / 2, rOut = W * X.reader + readerW() / 2;
-    send(kind, bad, [[fromX, y], [rIn, y]], LEG * .8, delay, null);
+    send(kind, bad, [[fromX, scene().shared ? mid() : y], [rIn, y]], LEG * .8, delay, null);  // a shared file: every reader reads the one tape
     setTimeout(function () { busyUntil[lane] = performance.now() + 700; }, delay + LEG * .8);
     send(kind, bad, [[rOut, y], [W * X.store - 24, mid()]], LEG * .8, delay + LEG * .8 + 250, function () { pulse = performance.now(); });
   }
@@ -17918,16 +18722,18 @@
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
   }
-  function table(x, y, lit) {
-    ctx.fillStyle = lit ? colours['accent-soft'] : colours.bg;
-    ctx.strokeStyle = lit ? colours.accent : colours.muted;
+  function table(x, y, lit, gone) {
+    ctx.fillStyle = gone ? 'transparent' : lit ? colours['accent-soft'] : colours.bg;
+    ctx.strokeStyle = gone ? colours.neg : lit ? colours.accent : colours.muted;
     ctx.lineWidth = 1.5;
+    ctx.setLineDash(gone ? [4, 3] : []);
     roundRect(x - 20, y - 14, 40, 28, 4); ctx.fill(); ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(x - 20, y - 5); ctx.lineTo(x + 20, y - 5);
     ctx.moveTo(x - 20, y + 4); ctx.lineTo(x + 20, y + 4);
     ctx.moveTo(x - 4, y - 14); ctx.lineTo(x - 4, y + 14);
     ctx.stroke();
+    ctx.setLineDash([]);
   }
   function text(words, x, y, colour, bold, mono, align) {
     ctx.fillStyle = colour;
@@ -17956,7 +18762,8 @@
   function toneColours(tone) {
     return {
       wait: [colours['warn-soft'], colours.warn], bad: [colours['neg-soft'], colours.neg],
-      good: [colours['pos-soft'], colours.pos], focus: [colours['accent-soft'], colours.accent]
+      good: [colours['pos-soft'], colours.pos], focus: [colours['accent-soft'], colours.accent],
+      gone: ['transparent', colours.neg]
     }[tone] || [colours.bg, colours.muted];
   }
 
@@ -17976,41 +18783,47 @@
       ctx.fillStyle = colours.muted; ctx.fillRect(W * X.phone - 3, py + 8, 6, 1.5);
     }
 
-    if (lanes > 1) {                                       // Kafka: one frame around the three partitions
+    var note = close && close.note, noteColour = close && close.note_tone === 'good' ? colours.pos : colours.neg;
+    if (sc.kind === 'kafka') {                             // Kafka: one frame around the three partitions
       ctx.strokeStyle = colours.accent; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
       roundRect(left - 14, laneY(0) - 50, right - left + 28, laneY(2) - laneY(0) + 100, 12); ctx.stroke();
       ctx.setLineDash([]);
       text('Kafka · topic: transactions', (left + right) / 2, laneY(0) - 58, colours.accent, true);
-      text('2 brokers: every partition is kept twice', (left + right) / 2, laneY(2) + 68, colours.muted);
+      text(note || '2 brokers: every partition is kept twice', (left + right) / 2, laneY(2) + 68, note ? noteColour : colours.muted, !!note);
     } else {
-      text('events.log', (left + right) / 2, y0 - 26, colours.ink, true, true);
-      text('one file, on one disk', (left + right) / 2, y0 + 62, colours.neg, true);
+      text('events.log', (left + right) / 2, y0 - 46, colours.ink, true, true);
+      text(note || 'one file, on one disk', (left + right) / 2, y0 + (sc.shared ? 92 : 62), colours.neg, true);
     }
 
     for (var lane = 0; lane < lanes; lane++) {
-      var y = laneY(lane), tapeTones = null, head;
+      // A shared file: one tape in the middle, read by every reader. Otherwise one tape per partition.
+      var y = laneY(lane), ty = sc.shared ? y0 : y, own = !sc.shared || lane === 0, tapeTones = null, head;
       ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(sOut, y0); ctx.lineTo(left - 16, y); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(right + 4, y); ctx.lineTo(rIn, y); ctx.stroke();
+      if (own) { ctx.beginPath(); ctx.moveTo(sOut, y0); ctx.lineTo(left - 16, ty); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(right + 4, ty); ctx.lineTo(rIn, y); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(rOut, y); ctx.lineTo(W * X.store - 26, y0); ctx.stroke();
-      if (lanes > 1) text('partition ' + lane, left + 2, y - 20, colours.muted, true, false, 'left');
+      if (sc.kind === 'kafka') text('partition ' + lane, left + 2, y - 20, colours.muted, true, false, 'left');
 
       if (close) {
         // A close-up: eight cells of this partition, as the step says.
-        var strip = close.tapes[lane], cw = (right - left) / CELLS;
+        var strip = close.tapes[lane], cells = close.tapes[sc.shared ? 0 : lane], cw = (right - left) / CELLS;
         headAt[lane] += (strip.head - headAt[lane]) * (reduceMotion ? 1 : .08);
-        strip.cells.forEach(function (tone, i) {
-          var c = toneColours(tone);
-          ctx.fillStyle = c[0]; ctx.strokeStyle = c[1]; ctx.lineWidth = tone ? 2 : 1.2;
-          roundRect(left + i * cw + 2, y - 13, cw - 4, 26, 4); ctx.fill(); ctx.stroke();
-        });
-        strip.labels.forEach(function (item, i) {
-          var lx = Math.min(Math.max(left + (item.slot + .5) * cw, left + 20), right + 30);
-          var tone = strip.cells[item.slot], below = i % 2 === 1 || item.text.indexOf('committed') === 0;
-          text(item.text, lx, below ? y + 46 : y - 20, toneColours(tone)[1] === colours.muted ? colours.ink : toneColours(tone)[1], true, false, item.slot > 5 ? 'right' : 'center');
-        });
+        if (own) {
+          cells.cells.forEach(function (tone, i) {
+            var c = toneColours(tone);
+            ctx.fillStyle = c[0]; ctx.strokeStyle = c[1]; ctx.lineWidth = tone ? 2 : 1.2;
+            ctx.setLineDash(tone === 'gone' ? [4, 3] : []);
+            roundRect(left + i * cw + 2, ty - 13, cw - 4, 26, 4); ctx.fill(); ctx.stroke();
+            ctx.setLineDash([]);
+          });
+          cells.labels.forEach(function (item, i) {
+            var lx = Math.min(Math.max(left + (item.slot + .5) * cw, left + 20), right + 30);
+            var tone = cells.cells[item.slot], below = !sc.shared && (i % 2 === 1 || item.text.indexOf('committed') === 0);
+            text(item.text, lx, below ? ty + 46 : ty - 20, toneColours(tone)[1] === colours.muted ? colours.ink : toneColours(tone)[1], true, false, item.slot > 5 ? 'right' : 'center');
+          });
+        }
         head = left + headAt[lane] * cw;
-        tapeTones = strip.labels.length;
+        tapeTones = strip.labels.length || sc.shared;
       } else {
         // A quiet day: the partition grows at its right end, and its reader keeps up.
         var cw2 = (right - left) / SLOTS, count = s.lanes[lane];
@@ -18026,9 +18839,13 @@
         head = right;
       }
       var readerState = close ? close.readers[lane] : 'running', down = readerState !== 'running';
-      if (!close || tapeTones) {
-        ctx.fillStyle = down ? colours.neg : colours.accent;
-        ctx.beginPath(); ctx.moveTo(head, y + 16); ctx.lineTo(head - 6, y + 27); ctx.lineTo(head + 6, y + 27); ctx.closePath(); ctx.fill();
+      if ((!close || tapeTones) && !(close && close.tapes[lane].head < 0)) {
+        ctx.fillStyle = down ? colours.neg : (sc.shared && lane === 1 ? colours.warn : colours.accent);
+        ctx.beginPath(); ctx.moveTo(head, ty + 16); ctx.lineTo(head - 6, ty + 27); ctx.lineTo(head + 6, ty + 27); ctx.closePath(); ctx.fill();
+        if (sc.shared) {                                   // every reader of the one file has a place of its own
+          var who = (close.names && close.names[lane]) || 'reader ' + (lane + 1);
+          text(who.toLowerCase() + "'s place", head, ty + 44 + lane * 16, sc.shared && lane === 1 ? colours.warn : colours.accent, true);
+        }
       }
       var busy = now < busyUntil[lane];
       var lines = sc.reader_lines.map(function (line, i) { return { text: line, on: busy && i === 0 }; });
@@ -18052,11 +18869,14 @@
     script(W * X.sender, y0, sw, 'SCRIPT 1', 'sender.py', [{ text: chapter().sender || sc.sender }], '', null);
     for (var r = 0; r < lanes; r++) {
       var it = draw.readers[r];
-      script(W * X.reader, it.y, rw, lanes > 1 ? 'READER ' + (r + 1) : 'SCRIPT 2', 'reader.py', it.lines, it.down ? 'bad' : '',
+      var tag = (close && close.names && close.names[r]) || (lanes > 1 ? 'READER ' + (r + 1) : 'SCRIPT 2');
+      script(W * X.reader, it.y, rw, tag, 'reader.py', it.lines, it.down ? 'bad' : '',
         { text: it.state === 'stopped' ? 'STOPPED' : (it.state === 'crashed' ? 'CRASHED' : 'running'), bad: it.down });
     }
-    table(W * X.store, y0 - 19, now - pulse < 400);
-    table(W * X.store, y0 + 19, now - pulse < 400);
+    var storeGone = !!(close && close.store_gone);
+    table(W * X.store, y0 - 19, now - pulse < 400, storeGone);
+    table(W * X.store, y0 + 19, now - pulse < 400, storeGone);
+    if (storeGone) text('gone', W * X.store, y0 + 50, colours.neg, true);
   }
 
   // ---- The words and the numbers around the scene -------------------------------
@@ -18091,6 +18911,7 @@
     $('chart').style.visibility = closeup() ? 'hidden' : 'visible';
     $('labels').style.visibility = closeup() ? 'hidden' : 'visible';
     $('caption').hidden = !closeup();
+    $('caption').className = 'caption t-' + c.tone;
   }
 
   function renderRun(s) {
@@ -18137,13 +18958,14 @@
   function renderCloseup() {
     var c = chapter(), st = step(), n = c.steps.length;
     put('clock', 'Step ' + (state.step + 1) + ' of ' + n);
-    put('speed', 'one customer, close up');
+    put('speed', c.subtitle || 'close up, step by step');
     $('progress').style.width = ((state.step + 1) / n * 100) + '%';
     put('cap-step', 'Step ' + (state.step + 1) + ' of ' + n + (state.step === n - 1 ? ' · the end' : ''));
     put('cap-text', st.caption);
     put('dash-name', st.shows.title);
-    put('n-money', st.shows.value, 'money num' + (st.shows.tone === 'bad' ? ' bad' : ''));
-    put('keyline', st.shows.sub, 'keyline' + (st.shows.tone === 'bad' ? ' bad' : ''));
+    var tone = st.shows.tone ? ' ' + st.shows.tone : '';
+    put('n-money', st.shows.value, 'money num' + tone);
+    put('keyline', st.shows.sub, 'keyline' + tone);
   }
 
   // ---- The clock -----------------------------------------------------------------
