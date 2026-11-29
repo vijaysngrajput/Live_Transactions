@@ -1,0 +1,23 @@
+[
+  {
+    "guarantee": "at-most-once",
+    "crashes": 3,
+    "lost": 3,
+    "counted twice": 1,
+    "seen again, not counted": 0
+  },
+  {
+    "guarantee": "at-least-once",
+    "crashes": 3,
+    "lost": 0,
+    "counted twice": 63,
+    "seen again, not counted": 0
+  },
+  {
+    "guarantee": "exactly-once",
+    "crashes": 3,
+    "lost": 0,
+    "counted twice": 0,
+    "seen again, not counted": 63
+  }
+]

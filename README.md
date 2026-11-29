@@ -22,6 +22,8 @@ It plays one real lunchtime of a wallet app through the pipeline. You see the bu
 | [Milestone 1, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) | What was built, the two faults drawn side by side, the scorecard, three questions |
 | [**Milestone 2, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) | Kafka with three partitions and three readers. Then a payment counted before its top-up, a crash, and a broken message, each close up |
 | [Milestone 2, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) | The file and Kafka drawn side by side, what the key fixed, what a commit costs, the scorecard |
+| [**Milestone 3, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html) | Milestone 2 broken four ways: a restart, a payment sent twice, a store that goes down, a broken message. Then the reader that counts each transaction once, the proof, and the price |
+| [Milestone 3, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html) | The three delivery guarantees measured, what counting once changed, and what it cost |
 | [The business](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | One payment, from the tap of a phone to the dashboard, and who is hurt by a wrong number |
 | [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | Six factors, measured at the end of every milestone |
 
@@ -150,7 +152,7 @@ Seven milestones. Each one opens with what is **still wrong** in the one before 
 |---|---|---|---|
 | [1. Two scripts, and what they lose](src/milestone_1_two_scripts/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) | Build the pipeline with two plain Python scripts. Stop the reader for ten seconds: 4 transactions are lost. Put a file between them: 0 are lost. Crash the reader between its two lines: 3 are counted twice, or 3 are lost | One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die | Done. 8 notebooks |
 | [2. Kafka: one log, many readers](src/milestone_2_kafka/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) | Replace the file with Kafka: a topic, three partitions, two brokers. Give every message its wallet as a key. Three readers in one group, Postgres, and a Grafana board. With no key, 99 wallets are seen below zero. With the key, none | After any restart some transactions are counted twice. One broken message stops its partition for ever | Done. 8 notebooks |
-| 3. Every transaction counted once | The three delivery guarantees, each one measured. Retries, a dead-letter queue, an idempotent reader, a transaction | The app team adds a field and renames another. Our reader breaks, or reads empty values and carries on | Planned |
+| [3. Every transaction counted once](src/milestone_3_counted_once/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html) | The three delivery guarantees, each one measured. Retries, a dead-letter queue, an idempotent reader, a transaction | The app team adds a field and renames another. Our reader breaks, or reads empty values and carries on | **Done** |
 | 4. The message changes shape | A schema and a schema registry. Which changes are safe. A contract between two teams | A phone that was offline lands its money in the wrong minute | Planned |
 | 5. Time, with PySpark Structured Streaming | Event time, windows, the watermark, state and checkpoints | The answer comes in small batches. A very late event is dropped in silence | Planned |
 | 6. The same job in Flink | One event at a time. State per key, timers, late events kept. Spark and Flink side by side | It has only run on a quiet day. Nobody is told when it falls behind | Planned |
@@ -164,14 +166,14 @@ After milestone 6 a comparison page sets Kafka and Kinesis side by side, on a lo
 
 The same six factors are measured at the end of every milestone. A milestone is allowed to make a factor worse. When it does, the scorecard says so, and says why we pay it.
 
-| Factor | The question it answers | Milestone 1: two scripts | Milestone 2: Kafka |
-|---|---|---|---|
-| **Correct** | Does the dashboard equal the answer key? | lost 0, counted twice 0, wrong minute 5 | lost 0, counted twice **1**, wrong minute 5 |
-| **Fresh** | How old is the number on the dashboard? | 0.59 seconds in the middle | 0.68 seconds in the middle |
-| **Fast** | How many transactions per second before it falls behind? | Keeps up at 2,000 | Keeps up at 3,000, with three readers |
-| **Survives** | What happens when a part is stopped? | Stop the reader: lost 0. Three crashes: counted twice 3 | Stop a broker: lost 0. Three crashes: counted twice **63**. One broken message: 254 never counted |
-| **Cost** | What does it use? | 0 containers, 46 MB. In a cloud: about $3 a month, an estimate | 4 containers, **1,479 MB**. In a cloud: about $43 a month, an estimate |
-| **Effort** | What must a person know and do to run it? | 4 moving parts, 201 lines, 3 things to check | 6 moving parts, 250 lines, 6 things to check |
+| Factor | The question it answers | Milestone 1: two scripts | Milestone 2: Kafka | Milestone 3: counted once |
+|---|---|---|---|---|
+| **Correct** | Does the dashboard equal the answer key? | lost 0, counted twice 0, wrong minute 5 | lost 0, counted twice **1**, wrong minute 5 | lost 0, counted twice **0**, wrong minute 5 |
+| **Fresh** | How old is the number on the dashboard? | 0.59 seconds in the middle | 0.68 seconds in the middle | 0.67 seconds in the middle |
+| **Fast** | How many transactions per second before it falls behind? | Keeps up at 2,000 | Keeps up at 3,000, with three readers | Keeps up at 3,000. One reader with a backlog: 1,561 a second, where milestone 2 did 1,789 |
+| **Survives** | What happens when a part is stopped? | Stop the reader: lost 0. Three crashes: counted twice 3 | Stop a broker: lost 0. Three crashes: counted twice **63**. One broken message: 254 never counted | Three crashes: counted twice **0**. Store down 23 s: lost 0, twice 0. Broken message: set aside, 0 never counted |
+| **Cost** | What does it use? | 0 containers, 46 MB. In a cloud: about $3 a month, an estimate | 4 containers, **1,479 MB**. In a cloud: about $43 a month, an estimate | The same 4 containers, 1,504 MB. About $43 a month, an estimate |
+| **Effort** | What must a person know and do to run it? | 4 moving parts, 201 lines, 3 things to check | 6 moving parts, 250 lines, 6 things to check | 6 moving parts, **353** lines, 7 things to check |
 
 A milestone is allowed to make a factor worse, and milestone 2 does: it needs four containers, and a crash costs more, because the reader commits less often. That is what a log that survives a dead machine costs.
 
@@ -206,8 +208,8 @@ The pages ending in `.html` are animated. GitHub shows only their source, so ope
 | Page | What it shows |
 |---|---|
 | [One payment, from the tap to the dashboard](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | The message, the five boxes, the three groups, and what a wrong number does to each |
-| Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
-| Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
+| Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
+| Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
 | [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | All seven milestones in one table, growing as the project goes on |
 | [The live page](pipeline_live/) | The stream playing, the dashboard beside the answer key, and a button that stops the reader. It needs a small local server, so it is not online |
 
@@ -323,6 +325,7 @@ cd compare && uv run pytest                            # the compare script
 cd scorecard && uv run pytest                          # the scorecard and its page
 cd src/milestone_1_two_scripts && uv run pytest        # milestone 1: about twenty seconds
 cd src/milestone_2_kafka && uv run pytest              # milestone 2: about four minutes. It needs the containers
+cd src/milestone_3_counted_once && uv run pytest        # milestone 3: about five minutes. The same containers
 uv run pytest pipeline_live                            # the live page, from the project folder
 ```
 

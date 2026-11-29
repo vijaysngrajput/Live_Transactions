@@ -52,6 +52,21 @@ Kafka uses the same words for all eleven. Kinesis calls an offset a sequence num
 
 Kinesis has other names for some of these: a topic is a stream, a partition is a shard, an offset is a sequence number, and the key is a partition key. The comparison page will set the two side by side.
 
-## Milestones 3 to 7
+## Milestone 3: Every transaction counted once
+
+| Word | Meaning | Taught in | Say it in an interview |
+|---|---|---|---|
+| **Delivery guarantee** | What a crash costs: at most once loses, at least once counts again, exactly once does neither. | Milestone 3, notebook 1 | "There are three delivery guarantees, and the order of two writes picks between the first two. On the same crash drill, committing before counting lost three transactions, and counting before committing doubled sixty-three." |
+| **Idempotent consumer** | A reader for which the same message twice changes nothing. | Milestone 3, notebook 2 | "My consumer is idempotent: it inserts the transaction id and applies the change in one database transaction, so a message delivered again after a crash or a rebalance is a no-op." |
+| **Dedup key** | The field that says two messages are the same transaction. Here: transaction_id. | Milestone 3, notebook 2 | "The dedup key must be made where the event is born, not where it is read. Our phones make the transaction id, so the app's own retry carries the same key and is caught." |
+| **Retry with backoff** | Try again after a wait that grows each time, up to a cap, and give up after a limit. | Milestone 3, notebook 3 | "I retry only transient errors, with exponential backoff, jitter, a cap and an overall limit. In my drill Postgres was down for twenty seconds, and nothing was lost or doubled, with no manual restart." |
+| **Poison message** | A message that fails the same way every time. Trying again cannot help. | Milestone 3, notebook 4 | "A poison message is not retried, because the same bytes fail the same way. In my Kafka milestone one truncated message froze a partition and left 254 transactions uncounted." |
+| **Dead-letter queue** | A second topic where a message that can never be counted is set aside, with its reason. | Milestone 3, notebook 4 | "My consumer sends a poison message to a dead-letter topic with the original bytes and the reason, partition and offset in headers, waits for the broker's ack, and moves on. One bad message then costs one message, not a partition." |
+| **Replay** | Sending a fixed message back to the main topic, to be counted like any other. | Milestone 3, notebook 5 | "Replay goes through the normal topic, and it is safe because the consumer is idempotent: my fixed message was replayed twice and counted once. I keep the dead-letter queue as an audit trail." |
+| **Idempotent producer** | A sender whose own retries the broker keeps once, by a sender id and a number per message. | Milestone 3, notebook 6 | "The idempotent producer makes the broker drop a resend from the same producer session. It covers producer retries only, so the app's own resend and consumer replays still need the idempotent consumer." |
+| **Kafka transaction** | Messages written and offsets committed together, or not at all. It covers Kafka only. | Milestone 3, notebook 7 | "For a Kafka-to-Kafka job I send the consumer offsets inside the producer's transaction and read with read_committed. My sink was Postgres, which a Kafka transaction cannot cover, so there I made the write idempotent instead." |
+| **Exactly once** | An effect, not a delivery: a message may arrive again, and changes the store once. | Milestone 3, notebook 1 | "Exactly once is an effect, not a delivery guarantee. After three crashes my readers met sixty-three messages again, and counted none of them twice." |
+
+## Milestones 4 to 7
 
 Not built yet. Each milestone adds its own words here when it is built, never before.
