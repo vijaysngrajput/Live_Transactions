@@ -81,7 +81,7 @@ Milestone 3 next to milestone 4. Every number is on [the scorecard page](https:/
 | 30,000 messages wait: one reader counts | 1,561 a second | 1,499 a second | worse: the price |
 | Containers, memory | 4, 1,504 MB | 5, 1,880 MB | worse: the price |
 | Things on call must check | 7 | 8 | worse: the price |
-| Lines of our own code | 353 | 469 | worse: the price |
+| Lines of our own code | 472 | 586 | worse: the price |
 
 No rule catches every wrong meaning. The contract here catches cents in a field of dollars. It would not catch a payment of $50 sent as $5.00.
 

@@ -686,10 +686,10 @@ uv run pytest                                                               # th
    "factor": "effort",
    "name": "lines",
    "label": "Lines of our own code",
-   "value": 250,
+   "value": 319,
    "unit": "lines",
    "kind": "measured",
-   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, scripts.py. Comments and empty lines are left out.",
+   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, scripts.py. Comments, docstrings and empty lines are left out; SQL in a string counts.",
    "command": "uv run python -m scorecard measure --milestone 2"
   },
   {

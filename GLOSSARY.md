@@ -81,6 +81,22 @@ Kinesis has other names for some of these: a topic is a stream, a partition is a
 | **Data contract** | The written agreement between the team that writes a message and the teams that read it: the schema, and rules about what values mean. | Milestone 4, notebook 5 | "A schema checks shape, not meaning: amounts in cents were still valid text, and every check was green with 115 wrong cells on the dashboard. A contract rule, dollars with two places, caught every one." |
 | **Release order** | Who ships first. Under backward compatibility, the readers, so they know a version before its first message arrives. | Milestone 4, notebook 4 | "Compatibility decides release order. Under backward, I release the consumers first, so they know the new schema before the first message written with it arrives." |
 
-## Milestones 5 to 7
+## Milestone 5: Time
+
+| Word | Meaning | Taught in | Say it in an interview |
+|---|---|---|---|
+| **Event time** | When the event happened, by the clock of the phone that made it. | Milestone 5, notebook 1 | "Every event carries when it happened, and we count by that, not by arrival. A phone four minutes offline then lands in its own minute instead of making a fake spike." |
+| **Processing time** | When the pipeline sees the event. Later than event time, and by a different amount each time. | Milestone 5, notebook 1 | "Processing time is when the pipeline sees an event. It's fine for measuring freshness, but aggregating on it puts late events in the wrong window." |
+| **Window** | A group of events by event time. Tumbling: fixed size, no overlap. Sliding: fixed size, overlapping. Session: closed by a gap. | Milestone 5, notebook 2 | "Tumbling for money per minute, sliding for 'more than $150 in any five minutes', session for a visit closed by a gap. All on event time." |
+| **Watermark** | The job's rule for how long to wait: the latest event time seen, less a delay. Five minutes here. | Milestone 5, notebook 3 | "The watermark is the latest event time seen minus an allowed lateness, five minutes for us. It's the trade between how final a number is and how much late data you drop." |
+| **Late event** | An event older than the watermark when it arrives. Spark drops it. | Milestone 5, notebook 3 | "An event older than the watermark. Spark drops it silently, so we counted those as lost on every page, and one phone two hours ahead showed us how a bad clock can make everything late." |
+| **State** | What a stream job remembers between batches: here, the ids it has seen and the sums so far. | Milestone 5, notebook 5 | "The job keeps the ids it has seen and the running sums in state, so there's no lookup to the database per transaction. The ids and the minutes are forgotten once the watermark passes them; one row per wallet is kept for good." |
+| **Checkpoint** | The offsets a job will read, saved before each batch, and its state, saved after it, so that a new job can carry on. | Milestone 5, notebook 5 | "Around every micro-batch Spark writes to object storage: the offsets before it, the state and a commit after it. We stopped the job mid-stream and a fresh process carried on with zero double counts." |
+| **Micro-batch** | Everything that arrived since the last trigger, read, counted and written together. | Milestone 5, notebook 6 | "Structured Streaming reads everything since the last trigger as one small batch. Simple and fast with a backlog, but every number can be up to a trigger old, plus the batch's own time." |
+| **Output mode** | What a batch writes. Update: every row that changed. Append: a window once, when it is final. | Milestone 5, notebook 3 | "Update writes changed rows every batch, so it's fresh but rows can change after they're shown. Append writes a window once, after the watermark passes it." |
+| **Idempotent write** | A write that changes nothing when it is done twice. Here, each row is set to its total. | Milestone 5, notebook 6 | "A batch can be replayed after a crash, so our sink sets each row to its total instead of adding. We crashed a write half way and nothing was counted twice." |
+| **Stream-to-table join** | Adding what a table knows to every event of a stream, such as a shop's name to a payment. | Milestone 5, notebook 7 | "We enrich each payment with its merchant by joining the stream to a small static table, broadcast to every executor. Spark evaluates the static side again in every micro-batch, so a table read from files or a database is re-read unless it is cached." |
+
+## Milestones 6 and 7
 
 Not built yet. Each milestone adds its own words here when it is built, never before.

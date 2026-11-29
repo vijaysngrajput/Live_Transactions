@@ -26,6 +26,8 @@ It plays one real lunchtime of a wallet app through the pipeline. You see the bu
 | [Milestone 3, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html) | The three delivery guarantees measured, what counting once changed, and what it cost |
 | [**Milestone 4, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html) | The app team's releases played on milestone 3: a new field, a rename that loses a third of the day, and cents that are wrong with every check green. Then a schema, a registry and a contract |
 | [Milestone 4, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_recap.html) | What the registry accepted and refused, the data contract, and what a schema cost |
+| [**Milestone 5, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html) | Milestone 4 broken three ways: a late payment in the wrong minute, one call to the store per transaction, a memory that only grows. Then one Spark job on event time, with a watermark, state and a checkpoint |
+| [Milestone 5, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_recap.html) | The watermark after every five minutes, what it costs, and what Spark changed |
 | [The business](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | One payment, from the tap of a phone to the dashboard, and who is hurt by a wrong number |
 | [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | Six factors, measured at the end of every milestone |
 
@@ -34,7 +36,7 @@ It plays one real lunchtime of a wallet app through the pipeline. You see the bu
 | **Who it is for** | You know Python and SQL, and you have used Docker once. You have never built a streaming pipeline. You do not need to know Kafka, Spark or Flink |
 | **What you need** | Git, Python 3.12 or later, and [uv](https://docs.astral.sh/uv/). **Milestone 1 needs no Docker.** Milestones 2 to 7 need Docker with 8 GB of memory |
 | **What it costs** | Nothing. No API key, no cloud account, no AI. Everything runs on your computer |
-| **Status** | Milestones 1 to 4 of 7 are complete. Milestones 5 to 7 are planned, and not built yet |
+| **Status** | Milestones 1 to 5 of 7 are complete. Milestones 6 and 7 are planned, and not built yet |
 
 It is the fourth project of the [D8Loop Data Engineering Projects](https://www.d8loop.com/modules/knowledge-corner/data-engineering-projects) series, in the **Streaming and real-time** category. The first three are [Retail Profit Stack](https://github.com/vijaysngrajput/retail-profit-stack), [Daily Orders: API to Warehouse](https://github.com/vijaysngrajput/daily-orders-api-to-warehouse) and [Quality Gates on a Running Pipeline](https://github.com/vijaysngrajput/quality-gates-on-a-running-pipeline).
 
@@ -156,7 +158,7 @@ Seven milestones. Each one opens with what is **still wrong** in the one before 
 | [2. Kafka: one log, many readers](src/milestone_2_kafka/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) | Replace the file with Kafka: a topic, three partitions, two brokers. Give every message its wallet as a key. Three readers in one group, Postgres, and a Grafana board. With no key, 99 wallets are seen below zero. With the key, none | After any restart some transactions are counted twice. One broken message stops its partition for ever | Done. 8 notebooks |
 | [3. Every transaction counted once](src/milestone_3_counted_once/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html) | The three delivery guarantees, each one measured. Retries, a dead-letter queue, an idempotent reader, a transaction | The app team adds a field and renames another. Our reader breaks, or reads empty values and carries on | **Done** |
 | [4. The message changes shape](src/milestone_4_schemas/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html) | A schema and a schema registry. Which changes are safe. A contract between two teams | A phone that was offline lands its money in the wrong minute | **Done** |
-| 5. Time, with PySpark Structured Streaming | Event time, windows, the watermark, state and checkpoints | The answer comes in small batches. A very late event is dropped in silence | Planned |
+| [5. Time, with PySpark Structured Streaming](src/milestone_5_spark/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html) | Event time, windows, the watermark, state and checkpoints. One Spark job in place of three readers | A very late event is dropped in silence. A slow partition loses its late messages. The answer is a micro-batch old | **Done** |
 | 6. The same job in Flink | One event at a time. State per key, timers, late events kept. Spark and Flink side by side | It has only run on a quiet day. Nobody is told when it falls behind | Planned |
 | 7. Run it live | Serve, watch, load, recover, cost | Nothing | Planned |
 
@@ -168,14 +170,14 @@ After milestone 6 a comparison page sets Kafka and Kinesis side by side, on a lo
 
 The same six factors are measured at the end of every milestone. A milestone is allowed to make a factor worse. When it does, the scorecard says so, and says why we pay it.
 
-| Factor | The question it answers | Milestone 1: two scripts | Milestone 2: Kafka | Milestone 3: counted once | Milestone 4: schemas |
-|---|---|---|---|---|---|
-| **Correct** | Does the dashboard equal the answer key? | lost 0, counted twice 0, wrong minute 5 | lost 0, counted twice **1**, wrong minute 5 | lost 0, counted twice **0**, wrong minute 5 | lost 0, counted twice 0. The rename refused; cents caught by the contract: 0 wrong cells |
-| **Fresh** | How old is the number on the dashboard? | 0.59 seconds in the middle | 0.68 seconds in the middle | 0.67 seconds in the middle | 0.7 seconds in the middle |
-| **Fast** | How many transactions per second before it falls behind? | Keeps up at 2,000 | Keeps up at 3,000, with three readers | Keeps up at 3,000. One reader with a backlog: 1,561 a second, where milestone 2 did 1,789 | Keeps up at 3,000. One reader with a backlog: 1,499 a second |
-| **Survives** | What happens when a part is stopped? | Stop the reader: lost 0. Three crashes: counted twice 3 | Stop a broker: lost 0. Three crashes: counted twice **63**. One broken message: 254 never counted | Three crashes: counted twice **0**. Store down 23 s: lost 0, twice 0. Broken message: set aside, 0 never counted | The same drills as milestone 3: counted twice **0** |
-| **Cost** | What does it use? | 0 containers, 46 MB. In a cloud: about $3 a month, an estimate | 4 containers, **1,479 MB**. In a cloud: about $43 a month, an estimate | The same 4 containers, 1,504 MB. About $43 a month, an estimate | **5** containers, 1,880 MB. A message is 92 bytes in Avro, 223 in JSON |
-| **Effort** | What must a person know and do to run it? | 4 moving parts, 201 lines, 3 things to check | 6 moving parts, 250 lines, 6 things to check | 6 moving parts, **353** lines, 7 things to check | 7 moving parts, **469** lines, 8 things to check |
+| Factor | The question it answers | Milestone 1: two scripts | Milestone 2: Kafka | Milestone 3: counted once | Milestone 4: schemas | Milestone 5: Spark |
+|---|---|---|---|---|---|---|
+| **Correct** | Does the dashboard equal the answer key? | lost 0, counted twice 0, wrong minute 5 | lost 0, counted twice **1**, wrong minute 5 | lost 0, counted twice **0**, wrong minute 5 | lost 0, counted twice 0. The rename refused; cents caught by the contract: 0 wrong cells | lost **4**, counted twice 0, wrong minute **0**. The four lost: two late payments dropped past the watermark, two set aside by the clock rule |
+| **Fresh** | How old is the number on the dashboard? | 0.59 seconds in the middle | 0.68 seconds in the middle | 0.67 seconds in the middle | 0.7 seconds in the middle | **2.48** seconds in the middle: a micro-batch every two seconds |
+| **Fast** | How many transactions per second before it falls behind? | Keeps up at 2,000 | Keeps up at 3,000, with three readers | Keeps up at 3,000. One reader with a backlog: 1,561 a second, where milestone 2 did 1,789 | Keeps up at 3,000. One reader with a backlog: 1,499 a second | Keeps up at 8,000, the fastest step. With a backlog: **9,571** a second |
+| **Survives** | What happens when a part is stopped? | Stop the reader: lost 0. Three crashes: counted twice 3 | Stop a broker: lost 0. Three crashes: counted twice **63**. One broken message: 254 never counted | Three crashes: counted twice **0**. Store down 23 s: lost 0, twice 0. Broken message: set aside, 0 never counted | The same drills as milestone 3: counted twice **0** | Stopped and started from its checkpoint: counted twice 0. A crashed write: counted twice 0. A wrong clock with no rule: **926** lost |
+| **Cost** | What does it use? | 0 containers, 46 MB. In a cloud: about $3 a month, an estimate | 4 containers, **1,479 MB**. In a cloud: about $43 a month, an estimate | The same 4 containers, 1,504 MB. About $43 a month, an estimate | **5** containers, 1,880 MB. A message is 92 bytes in Avro, 223 in JSON | **6** containers, **3,433 MB**: Spark alone is 1,543 MB. About $86 a month, an estimate |
+| **Effort** | What must a person know and do to run it? | 4 moving parts, 228 lines, 3 things to check | 6 moving parts, 319 lines, 6 things to check | 6 moving parts, **472** lines, 7 things to check | 7 moving parts, **586** lines, 8 things to check | 8 moving parts, 585 lines, **11** things to check |
 
 A milestone is allowed to make a factor worse, and milestone 2 does: it needs four containers, and a crash costs more, because the reader commits less often. That is what a log that survives a dead machine costs.
 
@@ -193,7 +195,9 @@ Sixteen faults are planted at known moments of the fixed stream, so each can be 
 | The app sends one payment twice after a timeout | The same id is counted twice. One wallet is $15.95 short | 2 | 3 |
 | One message is not valid | Its partition stops for ever: 254 transactions are never counted | 2 | 3 |
 | A phone was offline for four minutes | Three payments land in the wrong minute | 4 | 5 |
-| A phone's clock is two hours ahead | The watermark jumps, and every honest event after it is "late" | 5 | 6 |
+| A phone was offline for forty minutes | Its two payments are later than the watermark, and dropped in silence | 5 | 6 |
+| One partition gets nothing for ten minutes, then all at once | Spark's one watermark runs ahead: 48 of its 83 messages are dropped | 5 | 6 |
+| A phone's clock is two hours ahead | The watermark jumps, and every honest event after it is "late": 926 lost with no clock rule | 5 | 6 |
 
 All sixteen, with their moments and amounts, are in [answer_key/planted_cases.json](answer_key/planted_cases.json) and in the [data proposal](docs/source_data_proposal.md#3-the-planted-cases).
 
@@ -210,8 +214,8 @@ The pages ending in `.html` are animated. GitHub shows only their source, so ope
 | Page | What it shows |
 |---|---|
 | [One payment, from the tap to the dashboard](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | The message, the five boxes, the three groups, and what a wrong number does to each |
-| Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
-| Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
+| Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html) · [5](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
+| Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_recap.html) · [5](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
 | [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | All seven milestones in one table, growing as the project goes on |
 | [The live page](pipeline_live/) | The stream playing, the dashboard beside the answer key, and a button that stops the reader. It needs a small local server, so it is not online |
 
@@ -299,6 +303,7 @@ Milestone 1 needs only the first line. From milestone 2 on you need Docker: [mil
 uv sync                             # the virtual environment. Nothing is installed outside the project
 docker compose --profile m2 up -d   # from milestone 2: two Kafka brokers, Postgres and Grafana
 docker compose --profile m4 up -d   # from milestone 4: the same, and the schema registry
+docker compose --profile m5 up -d   # from milestone 5: the same, and an emulated S3 for Spark's checkpoints. Spark needs Java 17
 ```
 
 | Port | Used by |
@@ -308,6 +313,8 @@ docker compose --profile m4 up -d   # from milestone 4: the same, and the schema
 | 9192, 9193 | Kafka's two brokers |
 | 5460 | The store: Postgres |
 | 3050 | The board: Grafana, at http://localhost:3050 , no login |
+| 8091 | The schema registry, from milestone 4 |
+| 4566 | The object store: an emulated S3, from milestone 5 |
 
 ## Shut everything down
 
@@ -330,10 +337,11 @@ cd src/milestone_1_two_scripts && uv run pytest        # milestone 1: about twen
 cd src/milestone_2_kafka && uv run pytest              # milestone 2: about four minutes. It needs the containers
 cd src/milestone_3_counted_once && uv run pytest        # milestone 3: about five minutes. The same containers
 cd src/milestone_4_schemas && uv run pytest            # milestone 4: about five minutes. The m4 containers
+cd src/milestone_5_spark && uv run pytest              # milestone 5: about ten minutes. The m5 containers and Java 17
 uv run pytest pipeline_live                            # the live page, from the project folder
 ```
 
-Nothing needs to be running, except for milestone 2: its tests use the real Kafka and Postgres, and are skipped with a clear line if they are not up.
+Milestone 1's tests need nothing running. From milestone 2 on, the tests use the real containers of their milestone (and Java 17 for milestone 5), and are skipped with a clear line if they are not up.
 
 ## Built with
 
@@ -346,8 +354,11 @@ Python 3.12, [uv](https://docs.astral.sh/uv/), SQLite, pandas in the notebooks, 
 | Grafana | 13.3.2 | The real software, in Docker |
 | confluent-kafka (the Python client) | 2.16 | In the project's virtual environment |
 | psycopg | 3.3 | In the project's virtual environment |
+| Confluent Schema Registry (from milestone 4) | 8.4.1 | The real software, in Docker. Free to run under the Confluent Community License |
+| PySpark (from milestone 5) | 4.3.0, with Java 17 | The real software, on your computer: `local[3]`, three workers |
+| Floci (from milestone 5) | 2.5.0 | **An emulator** of S3, in Docker, for Spark's checkpoints. A copy of S3's interface, not S3 |
 
-Nothing so far is emulated. The versions of Spark, Flink and ClickHouse are pinned, and listed here, when their milestone is built.
+The object store is the only part that is emulated. The versions of Flink and ClickHouse are pinned, and listed here, when their milestone is built.
 
 ## What this project is not
 

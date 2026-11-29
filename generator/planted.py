@@ -114,3 +114,11 @@ NEW_FIELD = ("channel", "app")
 # wrong. "renamed": the field `amount` is renamed `amount_cents` and holds a whole number.
 # "cents": the field keeps its name, and holds cents: "1840" where "18.40" was meant.
 IN_CENTS_FROM = at(12, 35, 0)
+
+# ---- Switched on from milestone 5 --------------------------------------------------------
+
+# One partition gets no events for ten minutes: its phones' messages are held back, then all
+# arrive at once. The partition is chosen by the wallet, the key, as every message is.
+QUIET_PARTITION = 0
+QUIET_FROM = at(12, 40, 0)
+QUIET_UNTIL = at(12, 50, 0)

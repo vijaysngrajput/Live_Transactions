@@ -419,7 +419,7 @@ The same six factors as in milestone 1. These were measured on macOS, Apple sili
 | | Stop the broker | Not a drill | lost 0, counted twice 0 |
 | **Cost** | Containers, memory, disk for the 90 minutes | 0, 46 MB, 402 kB | 4, **1,479 MB**, 1,856 kB |
 | | In a cloud, per month. **An estimate** | $3.07 | $42.92 |
-| **Effort** | Moving parts, lines of our own code, things on-call must check | 4, 201, 3 | 6, 250, 6 |
+| **Effort** | Moving parts, lines of our own code, things on-call must check | 4, 228, 3 | 6, 319, 6 |
 
 | Gets better | Gets worse, and why we pay it |
 |---|---|

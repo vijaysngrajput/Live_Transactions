@@ -176,7 +176,10 @@
    "milestone": 5,
    "name": "Spark",
    "tools": "PySpark Structured Streaming",
-   "built": false
+   "built": true,
+   "better": "Every payment that is counted is in the minute it happened. Repeats are dropped in the job's state: no call to the store per transaction. A checkpoint in object storage lets any machine carry on.",
+   "worse": "A number is a micro-batch old. Spark is a large Java program, and the checkpoints need an object store. What is later than the watermark is dropped in silence.",
+   "still_wrong": "A payment later than the watermark is dropped, and nobody is told. A partition that falls behind loses its late messages. A phone with a wrong clock is set aside, not counted."
   },
   {
    "milestone": 6,
@@ -205,6 +208,10 @@
    "date": "2026-11-29"
   },
   "4": {
+   "on": "macOS 26.5.1, arm64, Python 3.12.11",
+   "date": "2026-11-29"
+  },
+  "5": {
    "on": "macOS 26.5.1, arm64, Python 3.12.11",
    "date": "2026-11-29"
   }
@@ -411,11 +418,11 @@
    "factor": "effort",
    "name": "lines",
    "label": "Lines of our own code",
-   "value": 201,
+   "value": 228,
    "unit": "lines",
    "kind": "measured",
    "command": "uv run python -m scorecard measure --milestone 1",
-   "note": "Counted in store.py, log_file.py, reader.py, direct.py, scripts.py. Comments and empty lines are left out."
+   "note": "Counted in store.py, log_file.py, reader.py, direct.py, scripts.py. Comments, docstrings and empty lines are left out; SQL in a string counts."
   },
   {
    "milestone": 1,
@@ -678,11 +685,11 @@
    "factor": "effort",
    "name": "lines",
    "label": "Lines of our own code",
-   "value": 250,
+   "value": 319,
    "unit": "lines",
    "kind": "measured",
    "command": "uv run python -m scorecard measure --milestone 2",
-   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, scripts.py. Comments and empty lines are left out."
+   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, scripts.py. Comments, docstrings and empty lines are left out; SQL in a string counts."
   },
   {
    "milestone": 2,
@@ -959,11 +966,11 @@
    "factor": "effort",
    "name": "lines",
    "label": "Lines of our own code",
-   "value": 353,
+   "value": 472,
    "unit": "lines",
    "kind": "measured",
    "command": "uv run python -m scorecard measure --milestone 3",
-   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, replay.py, scripts.py. Comments and empty lines are left out."
+   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, replay.py, scripts.py. Comments, docstrings and empty lines are left out; SQL in a string counts."
   },
   {
    "milestone": 3,
@@ -1281,11 +1288,11 @@
    "factor": "effort",
    "name": "lines",
    "label": "Lines of our own code",
-   "value": 469,
+   "value": 586,
    "unit": "lines",
    "kind": "measured",
    "command": "uv run python -m scorecard measure --milestone 4",
-   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, replay.py, scripts.py, schemas.py, registry.py. Comments and empty lines are left out."
+   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, replay.py, scripts.py, schemas.py, registry.py. Comments, docstrings and empty lines are left out; SQL in a string counts."
   },
   {
    "milestone": 4,
@@ -1297,6 +1304,263 @@
    "kind": "measured",
    "command": "uv run python -m scorecard measure --milestone 4",
    "note": "Is every broker up? Does every partition have a leader, and two copies in sync? Is every reader in the group? How big is the lag, per partition? Is the store up? Is a broker's disk full? How many messages are in the dead-letter queue, and why? Is the schema registry up, and did the last release pass it?"
+  },
+  {
+   "milestone": 5,
+   "factor": "correct",
+   "name": "lost",
+   "label": "Lost",
+   "value": 4,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "Every one explained. 2 payments forty minutes late (planted case 11) were past the watermark, and dropped in silence. The 2 messages of the phone whose clock is two hours ahead (planted case 13) were set aside by the clock rule."
+  },
+  {
+   "milestone": 5,
+   "factor": "correct",
+   "name": "doubled",
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "The payment the app sends twice was dropped by the job itself, in its state: no id is asked of the store."
+  },
+  {
+   "milestone": 5,
+   "factor": "correct",
+   "name": "wrong_minute",
+   "label": "Wrong minute",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "Every payment in the minute it happened: event time. The phone four minutes offline (planted case 10) is in its own minutes."
+  },
+  {
+   "milestone": 5,
+   "factor": "correct",
+   "name": "wrong_clock",
+   "label": "One phone's clock two hours ahead, with no clock rule: lost",
+   "value": 926,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --naive-clock",
+   "note": "At 12:10 on the stream's clock the watermark jumped to 14:05: the phone's 14:10, less five minutes. Every honest payment after it was late, and dropped. With the rule: 2 set aside, the rest counted."
+  },
+  {
+   "milestone": 5,
+   "factor": "correct",
+   "name": "quiet_partition",
+   "label": "Partition 0 gets nothing for ten minutes, then all at once: dropped",
+   "value": 48,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill a-quiet-partition",
+   "note": "83 messages were held back. A Spark query keeps one watermark across all the partitions it reads, and the other partitions moved it on: those older than it when they arrived were dropped. Planted case 12.",
+   "held": 83
+  },
+  {
+   "milestone": 5,
+   "factor": "fresh",
+   "name": "middle",
+   "label": "The middle value",
+   "value": 2.48,
+   "unit": "seconds",
+   "kind": "measured",
+   "command": "uv run python -m drills.freshness --milestone 5",
+   "note": "Minutes 12:14 to 12:19 of the stream, played at real speed: 118 transactions, in 118 micro-batches. A batch every 2 seconds."
+  },
+  {
+   "milestone": 5,
+   "factor": "fresh",
+   "name": "slowest_1_in_100",
+   "label": "The slowest 1 in 100",
+   "value": 147.83,
+   "unit": "seconds",
+   "kind": "measured",
+   "command": "uv run python -m drills.freshness --milestone 5",
+   "note": "A phone that was offline."
+  },
+  {
+   "milestone": 5,
+   "factor": "fast",
+   "name": "holds",
+   "label": "Keeps up at",
+   "value": 8000,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 5",
+   "note": "One Spark job, three workers, a batch every 2 seconds. It keeps up if it has read everything within five seconds of the sender stopping. The steps were 500, 1000, 1500, 2000, 3000, 4000, 6000, 8000."
+  },
+  {
+   "milestone": 5,
+   "factor": "fast",
+   "name": "falls_behind_at",
+   "label": "Falls behind at",
+   "value": "not reached: it kept up at 8,000",
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 5",
+   "note": "It never fell behind: 8,000 a second was the fastest step tried. The sender is one Python program writing Avro."
+  },
+  {
+   "milestone": 5,
+   "factor": "fast",
+   "name": "backlog",
+   "label": "With a backlog waiting, the job counts",
+   "value": 9571,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 5 --drain",
+   "note": "30,000 messages were in the topic before the job started. It needed 3.1 seconds, from the start of its three queries. Spark itself was started first."
+  },
+  {
+   "milestone": 5,
+   "factor": "survives",
+   "name": "stop_job",
+   "label": "Stop the job at 12:20, start it again",
+   "value": "lost 4, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill stop-the-job",
+   "note": "A new job, with nothing in memory, carried on from its checkpoint in the object store: the offsets and the state.",
+   "lost": 4,
+   "doubled": 0
+  },
+  {
+   "milestone": 5,
+   "factor": "survives",
+   "name": "crash_write",
+   "label": "A write crashes half way, the batch runs again",
+   "value": "counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill crash-a-write",
+   "note": "Half the batch's rows were written before the crash. The batch was not committed, so it ran again. Each write sets a row to its total, so the half written twice changed nothing.",
+   "lost": 4,
+   "doubled": 0
+  },
+  {
+   "milestone": 5,
+   "factor": "survives",
+   "name": "broken_message",
+   "label": "One message is not valid",
+   "value": "set aside 1",
+   "unit": "messages",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill a-broken-message",
+   "note": "It has no schema at all: set aside in the dead-letter queue, with the reason. The job went on.",
+   "lost": 5,
+   "doubled": 0
+  },
+  {
+   "milestone": 5,
+   "factor": "survives",
+   "name": "stop_store",
+   "label": "Stop the store",
+   "value": "lost 2, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m drills.stop_the_store --milestone 5",
+   "note": "Postgres was down for 23.4 seconds, on real time. A write failed, the job stopped, and was started again from its checkpoint: 1 time(s). Lost can be lower than on a quiet day: the backlog was read in one big batch, the watermark moved in one big step, and late payments it had not yet passed were counted.",
+   "lost": 2,
+   "doubled": 0
+  },
+  {
+   "milestone": 5,
+   "factor": "survives",
+   "name": "stop_broker",
+   "label": "Stop the broker",
+   "value": "lost 4, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m drills.stop_the_broker --milestone 5",
+   "note": "The container of broker 2 was stopped for 26.0 seconds, on real time. Started again by hand: 0.",
+   "lost": 4,
+   "doubled": 0
+  },
+  {
+   "milestone": 5,
+   "factor": "cost",
+   "name": "containers",
+   "label": "Containers",
+   "value": 6,
+   "unit": "containers",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 5",
+   "note": "Milestone 4's five, and the object store for the checkpoints. Spark runs on the laptop itself."
+  },
+  {
+   "milestone": 5,
+   "factor": "cost",
+   "name": "memory",
+   "label": "Memory",
+   "value": 3433,
+   "unit": "MB",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 5",
+   "note": "kafka-1 621 MB, kafka-2 384 MB, store 27 MB, dashboard 296 MB, schemas 344 MB, s3 218 MB. And Spark, one Java program: 1,543 MB.",
+   "spark_mb": 1543
+  },
+  {
+   "milestone": 5,
+   "factor": "cost",
+   "name": "disk",
+   "label": "Disk, for the 90 minutes",
+   "value": 934,
+   "unit": "kB",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 5",
+   "note": "The topic is 488 kB on both brokers together. The two tables are 172 kB: no table of ids any more. The checkpoints are 274 kB in 684 files.",
+   "checkpoint_kb": 274
+  },
+  {
+   "milestone": 5,
+   "factor": "cost",
+   "name": "cloud",
+   "label": "In a cloud, per month",
+   "value": 85.85,
+   "unit": "US dollars",
+   "kind": "estimate",
+   "command": "",
+   "note": "Three small cloud servers (AWS EC2 t4g.small: two brokers, and one for the store, the board and the registry) and one larger (t4g.large, 8 GiB, for Spark), running all month: 0.1176 dollars an hour x 730 hours. The prices are from a third-party page that lists AWS prices: 0.0168 dollars an hour for t4g.small and 0.0672 for t4g.large. The page does not name the region. Disks, network and the object store are not in the sum: the checkpoints are a few megabytes. A real Spark job runs on a cluster of several machines.",
+   "link": "https://instances.vantage.sh/aws/ec2/t4g.large",
+   "date": "2026-11-29"
+  },
+  {
+   "milestone": 5,
+   "factor": "effort",
+   "name": "moving_parts",
+   "label": "Moving parts",
+   "value": 8,
+   "unit": "parts",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 5",
+   "note": "The sender, kafka broker 1, which is also the controller, kafka broker 2, the spark job: a driver and three workers, the store, postgres, the dashboard, grafana, the schema registry, the object store, for the checkpoints."
+  },
+  {
+   "milestone": 5,
+   "factor": "effort",
+   "name": "lines",
+   "label": "Lines of our own code",
+   "value": 632,
+   "unit": "lines",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 5",
+   "note": "Counted in job.py, scripts.py, store.py, kafka_tools.py, sender.py, schemas.py, registry.py, objectstore.py. Comments, docstrings and empty lines are left out; SQL in a string counts."
+  },
+  {
+   "milestone": 5,
+   "factor": "effort",
+   "name": "on_call",
+   "label": "Things on-call must check",
+   "value": 11,
+   "unit": "checks",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 5",
+   "note": "Is every broker up? Does every partition have a leader, and two copies in sync? Is the Spark job running, with its three queries? Does a batch take longer than the trigger? Then the job is behind. How far behind the newest event is the watermark? Is the store up? Is a broker's disk full? How many messages are in the dead-letter queue, and why? Is the schema registry up? Is the object store up, and is the checkpoint written around each batch? Is the state growing?"
   }
  ]
 }
@@ -1308,7 +1572,7 @@
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function show(row) {
-    if (row.value === null) return 'not a drill yet';
+    if (row.value === null) return row.name === 'falls_behind_at' ? 'not reached: it kept up at every step' : 'not a drill yet';
     return typeof row.value === 'number' ? row.value.toLocaleString('en-US') + ' ' + row.unit : row.value;
   }
   function rowsOf(milestone) { return DATA.rows.filter(function (r) { return r.milestone === milestone; }); }

@@ -222,19 +222,34 @@ def cost() -> dict:
     }
 
 
+def code_lines(path: Path) -> int:
+    """Lines of code in one file: not blank, not a comment, not inside a docstring. SQL in a string counts.
+
+    Python's own parser finds the docstrings, and its tokenizer finds the comments.
+    """
+    import ast
+    import io
+    import tokenize
+
+    text = path.read_text()
+    docstrings = set()
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+                docstrings.update(range(first.lineno, first.end_lineno + 1))
+    skip = (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT, tokenize.ENDMARKER)
+    code = set()
+    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+        if token.type not in skip:
+            code.update(n for n in range(token.start[0], token.end[0] + 1) if n not in docstrings)
+    return len(code)
+
+
 def effort() -> dict:
     """What must a person know and do to run it?"""
     package = MILESTONE_DIR / "marigold_pipeline"
-    lines = 0
-    for name in OWN_CODE:
-        in_docstring = False
-        for raw in (package / name).read_text().splitlines():
-            text = raw.strip()
-            if text.startswith('"""'):
-                in_docstring = not in_docstring if text.count('"""') == 1 else in_docstring
-                continue
-            if text and not in_docstring and not text.startswith("#"):
-                lines += 1
+    lines = sum(code_lines(package / name) for name in OWN_CODE)
     return {
         "moving_parts": len(MOVING_PARTS),
         "the_parts": list(MOVING_PARTS),

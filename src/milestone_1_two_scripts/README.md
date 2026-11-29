@@ -292,7 +292,7 @@ The same six factors are filled in at the end of every milestone. These were mea
 | | Stop the store, stop the broker | Not drills yet: there is no separate store and no broker |
 | **Cost** | Containers, memory, disk for the 90 minutes | 0 containers, 46 MB, 402 kB |
 | | In a cloud, per month. **An estimate** | $3.07, one small server. See the note below |
-| **Effort** | Moving parts, lines of our own code, things on-call must check | 4 parts, 201 lines, 3 checks |
+| **Effort** | Moving parts, lines of our own code, things on-call must check | 4 parts, 228 lines, 3 checks |
 
 What got better, and what got worse:
 

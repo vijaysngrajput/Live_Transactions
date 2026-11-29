@@ -86,7 +86,7 @@ Milestone 2 next to milestone 3. Every number is on [the scorecard page](https:/
 | One message cannot be read: how many are never counted? | 254 | 0 | better |
 | How old is the number? (half within) | 0.68 s | 0.67 s | about the same |
 | 30,000 messages wait: one reader counts | 1,789 a second | 1,561 a second | worse: the price |
-| Lines of our own code | 250 | 353 | worse: the price |
+| Lines of our own code | 319 | 472 | worse: the price |
 | Things on call must check | 6 | 7 | worse: the price |
 | Containers | 4 | 4 | the same |
 

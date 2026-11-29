@@ -37,7 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command in ("measure", "show"):
         card = build.load_json()
         for row in card["rows"]:
-            value = "not a drill yet" if row["value"] is None else f"{row['value']} {row['unit']}"
+            empty = "not reached: it kept up at every step" if row["name"] == "falls_behind_at" else "not a drill yet"
+            value = empty if row["value"] is None else f"{row['value']} {row['unit']}"
             mark = " (estimate)" if row["kind"] == "estimate" else ""
             print(f"  M{row['milestone']}  {row['factor']:<9} {row['label']:<70} {value}{mark}")
     return 0

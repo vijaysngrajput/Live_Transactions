@@ -119,7 +119,7 @@ def measure_milestone_1(quick: bool = False) -> list[dict]:
 
     effort = measure.effort()
     rows.append(_row(m, "effort", "moving_parts", "Moving parts", effort["moving_parts"], "parts", command=command, note=", ".join(effort["the_parts"]).capitalize() + "."))
-    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments and empty lines are left out."))
+    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments, docstrings and empty lines are left out; SQL in a string counts."))
     rows.append(_row(m, "effort", "on_call", "Things on-call must check", effort["on_call_checks"], "checks", command=command, note=" ".join(effort["the_checks"])))
     return rows
 
@@ -202,7 +202,7 @@ def measure_milestone_2(quick: bool = False) -> list[dict]:
 
     effort = measure.effort()
     rows.append(_row(m, "effort", "moving_parts", "Moving parts", effort["moving_parts"], "parts", command=command, note=", ".join(effort["the_parts"]).capitalize() + "."))
-    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments and empty lines are left out."))
+    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments, docstrings and empty lines are left out; SQL in a string counts."))
     rows.append(_row(m, "effort", "on_call", "Things on-call must check", effort["on_call_checks"], "checks", command=command, note=" ".join(effort["the_checks"])))
     return rows
 
@@ -266,7 +266,7 @@ def measure_milestone_3(quick: bool = False) -> list[dict]:
 
     effort = measure.effort()
     rows.append(_row(m, "effort", "moving_parts", "Moving parts", effort["moving_parts"], "parts", command=command, note=", ".join(effort["the_parts"]).capitalize() + "."))
-    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments and empty lines are left out."))
+    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments, docstrings and empty lines are left out; SQL in a string counts."))
     rows.append(_row(m, "effort", "on_call", "Things on-call must check", effort["on_call_checks"], "checks", command=command, note=" ".join(effort["the_checks"])))
     return rows
 
@@ -338,14 +338,212 @@ def measure_milestone_4(quick: bool = False) -> list[dict]:
 
     effort = measure.effort()
     rows.append(_row(m, "effort", "moving_parts", "Moving parts", effort["moving_parts"], "parts", command=command, note=", ".join(effort["the_parts"]).capitalize() + "."))
-    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments and empty lines are left out."))
+    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments, docstrings and empty lines are left out; SQL in a string counts."))
     rows.append(_row(m, "effort", "on_call", "Things on-call must check", effort["on_call_checks"], "checks", command=command, note=" ".join(effort["the_checks"])))
     return rows
 
 
-MEASURERS = {1: measure_milestone_1, 2: measure_milestone_2, 3: measure_milestone_3, 4: measure_milestone_4}
+SPARK_SERVERS = {
+    "what": "Three small cloud servers (AWS EC2 t4g.small: two brokers, and one for the store, the board and the registry) and one larger (t4g.large, 8 GiB, for Spark), running all month",
+    "dollars_per_hour": 3 * 0.0168 + 0.0672,
+    "hours_per_month": 730,
+    "link": "https://instances.vantage.sh/aws/ec2/t4g.large",
+    "date": "2026-11-29",
+    "note": "The prices are from a third-party page that lists AWS prices: 0.0168 dollars an hour for t4g.small and 0.0672 for t4g.large. "
+    "The page does not name the region. Disks, network and the object store are not in the sum: the checkpoints are a few megabytes. "
+    "A real Spark job runs on a cluster of several machines.",
+}
+
+
+def measure_milestone_5(quick: bool = False) -> list[dict]:
+    """Every row of milestone 5. It needs: docker compose --profile m5 up -d"""
+    code = milestones.load(5)
+    measure = milestones.load(5, "marigold_pipeline.measure")
+    m, rows, space = 5, [], "m5_scorecard"
+    play = "uv run python -m marigold_pipeline play"
+
+    quiet = code.play(where=space)
+    aside = sum(quiet.set_aside.values())
+    notes = {
+        "lost": f"Every one explained. {quiet.result['lost'] - aside} payments forty minutes late (planted case 11) were past the watermark, and dropped in silence. "
+        f"The {aside} messages of the phone whose clock is two hours ahead (planted case 13) were set aside by the clock rule.",
+        "doubled": "The payment the app sends twice was dropped by the job itself, in its state: no id is asked of the store.",
+        "wrong_minute": "Every payment in the minute it happened: event time. The phone four minutes offline (planted case 10) is in its own minutes.",
+    }
+    for name, label in (("lost", "Lost"), ("doubled", "Counted twice"), ("wrong_minute", "Wrong minute")):
+        rows.append(_row(m, "correct", name, label, quiet.result[name], "transactions", command=play, note=notes[name]))
+    naive = code.play(where=space, guard_clock=False)
+    jump = dict(naive.watermarks).get("12:10") or ""
+    rows.append(_row(m, "correct", "wrong_clock", "One phone's clock two hours ahead, with no clock rule: lost", naive.result["lost"], "transactions", command=play + " --naive-clock",
+                     note=f"At 12:10 on the stream's clock the watermark jumped to {jump[11:16]}: the phone's 14:10, less five minutes. Every honest payment after it was late, and dropped. With the rule: {aside} set aside, the rest counted."))  # fmt: skip
+    quiet_partition = code.play(where=space, drill="a-quiet-partition")
+    dropped = quiet_partition.result["lost"] - quiet.result["lost"]
+    rows.append(_row(m, "correct", "quiet_partition", "Partition 0 gets nothing for ten minutes, then all at once: dropped", dropped, "transactions", command=play + " --drill a-quiet-partition",
+                     note=f"{len(quiet_partition.held)} messages were held back. A Spark query keeps one watermark across all the partitions it reads, and the other partitions moved it on: those older than it when they arrived were dropped. Planted case 12.", held=len(quiet_partition.held)))  # fmt: skip
+
+    fresh = measure.freshness(speed=20.0 if quick else 1.0)
+    command = "uv run python -m drills.freshness --milestone 5"
+    where = f"Minutes {fresh['from']} to {fresh['to']} of the stream, played at real speed: {fresh['transactions']} transactions, in {fresh['batches']} micro-batches."
+    rows.append(_row(m, "fresh", "middle", "The middle value", fresh["middle_seconds"], "seconds", command=command, note=where + f" A batch every {fresh['trigger']}."))
+    rows.append(_row(m, "fresh", "slowest_1_in_100", "The slowest 1 in 100", fresh["slowest_1_in_100_seconds"], "seconds", command=command, note="A phone that was offline."))
+
+    load = measure.load(rates=(500, 2000), seconds=3.0) if quick else measure.load()
+    backlog = measure.drain(6000 if quick else 30000)
+    command = "uv run python -m drills.load --milestone 5"
+    steps = ", ".join(str(s["asked_per_second"]) for s in load["steps"])
+    rows.append(_row(m, "fast", "holds", "Keeps up at", load["holds_per_second"], "transactions per second", command=command,
+                     note=f"One Spark job, three workers, a batch every {load['trigger']}. It keeps up if it has read everything within five seconds of the sender stopping. The steps were {steps}."))  # fmt: skip
+    fastest = load["steps"][-1]["asked_per_second"]
+    behind_note = (f"It never fell behind: {fastest:,} a second was the fastest step tried. The sender is one Python program writing Avro." if load["falls_behind_at_per_second"] is None
+                   else "The same steps and the same rule as milestone 4, with a batch every two seconds.")  # fmt: skip
+    behind = load["falls_behind_at_per_second"] if load["falls_behind_at_per_second"] is not None else f"not reached: it kept up at {fastest:,}"
+    rows.append(_row(m, "fast", "falls_behind_at", "Falls behind at", behind, "transactions per second", command=command, note=behind_note))
+    rows.append(_row(m, "fast", "backlog", "With a backlog waiting, the job counts", backlog["per_second"], "transactions per second", command=command + " --drain",
+                     note=f"{backlog['messages']:,} messages were in the topic before the job started. It needed {backlog['seconds']} seconds, from the start of its three queries. Spark itself was started first."))  # fmt: skip
+
+    stopped = code.play(where=space, drill="stop-the-job")
+    crashed = code.play(where=space, drill="crash-a-write")
+    broken = code.play(where=space, drill="a-broken-message")
+    rows.append(_row(m, "survives", "stop_job", "Stop the job at 12:20, start it again", f"lost {stopped.result['lost']}, counted twice {stopped.result['doubled']}", "transactions", command=play + " --drill stop-the-job",
+                     note="A new job, with nothing in memory, carried on from its checkpoint in the object store: the offsets and the state.", lost=stopped.result["lost"], doubled=stopped.result["doubled"]))  # fmt: skip
+    rows.append(_row(m, "survives", "crash_write", "A write crashes half way, the batch runs again", f"counted twice {crashed.result['doubled']}", "transactions", command=play + " --drill crash-a-write",
+                     note="Half the batch's rows were written before the crash. The batch was not committed, so it ran again. Each write sets a row to its total, so the half written twice changed nothing.", lost=crashed.result["lost"], doubled=crashed.result["doubled"]))  # fmt: skip
+    rows.append(_row(m, "survives", "broken_message", "One message is not valid", f"set aside {broken.set_aside.get('no known schema', 0)}", "messages", command=play + " --drill a-broken-message",
+                     note="It has no schema at all: set aside in the dead-letter queue, with the reason. The job went on.", lost=broken.result["lost"], doubled=broken.result["doubled"]))  # fmt: skip
+    if not quick:
+        store, broker = stop_the_store.run(5), stop_the_broker.run(5)
+        rows.append(_row(m, "survives", "stop_store", "Stop the store", f"lost {store['lost']}, counted twice {store['doubled']}", "transactions", command="uv run python -m drills.stop_the_store --milestone 5",
+                         note=f"Postgres was down for {store['down_seconds']} seconds, on real time. A write failed, the job stopped, and was started again from its checkpoint: {store['job_restarts']} time(s). "
+                         "Lost can be lower than on a quiet day: the backlog was read in one big batch, the watermark moved in one big step, and late payments it had not yet passed were counted.", lost=store["lost"], doubled=store["doubled"]))  # fmt: skip
+        rows.append(_row(m, "survives", "stop_broker", "Stop the broker", f"lost {broker['lost']}, counted twice {broker['doubled']}", "transactions", command="uv run python -m drills.stop_the_broker --milestone 5",
+                         note=f"The container of broker 2 was stopped for {broker['down_seconds']} seconds, on real time. Started again by hand: {broker['job_restarts']}.", lost=broker["lost"], doubled=broker["doubled"]))  # fmt: skip
+
+    cost = measure.cost()
+    command = "uv run python -m scorecard measure --milestone 5"
+    parts = ", ".join(f"{name.replace('marigold-', '')} {mb} MB" for name, mb in cost["container_memory_mb"].items())
+    rows.append(_row(m, "cost", "containers", "Containers", cost["containers"], "containers", command=command, note="Milestone 4's five, and the object store for the checkpoints. Spark runs on the laptop itself."))
+    rows.append(_row(m, "cost", "memory", "Memory", cost["memory_mb"], "MB", command=command, note=f"{parts}. And Spark, one Java program: {cost['spark_memory_mb']:,} MB.", spark_mb=cost["spark_memory_mb"]))
+    disk = cost["topic_kb_on_both_brokers"] + cost["tables_kb"] + cost["checkpoint_kb"]
+    rows.append(_row(m, "cost", "disk", "Disk, for the 90 minutes", disk, "kB", command=command,
+                     note=f"The topic is {cost['topic_kb_on_both_brokers']} kB on both brokers together. The two tables are {cost['tables_kb']} kB: no table of ids any more. The checkpoints are {cost['checkpoint_kb']} kB in {cost['checkpoint_files']} files.", checkpoint_kb=cost["checkpoint_kb"]))  # fmt: skip
+    monthly = round(SPARK_SERVERS["dollars_per_hour"] * SPARK_SERVERS["hours_per_month"], 2)
+    rows.append(_row(m, "cost", "cloud", "In a cloud, per month", monthly, "US dollars", kind="estimate", note=f"{SPARK_SERVERS['what']}: {SPARK_SERVERS['dollars_per_hour']:.4f} dollars an hour x {SPARK_SERVERS['hours_per_month']} hours. {SPARK_SERVERS['note']}", link=SPARK_SERVERS["link"], date=SPARK_SERVERS["date"]))
+
+    effort = measure.effort()
+    rows.append(_row(m, "effort", "moving_parts", "Moving parts", effort["moving_parts"], "parts", command=command, note=", ".join(effort["the_parts"]).capitalize() + "."))
+    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments, docstrings and empty lines are left out; SQL in a string counts."))
+    rows.append(_row(m, "effort", "on_call", "Things on-call must check", effort["on_call_checks"], "checks", command=command, note=" ".join(effort["the_checks"])))
+    return rows
+
+
+FLINK_SERVERS = {
+    "what": "Three small cloud servers (AWS EC2 t4g.small: two brokers, and one for the store, the board and the registry) and two larger (t4g.large, 8 GiB: a Flink JobManager and a TaskManager), running all month",
+    "dollars_per_hour": 3 * 0.0168 + 2 * 0.0672,
+    "hours_per_month": 730,
+    "link": "https://instances.vantage.sh/aws/ec2/t4g.large",
+    "date": "2026-11-29",
+    "note": "The prices are from a third-party page that lists AWS prices: 0.0168 dollars an hour for t4g.small and 0.0672 for t4g.large. "
+    "The page does not name the region. Disks, network and the object store are not in the sum. A real Flink cluster has more TaskManagers, and a JobManager standby.",
+}
+
+
+def measure_milestone_6(quick: bool = False) -> list[dict]:
+    """Every row of milestone 6. It needs: docker compose --profile m6 up -d"""
+    code = milestones.load(6)
+    measure = milestones.load(6, "marigold_pipeline.measure")
+    m, rows, space = 6, [], "m6_scorecard"
+    play = "uv run python -m marigold_pipeline play"
+
+    quiet = code.play(where=space)
+    late = sorted(r["transaction_id"] for r in quiet.late)
+    corrected = sorted(r["transaction_id"] for r in quiet.corrected)
+    notes = {
+        "lost": f"Nothing dropped. The {len(late)} payments that arrived later than the watermark ({', '.join(late)}) were kept: added to their own minute, and written to a side output. "
+        f"The {len(corrected)} events of the phone whose clock is two hours ahead ({', '.join(corrected)}) were counted at the time they were sent.",
+        "doubled": "The payment the app sends twice was dropped in its wallet's state.",
+        "wrong_minute": "Every payment in the minute it happened, the late ones too.",
+    }
+    for name, label in (("lost", "Lost"), ("doubled", "Counted twice"), ("wrong_minute", "Wrong minute")):
+        rows.append(_row(m, "correct", name, label, quiet.result[name], "transactions", command=play, note=notes[name], late=late, corrected=corrected, checkpoints=quiet.checkpoints.get("completed", 0)))
+    naive = code.play(where=space, trust_clock=True)
+    rows.append(_row(m, "correct", "wrong_clock", "One phone's clock two hours ahead, with no clock rule: lost", naive.result["lost"], "transactions", command=play + " --trust-clock",
+                     note=f"A watermark per partition: the phone moved its own partition's watermark two hours ahead, and the job's watermark is the lowest of the three. Nothing was lost. Its one payment was counted in its phone's minute: wrong minute {naive.result['wrong_minute']}.", wrong_minute=naive.result["wrong_minute"]))  # fmt: skip
+    idle = code.play(where=space, drill="a-quiet-partition")
+    still = code.play(where=space, drill="a-quiet-partition", idle=False)
+    rows.append(_row(m, "correct", "quiet_partition", "Partition 0 gets nothing for ten minutes, then all at once: lost", idle.result["lost"], "transactions", command=play + " --drill a-quiet-partition",
+                     note=f"{len(idle.held)} messages were held back. After five minutes the partition was idle, and the others moved the watermark on: {idle.closed_while_quiet} minutes closed meanwhile. When it woke, {len(idle.late) - len(late)} of its messages were late: kept, and counted. "
+                     f"With no idleness (--no-idle), the watermark waited for it: {still.closed_while_quiet} minutes closed meanwhile, lost {still.result['lost']}.",
+                     held=len(idle.held), late=len(idle.late) - len(late), closed_idle=idle.closed_while_quiet, closed_no_idle=still.closed_while_quiet))  # fmt: skip
+    held = code.play(where=space, drill="a-payment-before-its-top-up")
+    loose = code.play(where=space, drill="a-payment-before-its-top-up", hold=False)
+    rows.append(_row(m, "correct", "order", "A payment sent before its top-up: wallets seen below zero", len(held.below_zero), "wallets", command=play + " --drill a-payment-before-its-top-up",
+                     note=f"W090's payment of 12:12:04 was held in the wallet's state, with a timer, until its top-up of 12:12:03 came. With no hold (--no-hold): {len(loose.below_zero)} wallet below zero, " + ", ".join(f"{w} at {c / 100:,.2f} dollars" for w, c in loose.below_zero.items()) + ".",
+                     no_hold=len(loose.below_zero), no_hold_wallets=loose.below_zero))  # fmt: skip
+
+    fresh = measure.freshness(speed=20.0 if quick else 1.0)
+    command = "uv run python -m drills.freshness --milestone 6"
+    rows.append(_row(m, "fresh", "middle", "The middle value", fresh["middle_seconds"], "seconds", command=command, note=f"Minutes {fresh['from']} to {fresh['to']} of the stream, played at real speed: {fresh['transactions']} payments. One event at a time."))
+    rows.append(_row(m, "fresh", "slowest_1_in_100", "The slowest 1 in 100", fresh["slowest_1_in_100_seconds"], "seconds", command=command, note="A phone that was offline."))
+
+    load = measure.load(rates=(250, 500), seconds=3.0) if quick else measure.load()
+    backlog = measure.drain(3000 if quick else 30000)
+    command = "uv run python -m drills.load --milestone 6"
+    steps = ", ".join(str(s["asked_per_second"]) for s in load["steps"])
+    rows.append(_row(m, "fast", "holds", "Keeps up at", load["holds_per_second"], "transactions per second", command=command,
+                     note=f"One Flink job, three task slots, Python functions handed one record at a time, each written to Postgres on its own. It keeps up if it has counted everything within five seconds of the sender stopping. The steps were {steps}."))  # fmt: skip
+    fastest = load["steps"][-1]["asked_per_second"]
+    behind = load["falls_behind_at_per_second"] if load["falls_behind_at_per_second"] is not None else f"not reached: it kept up at {fastest:,}"
+    rows.append(_row(m, "fast", "falls_behind_at", "Falls behind at", behind, "transactions per second", command=command, note="The same rule as milestone 5."))
+    rows.append(_row(m, "fast", "backlog", "With a backlog waiting, the job counts", backlog["per_second"], "transactions per second", command=command + " --drain",
+                     note=f"{backlog['messages']:,} messages were in the topic before the job started. It needed {backlog['seconds']} seconds from the moment all its tasks ran: two writes to the store for every payment, one at a time."))  # fmt: skip
+
+    saved = code.play(where=space, drill="stop-with-a-savepoint")
+    killed = code.play(where=space, drill="kill-the-taskmanager")
+    broken = code.play(where=space, drill="a-broken-message")
+    rows.append(_row(m, "survives", "savepoint", "Stop with a savepoint at 12:20, start a new job from it", f"lost {saved.result['lost']}, counted twice {saved.result['doubled']}", "transactions", command=play + " --drill stop-with-a-savepoint",
+                     note="As for a new version of the code: the savepoint holds every operator's state and every source's offsets, in the object store.", lost=saved.result["lost"], doubled=saved.result["doubled"]))  # fmt: skip
+    rows.append(_row(m, "survives", "kill_taskmanager", "Kill the TaskManager at 12:20", f"lost {killed.result['lost']}, counted twice {killed.result['doubled']}", "transactions", command=play + " --drill kill-the-taskmanager",
+                     note=f"Flink restarted the job by itself ({killed.restarts} restart) from its last checkpoint, and read again what came after it. Each write sets a total, so nothing was counted twice.", lost=killed.result["lost"], doubled=killed.result["doubled"], restarts=killed.restarts))  # fmt: skip
+    rows.append(_row(m, "survives", "broken_message", "One message is not valid", f"set aside {broken.set_aside}", "messages", command=play + " --drill a-broken-message",
+                     note="It has no schema at all: set aside in the dead-letter queue, with the reason. The job went on.", lost=broken.result["lost"], doubled=broken.result["doubled"]))  # fmt: skip
+    if not quick:
+        store, broker = stop_the_store.run(6), stop_the_broker.run(6)
+        rows.append(_row(m, "survives", "stop_store", "Stop the store", f"lost {store['lost']}, counted twice {store['doubled']}", "transactions", command="uv run python -m drills.stop_the_store --milestone 6",
+                         note=f"Postgres was down for {store['down_seconds']} seconds, on real time. Each write waited and tried again. Restarts: {store['job_restarts']}.", lost=store["lost"], doubled=store["doubled"]))  # fmt: skip
+        rows.append(_row(m, "survives", "stop_broker", "Stop the broker", f"lost {broker['lost']}, counted twice {broker['doubled']}", "transactions", command="uv run python -m drills.stop_the_broker --milestone 6",
+                         note=f"The container of broker 2 was stopped for {broker['down_seconds']} seconds, on real time. Restarts: {broker['job_restarts']}.", lost=broker["lost"], doubled=broker["doubled"]))  # fmt: skip
+
+    cost = measure.cost()
+    command = "uv run python -m scorecard measure --milestone 6"
+    parts = ", ".join(f"{name.replace('marigold-', '')} {mb} MB" for name, mb in cost["container_memory_mb"].items())
+    rows.append(_row(m, "cost", "containers", "Containers", cost["containers"], "containers", command=command, note="Milestone 5's six, and the Flink JobManager and TaskManager. Spark is gone."))
+    rows.append(_row(m, "cost", "memory", "Memory", cost["memory_mb"], "MB", command=command, note=f"{parts}.", flink_mb=cost["container_memory_mb"].get("marigold-flink-jm", 0) + cost["container_memory_mb"].get("marigold-flink-tm", 0)))
+    disk = cost["topic_kb_on_both_brokers"] + cost["tables_kb"] + cost["checkpoint_kb"]
+    rows.append(_row(m, "cost", "disk", "Disk, for the 90 minutes", disk, "kB", command=command,
+                     note=f"The topic is {cost['topic_kb_on_both_brokers']} kB on both brokers together. The tables are {cost['tables_kb']} kB. The checkpoints are {cost['checkpoint_kb']} kB in {cost['checkpoint_files']} files: {cost['checkpoints_completed']} were completed, every five seconds, and Flink keeps only the newest.", checkpoint_kb=cost["checkpoint_kb"]))  # fmt: skip
+    monthly = round(FLINK_SERVERS["dollars_per_hour"] * FLINK_SERVERS["hours_per_month"], 2)
+    rows.append(_row(m, "cost", "cloud", "In a cloud, per month", monthly, "US dollars", kind="estimate", note=f"{FLINK_SERVERS['what']}: {FLINK_SERVERS['dollars_per_hour']:.4f} dollars an hour x {FLINK_SERVERS['hours_per_month']} hours. {FLINK_SERVERS['note']}", link=FLINK_SERVERS["link"], date=FLINK_SERVERS["date"]))
+
+    effort = measure.effort()
+    rows.append(_row(m, "effort", "moving_parts", "Moving parts", effort["moving_parts"], "parts", command=command, note=", ".join(effort["the_parts"]).capitalize() + "."))
+    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments, docstrings and empty lines are left out; SQL in a string counts."))
+    rows.append(_row(m, "effort", "on_call", "Things on-call must check", effort["on_call_checks"], "checks", command=command, note=" ".join(effort["the_checks"])))
+    return rows
+
+
+MEASURERS = {1: measure_milestone_1, 2: measure_milestone_2, 3: measure_milestone_3, 4: measure_milestone_4, 5: measure_milestone_5}
 
 SUMMARY = {
+    6: {
+        "better": "Nothing lost on a quiet day: late payments are kept and their minute corrected, a wrong clock is counted at the time it was sent, a quiet partition loses nothing. One event at a time. A payment before its top-up waits for it.",
+        "worse": "Two more containers, and the hardest tool of the project to run. Python functions written one record at a time count a backlog far slower than Spark's batches.",
+        "still_wrong": "It has only run on one laptop, on a quiet day and its drills. Nobody is told when it falls behind, and nobody has seen ten times the traffic.",
+    },
+    5: {
+        "better": "Every payment that is counted is in the minute it happened. Repeats are dropped in the job's state: no call to the store per transaction. A checkpoint in object storage lets any machine carry on.",
+        "worse": "A number is a micro-batch old. Spark is a large Java program, and the checkpoints need an object store. What is later than the watermark is dropped in silence.",
+        "still_wrong": "A payment later than the watermark is dropped, and nobody is told. A partition that falls behind loses its late messages. A phone with a wrong clock is set aside, not counted.",
+    },
     4: {
         "better": "A change of shape is decided before it ships: the new field is accepted, the rename is refused, and amounts in cents are caught by the data contract. Nothing wrong reaches the dashboard.",
         "worse": "One more container. A release needs an order: the readers first. And the contract must be read and kept by two teams.",
