@@ -1,6 +1,7 @@
 # Everything that runs in Docker, for every milestone. Milestone 1 needs none of it.
 #
-#   docker compose --profile m2 up -d      start what milestone 2 needs
+#   docker compose --profile m2 up -d      start what milestones 2 and 3 need
+#   docker compose --profile m4 up -d      the same, and the schema registry (milestone 4 on)
 #   docker compose --profile m2 down       stop it, and keep the data
 #   docker compose --profile m2 down -v    stop it, and delete the data
 #
@@ -10,7 +11,7 @@ name: marigold
 
 x-kafka: &kafka
   image: apache/kafka:4.4.0
-  profiles: ["m2"]
+  profiles: ["m2", "m4"]
   restart: unless-stopped
 
 x-kafka-env: &kafka-env
@@ -72,7 +73,7 @@ services:
   store:
     image: postgres:18.7
     container_name: marigold-store
-    profiles: ["m2"]
+    profiles: ["m2", "m4"]
     restart: unless-stopped
     ports: ["${MARIGOLD_PG_PORT:-5460}:5432"]
     environment:
@@ -90,7 +91,7 @@ services:
   dashboard:
     image: grafana/grafana:13.3.2
     container_name: marigold-dashboard
-    profiles: ["m2"]
+    profiles: ["m2", "m4"]
     restart: unless-stopped
     ports: ["${MARIGOLD_GRAFANA_PORT:-3050}:3000"]
     depends_on: [store]
@@ -105,6 +106,29 @@ services:
     volumes:
       - ./dashboard/provisioning:/etc/grafana/provisioning:ro
       - ./dashboard/boards:/var/lib/grafana/dashboards:ro
+
+  # The schema registry: every version of the message's shape, and the rule for which change is allowed.
+  # Confluent Schema Registry, the one interviewers name. Free to run, under the Confluent Community
+  # License, which is not an open-source licence. Apicurio Registry is the open-source choice.
+  schema-registry:
+    image: confluentinc/cp-schema-registry:8.4.1
+    container_name: marigold-schemas
+    profiles: ["m4"]
+    restart: unless-stopped
+    ports: ["${MARIGOLD_REGISTRY_PORT:-8091}:8081"]
+    depends_on: [kafka-1, kafka-2]
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: "http://0.0.0.0:8081"
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: "PLAINTEXT://kafka-1:19092,PLAINTEXT://kafka-2:19092"
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 2
+      SCHEMA_REGISTRY_SCHEMA_COMPATIBILITY_LEVEL: "backward"   # a new version must read every message of the version before it
+      SCHEMA_REGISTRY_HEAP_OPTS: "-Xms128m -Xmx256m"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/subjects > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
 volumes:
   kafka-1:

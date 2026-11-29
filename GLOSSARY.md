@@ -67,6 +67,20 @@ Kinesis has other names for some of these: a topic is a stream, a partition is a
 | **Kafka transaction** | Messages written and offsets committed together, or not at all. It covers Kafka only. | Milestone 3, notebook 7 | "For a Kafka-to-Kafka job I send the consumer offsets inside the producer's transaction and read with read_committed. My sink was Postgres, which a Kafka transaction cannot cover, so there I made the write idempotent instead." |
 | **Exactly once** | An effect, not a delivery: a message may arrive again, and changes the store once. | Milestone 3, notebook 1 | "Exactly once is an effect, not a delivery guarantee. After three crashes my readers met sixty-three messages again, and counted none of them twice." |
 
-## Milestones 4 to 7
+## Milestone 4: The message changes shape
+
+| Word | Meaning | Taught in | Say it in an interview |
+|---|---|---|---|
+| **Schema** | The written shape of a message: its fields, their types, and a default for a field that may be missing. | Milestone 4, notebook 1 | "A schema is the contract for a message's shape. I wrote ours in Avro, and kept every version in a registry, so a reader never had to guess what the app had sent." |
+| **Serialisation format** | How a message is turned into bytes. JSON carries field names. Avro carries only values, and needs the schema to be read. | Milestone 4, notebook 1 | "Avro writes only the values and puts the schema id in front, so my messages went from 223 bytes in JSON to 92. The price is that nothing can read a message without the registry." |
+| **Schema registry** | A service that keeps every version of a schema, and refuses a new version that breaks the rule. | Milestone 4, notebook 2 | "The schema registry keeps every version under a subject and checks each new one against the compatibility rule. When our app team renamed the amount field, the registry refused it before a single message was sent." |
+| **Schema evolution** | Changing the shape of a message over time, version by version, without breaking the readers. | Milestone 4, notebook 2 | "Schema evolution is changing a message version by version. The safe moves are adding a field with a default and removing an optional one. A rename is a remove plus an add, and breaks readers." |
+| **Compatibility** | The rule for a new version. Backward: it reads older messages. Forward: older readers read it. Full: both. | Milestone 4, notebook 3 | "Backward compatibility means the new schema can read old data, so consumers upgrade first. Forward means old consumers can read new data, so producers can go first. Full is both." |
+| **Default value** | The value a reader uses for a field the message does not have. It makes a new field safe. | Milestone 4, notebook 3 | "A default is what makes a new field backward compatible: an old message lacks it, and the reader fills it in. Without one, the registry refused the change." |
+| **Breaking change** | A change after which some reader cannot read some message: a field renamed, removed with no default, or given a new type. | Milestone 4, notebook 3 | "Without a registry, a rename of amount meant 472 transactions set aside and never counted in my drill. With one, the change was refused at release time." |
+| **Data contract** | The written agreement between the team that writes a message and the teams that read it: the schema, and rules about what values mean. | Milestone 4, notebook 5 | "A schema checks shape, not meaning: amounts in cents were still valid text, and every check was green with 115 wrong cells on the dashboard. A contract rule, dollars with two places, caught every one." |
+| **Release order** | Who ships first. Under backward compatibility, the readers, so they know a version before its first message arrives. | Milestone 4, notebook 4 | "Compatibility decides release order. Under backward, I release the consumers first, so they know the new schema before the first message written with it arrives." |
+
+## Milestones 5 to 7
 
 Not built yet. Each milestone adds its own words here when it is built, never before.

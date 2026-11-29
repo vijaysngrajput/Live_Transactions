@@ -53,7 +53,7 @@
   .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
   .results b { display: block; font: 600 46px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
   .results .bad b { color: var(--neg); } .results .good b { color: var(--pos); }
-  .results span { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .results > div > span { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.4; }
   .made { margin: 16px 0 0; color: var(--muted); font-size: 13.5px; }
   .made b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
@@ -731,15 +731,15 @@ uv run pytest                                                                   
     g.appendChild(svg('path', { d: 'M' + (x + cells * 15) + ' ' + (y + 16) + 'l-6 11h12Z', fill: 'var(--accent)' }));
   }
   function scene(target, kafka) {
-    var lanes = [50, 135, 220], H = 290, mid = 135;
-    var g = svg('svg', { viewBox: '0 0 760 ' + H, role: 'img', 'aria-label': kafka ? 'Phones, the idempotent sender, Kafka with three partitions and a dead-letter queue, three readers that count once, the store' : 'Phones, the sender, Kafka with three partitions, three readers that count then commit, the store' });
+    var lanes = [50, 150, 250], H = 312, mid = 150;
+    var g = svg('svg', { viewBox: '0 -14 760 ' + (H + 14), role: 'img', 'aria-label': kafka ? 'Phones, the idempotent sender, Kafka with three partitions and a dead-letter queue, three readers that count once, the store' : 'Phones, the sender, Kafka with three partitions, three readers that count then commit, the store' });
     [-54, -18, 18, 54].forEach(function (dy) {
       g.appendChild(svg('line', { x1: 44, y1: mid + dy, x2: 108, y2: mid, stroke: 'var(--line)', 'stroke-width': 2 }));
       g.appendChild(svg('rect', { x: 22, y: mid + dy - 14, width: 16, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
     });
-    g.appendChild(svg('rect', { x: 262, y: 16, width: 216, height: 246, rx: 12, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+    g.appendChild(svg('rect', { x: 262, y: 16, width: 216, height: 276, rx: 12, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
     label(g, 370, 10, 'Kafka · topic: transactions', 'var(--accent)', { 'font-weight': 600 });
-    label(g, 370, 280, kafka ? 'and a second topic: the dead-letter queue' : 'a broken message stops its partition', kafka ? 'var(--accent)' : 'var(--neg)', { 'font-weight': 600 });
+    label(g, 370, 306, kafka ? 'and a second topic: the dead-letter queue' : 'a broken message stops its partition', kafka ? 'var(--accent)' : 'var(--neg)', { 'font-weight': 600 });
     lanes.forEach(function (y, i) {
       g.appendChild(svg('line', { x1: 238, y1: mid, x2: 270, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));
       g.appendChild(svg('line', { x1: 476, y1: y, x2: 520, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));

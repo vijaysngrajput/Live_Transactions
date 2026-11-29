@@ -102,3 +102,15 @@ ONE_READER_DOWN_UNTIL = at(12, 12, 10)
 
 # A second reader joins the group while the first has work that it has not committed.
 READER_JOINS_AT = at(12, 20, 33)
+
+# ---- Switched on from milestone 4 --------------------------------------------------------
+
+# The app team releases a new version: from this moment every message has one more field,
+# "channel", that says where the customer tapped. A safe change, if it has a default.
+NEW_FIELD_FROM = at(12, 30, 0)
+NEW_FIELD = ("channel", "app")
+
+# The app team releases again: from this moment the money is sent in cents. Two ways it goes
+# wrong. "renamed": the field `amount` is renamed `amount_cents` and holds a whole number.
+# "cents": the field keeps its name, and holds cents: "1840" where "18.40" was meant.
+IN_CENTS_FROM = at(12, 35, 0)

@@ -271,9 +271,86 @@ def measure_milestone_3(quick: bool = False) -> list[dict]:
     return rows
 
 
-MEASURERS = {1: measure_milestone_1, 2: measure_milestone_2, 3: measure_milestone_3}
+
+def measure_milestone_4(quick: bool = False) -> list[dict]:
+    """Every row of milestone 4. It needs: docker compose --profile m2 up -d"""
+    code = milestones.load(4)
+    measure = milestones.load(4, "marigold_pipeline.measure")
+    m, rows, space = 4, [], "m4_scorecard"
+    play = "uv run python -m marigold_pipeline play"
+
+    quiet = code.play(where=space)
+    notes = {
+        "lost": "A quiet day: nothing is stopped.",
+        "doubled": f"The app still sends one payment twice, with the same id. The reader met it again {quiet.seen_again} time, found its id already counted, and changed nothing.",
+        "wrong_minute": "The two phones that were offline. Still the minute of arrival: milestone 5.",
+    }
+    for name, label in (("lost", "Lost"), ("doubled", "Counted twice"), ("wrong_minute", "Wrong minute")):
+        rows.append(_row(m, "correct", name, label, quiet.result[name], "transactions", command=play, note=notes[name]))
+    released = code.play(where=space, releases=True)
+    in_cents = code.play(where=space, releases=True, cents=True)
+    fixed = code.play(where=space, releases=True, cents=True, replay_fixed=True)
+    rows.append(_row(m, "correct", "releases", "The app's two releases: a new field at 12:30, a rename at 12:35", f"lost {released.result['lost']}, counted twice {released.result['doubled']}", "transactions", command=play + " --releases", note=f"The registry accepted version 2, the new field with a default, and refused version {', '.join(map(str, released.refused))}, the rename: the release was stopped before any message was sent in it. Milestone 3's reader lost 472 to the rename.", lost=released.result["lost"], doubled=released.result["doubled"], refused=released.refused))
+    rows.append(_row(m, "correct", "wrong_amount", "Cents sent in amount: dashboard cells with a wrong amount", in_cents.result["money_per_minute"]["right_count_wrong_amount"], "cells", command=play + " --releases --cents", note=f"The data contract set aside {in_cents.set_aside} messages with the rule they broke, so no wrong amount reached the dashboard. Milestone 3 counted them all, 100 times too high: 115 wrong cells, and every check green. Fixed and sent again: lost {fixed.result['lost']}, counted twice {fixed.result['doubled']}.", set_aside=in_cents.set_aside, lost_after_fix=fixed.result["lost"]))
+    in_order = {w: c for w, c in quiet.below_zero.items()}
+    rows.append(_row(m, "correct", "order", "Wallets seen below zero because of a wrong order", len(in_order), "wallets", command=play, note="With the wallet as the key, as in milestone 2."))
+
+    fresh = measure.freshness(speed=20.0 if quick else 1.0)
+    command = "uv run python -m drills.freshness --milestone 4"
+    where = f"Minutes {fresh['from']} to {fresh['to']} of the stream, played at real speed: {fresh['transactions']} transactions."
+    rows.append(_row(m, "fresh", "middle", "The middle value", fresh["middle_seconds"], "seconds", command=command, note=where + " Three real readers, reading Avro."))
+    rows.append(_row(m, "fresh", "slowest_1_in_100", "The slowest 1 in 100", fresh["slowest_1_in_100_seconds"], "seconds", command=command, note="A phone that was offline."))
+
+    three = measure.load(rates=(500, 2000), seconds=3.0) if quick else measure.load()
+    backlog = 6000 if quick else 30000
+    many, one, one_before = measure.drain(3, backlog), measure.drain(1, backlog), measure.drain(1, backlog, guarantee="at-least-once")
+    command = "uv run python -m drills.load --milestone 4"
+    steps = ", ".join(str(s["asked_per_second"]) for s in three["steps"])
+    rows.append(_row(m, "fast", "holds", "Keeps up at", three["holds_per_second"], "transactions per second", command=command, note=f"Three readers. Each one decodes Avro, checks the contract, counts once, and commits to Kafka every 50. The steps were {steps}."))
+    rows.append(_row(m, "fast", "falls_behind_at", "Falls behind at", three["falls_behind_at_per_second"], "transactions per second", command=command, note="The same steps and the same rule as milestones 1 and 2."))
+    rows.append(_row(m, "fast", "backlog", "With a backlog waiting, three readers count", many["per_second"], "transactions per second", command=command + " --drain", note=f"{many['messages']:,} messages were in the topic before the readers started. They needed {many['seconds']} seconds."))
+    rows.append(_row(m, "fast", "backlog_one", "With the same backlog, one reader counts", one["per_second"], "transactions per second", command=command + " --drain --readers 1", note=f"One reader that decodes Avro, checks the contract and counts once: {one['seconds']} seconds."))
+    rows.append(_row(m, "fast", "backlog_one_before", "The same backlog, one reader counting milestone 2's way", one_before["per_second"], "transactions per second", command=command + " --drain --readers 1 --guarantee at-least-once", note=f"No id check: {one_before['seconds']} seconds. The difference with the row above is the price of counting once, measured on the same laptop, the same day."))
+
+    stopped = stop_the_reader.run(4, folder=space).result
+    crashed_run = code.play(drill=plan.crash_the_reader(), where=space)
+    joined = code.play(drill=plan.a_reader_joins(), where=space)
+    broken_run = code.play(drill=plan.a_broken_message(), where=space, replay_fixed=True)
+    rows.append(_row(m, "survives", "stop_reader", "Stop the reader for 10 seconds", f"lost {stopped['lost']}, counted twice {stopped['doubled']}", "transactions", command="uv run python -m drills.stop_the_reader --milestone 4", note="All three readers are stopped. Kafka keeps what they missed.", lost=stopped["lost"], doubled=stopped["doubled"]))
+    rows.append(_row(m, "survives", "crash_reader", "Crash the reader 3 times, between its two lines", f"counted twice {crashed_run.result['doubled']}", "transactions", command="uv run python -m drills.crash_the_reader --milestone 4", note=f"Each crash still reads again what was not committed: {crashed_run.seen_again} messages were met again in all. Their ids were already counted, so nothing changed. Milestone 2: 62, and the payment sent twice.", lost=crashed_run.result["lost"], doubled=crashed_run.result["doubled"], seen_again=crashed_run.seen_again))
+    rows.append(_row(m, "survives", "reader_joins", "A second reader joins the group", f"counted twice {joined.result['doubled']}", "transactions", command=play + " --drill a-reader-joins", note=f"The rebalance still hands work in hand to the other reader: {joined.seen_again} messages met again, none counted again.", lost=joined.result["lost"], doubled=joined.result["doubled"], seen_again=joined.seen_again))
+    rows.append(_row(m, "survives", "broken_message", "One message is not valid", f"lost {broken_run.never_counted}, counted twice {broken_run.counted_again}", "transactions", command=play + " --drill a-broken-message --replay-fixed", note=f"The message went to the dead-letter queue with its reason ({broken_run.set_aside} set aside), and the partition went on. The fixed payment was sent again by hand ({broken_run.replayed}) and counted once. Before the fix: 1 never counted.", lost=broken_run.never_counted, doubled=broken_run.counted_again, set_aside=broken_run.set_aside))
+    if not quick:
+        store, broker = stop_the_store.run(4), stop_the_broker.run(4)
+        rows.append(_row(m, "survives", "stop_store", "Stop the store", f"lost {store['lost']}, counted twice {store['doubled']}", "transactions", command="uv run python -m drills.stop_the_store --milestone 4", note=f"Postgres was down for {store['down_seconds']} seconds, on real time. The readers waited and tried again. Started again by hand: {store['reader_restarts']}. This drill plays the 1,561 without the payment sent twice.", lost=store["lost"], doubled=store["doubled"]))
+        rows.append(_row(m, "survives", "stop_broker", "Stop the broker", f"lost {broker['lost']}, counted twice {broker['doubled']}", "transactions", command="uv run python -m drills.stop_the_broker --milestone 4", note=f"The container of broker 2 was stopped for {broker['down_seconds']} seconds, on real time. Broker 1 has a copy of every partition. Both run on one laptop: no disk was broken.", lost=broker["lost"], doubled=broker["doubled"]))
+
+    size = measure.sizes()
+    rows.append(_row(m, "cost", "message_bytes", "One message, on average", size["avro_bytes"], "bytes", command="uv run python -m scorecard measure --milestone 4", note=f"In Avro, with the schema id in front. The same message in JSON, as milestones 1 to 3 sent it: {size['json_bytes']} bytes. Avro carries no field names.", json_bytes=size["json_bytes"]))
+    cost = measure.cost()
+    command = "uv run python -m scorecard measure --milestone 4"
+    parts = ", ".join(f"{name.replace('marigold-', '')} {mb} MB" for name, mb in cost["container_memory_mb"].items())
+    rows.append(_row(m, "cost", "containers", "Containers", cost["containers"], "containers", command=command, note="Milestone 3's four, and the schema registry."))
+    rows.append(_row(m, "cost", "memory", "Memory", cost["memory_mb"], "MB", command=command, note=f"{parts}. And three readers of {cost['reader_memory_mb']:.0f} MB each."))
+    rows.append(_row(m, "cost", "disk", "Disk, for the 90 minutes", cost["topic_kb_on_both_brokers"] + cost["tables_kb"], "kB", command=command, note=f"The topic is {cost['topic_kb_on_both_brokers']} kB, on both brokers together. The three tables are {cost['tables_kb']} kB: one row per transaction id is new."))
+    monthly = round(SMALL_SERVERS["dollars_per_hour"] * SMALL_SERVERS["hours_per_month"], 2)
+    rows.append(_row(m, "cost", "cloud", "In a cloud, per month", monthly, "US dollars", kind="estimate", note=f"The same servers as milestone 3: the registry is small, and runs beside the store. {SMALL_SERVERS['what']}: {SMALL_SERVERS['dollars_per_hour']:.4f} dollars an hour x {SMALL_SERVERS['hours_per_month']} hours. {SMALL_SERVERS['note']}", link=SMALL_SERVERS["link"], date=SMALL_SERVERS["date"]))
+
+    effort = measure.effort()
+    rows.append(_row(m, "effort", "moving_parts", "Moving parts", effort["moving_parts"], "parts", command=command, note=", ".join(effort["the_parts"]).capitalize() + "."))
+    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments and empty lines are left out."))
+    rows.append(_row(m, "effort", "on_call", "Things on-call must check", effort["on_call_checks"], "checks", command=command, note=" ".join(effort["the_checks"])))
+    return rows
+
+
+MEASURERS = {1: measure_milestone_1, 2: measure_milestone_2, 3: measure_milestone_3, 4: measure_milestone_4}
 
 SUMMARY = {
+    4: {
+        "better": "A change of shape is decided before it ships: the new field is accepted, the rename is refused, and amounts in cents are caught by the data contract. Nothing wrong reaches the dashboard.",
+        "worse": "One more container. A release needs an order: the readers first. And the contract must be read and kept by two teams.",
+        "still_wrong": "We add up by the minute a message arrives, so a phone that was offline puts its money in the wrong minute. And every check is one call to Postgres per transaction.",
+    },
     3: {
         "better": "Every transaction counted once: after a crash, a rebalance, a store that is down, and the payment the app sends twice. A broken message is set aside, and the partition goes on.",
         "worse": "A reader is slower: each transaction is one more insert, and the scorecard says how much. More code, and a dead-letter queue that a person must read.",

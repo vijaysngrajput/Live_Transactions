@@ -64,7 +64,10 @@
    "milestone": 4,
    "name": "Schemas",
    "tools": "A schema registry",
-   "built": false
+   "built": true,
+   "better": "A change of shape is decided before it ships: the new field is accepted, the rename is refused, and amounts in cents are caught by the data contract. Nothing wrong reaches the dashboard.",
+   "worse": "One more container. A release needs an order: the readers first. And the contract must be read and kept by two teams.",
+   "still_wrong": "We add up by the minute a message arrives, so a phone that was offline puts its money in the wrong minute. And every check is one call to Postgres per transaction."
   },
   {
    "milestone": 5,
@@ -95,6 +98,10 @@
    "date": "2026-11-29"
   },
   "3": {
+   "on": "macOS 26.5.1, arm64, Python 3.12.11",
+   "date": "2026-11-29"
+  },
+  "4": {
    "on": "macOS 26.5.1, arm64, Python 3.12.11",
    "date": "2026-11-29"
   }
@@ -865,6 +872,328 @@
    "kind": "measured",
    "command": "uv run python -m scorecard measure --milestone 3",
    "note": "Is every broker up? Does every partition have a leader, and two copies in sync? Is every reader in the group? How big is the lag, per partition? Is the store up? Is a broker's disk full? How many messages are in the dead-letter queue, and why?"
+  },
+  {
+   "milestone": 4,
+   "factor": "correct",
+   "name": "lost",
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "A quiet day: nothing is stopped."
+  },
+  {
+   "milestone": 4,
+   "factor": "correct",
+   "name": "doubled",
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "The app still sends one payment twice, with the same id. The reader met it again 1 time, found its id already counted, and changed nothing."
+  },
+  {
+   "milestone": 4,
+   "factor": "correct",
+   "name": "wrong_minute",
+   "label": "Wrong minute",
+   "value": 5,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "The two phones that were offline. Still the minute of arrival: milestone 5."
+  },
+  {
+   "milestone": 4,
+   "factor": "correct",
+   "name": "releases",
+   "label": "The app's two releases: a new field at 12:30, a rename at 12:35",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --releases",
+   "note": "The registry accepted version 2, the new field with a default, and refused version 3, the rename: the release was stopped before any message was sent in it. Milestone 3's reader lost 472 to the rename.",
+   "lost": 0,
+   "doubled": 0,
+   "refused": [
+    3
+   ]
+  },
+  {
+   "milestone": 4,
+   "factor": "correct",
+   "name": "wrong_amount",
+   "label": "Cents sent in amount: dashboard cells with a wrong amount",
+   "value": 0,
+   "unit": "cells",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --releases --cents",
+   "note": "The data contract set aside 472 messages with the rule they broke, so no wrong amount reached the dashboard. Milestone 3 counted them all, 100 times too high: 115 wrong cells, and every check green. Fixed and sent again: lost 0, counted twice 0.",
+   "set_aside": 472,
+   "lost_after_fix": 0
+  },
+  {
+   "milestone": 4,
+   "factor": "correct",
+   "name": "order",
+   "label": "Wallets seen below zero because of a wrong order",
+   "value": 0,
+   "unit": "wallets",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "With the wallet as the key, as in milestone 2."
+  },
+  {
+   "milestone": 4,
+   "factor": "fresh",
+   "name": "middle",
+   "label": "The middle value",
+   "value": 0.7,
+   "unit": "seconds",
+   "kind": "measured",
+   "command": "uv run python -m drills.freshness --milestone 4",
+   "note": "Minutes 12:14 to 12:19 of the stream, played at real speed: 118 transactions. Three real readers, reading Avro."
+  },
+  {
+   "milestone": 4,
+   "factor": "fresh",
+   "name": "slowest_1_in_100",
+   "label": "The slowest 1 in 100",
+   "value": 146.52,
+   "unit": "seconds",
+   "kind": "measured",
+   "command": "uv run python -m drills.freshness --milestone 4",
+   "note": "A phone that was offline."
+  },
+  {
+   "milestone": 4,
+   "factor": "fast",
+   "name": "holds",
+   "label": "Keeps up at",
+   "value": 3000,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 4",
+   "note": "Three readers. Each one decodes Avro, checks the contract, counts once, and commits to Kafka every 50. The steps were 500, 1000, 1500, 2000, 3000, 4000."
+  },
+  {
+   "milestone": 4,
+   "factor": "fast",
+   "name": "falls_behind_at",
+   "label": "Falls behind at",
+   "value": 4000,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 4",
+   "note": "The same steps and the same rule as milestones 1 and 2."
+  },
+  {
+   "milestone": 4,
+   "factor": "fast",
+   "name": "backlog",
+   "label": "With a backlog waiting, three readers count",
+   "value": 2844,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 4 --drain",
+   "note": "30,000 messages were in the topic before the readers started. They needed 10.5 seconds."
+  },
+  {
+   "milestone": 4,
+   "factor": "fast",
+   "name": "backlog_one",
+   "label": "With the same backlog, one reader counts",
+   "value": 1499,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 4 --drain --readers 1",
+   "note": "One reader that decodes Avro, checks the contract and counts once: 20.0 seconds."
+  },
+  {
+   "milestone": 4,
+   "factor": "fast",
+   "name": "backlog_one_before",
+   "label": "The same backlog, one reader counting milestone 2's way",
+   "value": 1889,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 4 --drain --readers 1 --guarantee at-least-once",
+   "note": "No id check: 15.9 seconds. The difference with the row above is the price of counting once, measured on the same laptop, the same day."
+  },
+  {
+   "milestone": 4,
+   "factor": "survives",
+   "name": "stop_reader",
+   "label": "Stop the reader for 10 seconds",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m drills.stop_the_reader --milestone 4",
+   "note": "All three readers are stopped. Kafka keeps what they missed.",
+   "lost": 0,
+   "doubled": 0
+  },
+  {
+   "milestone": 4,
+   "factor": "survives",
+   "name": "crash_reader",
+   "label": "Crash the reader 3 times, between its two lines",
+   "value": "counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m drills.crash_the_reader --milestone 4",
+   "note": "Each crash still reads again what was not committed: 63 messages were met again in all. Their ids were already counted, so nothing changed. Milestone 2: 62, and the payment sent twice.",
+   "lost": 0,
+   "doubled": 0,
+   "seen_again": 63
+  },
+  {
+   "milestone": 4,
+   "factor": "survives",
+   "name": "reader_joins",
+   "label": "A second reader joins the group",
+   "value": "counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill a-reader-joins",
+   "note": "The rebalance still hands work in hand to the other reader: 13 messages met again, none counted again.",
+   "lost": 0,
+   "doubled": 0,
+   "seen_again": 13
+  },
+  {
+   "milestone": 4,
+   "factor": "survives",
+   "name": "broken_message",
+   "label": "One message is not valid",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill a-broken-message --replay-fixed",
+   "note": "The message went to the dead-letter queue with its reason (1 set aside), and the partition went on. The fixed payment was sent again by hand (1) and counted once. Before the fix: 1 never counted.",
+   "lost": 0,
+   "doubled": 0,
+   "set_aside": 1
+  },
+  {
+   "milestone": 4,
+   "factor": "survives",
+   "name": "stop_store",
+   "label": "Stop the store",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m drills.stop_the_store --milestone 4",
+   "note": "Postgres was down for 23.3 seconds, on real time. The readers waited and tried again. Started again by hand: 0. This drill plays the 1,561 without the payment sent twice.",
+   "lost": 0,
+   "doubled": 0
+  },
+  {
+   "milestone": 4,
+   "factor": "survives",
+   "name": "stop_broker",
+   "label": "Stop the broker",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m drills.stop_the_broker --milestone 4",
+   "note": "The container of broker 2 was stopped for 26.6 seconds, on real time. Broker 1 has a copy of every partition. Both run on one laptop: no disk was broken.",
+   "lost": 0,
+   "doubled": 0
+  },
+  {
+   "milestone": 4,
+   "factor": "cost",
+   "name": "message_bytes",
+   "label": "One message, on average",
+   "value": 92,
+   "unit": "bytes",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 4",
+   "note": "In Avro, with the schema id in front. The same message in JSON, as milestones 1 to 3 sent it: 223 bytes. Avro carries no field names.",
+   "json_bytes": 223
+  },
+  {
+   "milestone": 4,
+   "factor": "cost",
+   "name": "containers",
+   "label": "Containers",
+   "value": 5,
+   "unit": "containers",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 4",
+   "note": "Milestone 3's four, and the schema registry."
+  },
+  {
+   "milestone": 4,
+   "factor": "cost",
+   "name": "memory",
+   "label": "Memory",
+   "value": 1880,
+   "unit": "MB",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 4",
+   "note": "kafka-1 603 MB, kafka-2 427 MB, store 32 MB, dashboard 295 MB, schemas 310 MB. And three readers of 71 MB each."
+  },
+  {
+   "milestone": 4,
+   "factor": "cost",
+   "name": "disk",
+   "label": "Disk, for the 90 minutes",
+   "value": 792,
+   "unit": "kB",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 4",
+   "note": "The topic is 456 kB, on both brokers together. The three tables are 336 kB: one row per transaction id is new."
+  },
+  {
+   "milestone": 4,
+   "factor": "cost",
+   "name": "cloud",
+   "label": "In a cloud, per month",
+   "value": 42.92,
+   "unit": "US dollars",
+   "kind": "estimate",
+   "command": "",
+   "note": "The same servers as milestone 3: the registry is small, and runs beside the store. Three small cloud servers (AWS EC2 t4g.small: two brokers, and one for the store and the board) and one smaller (t4g.micro, for the readers), running all month: 0.0588 dollars an hour x 730 hours. The prices are from a third-party page that lists AWS prices: 0.0168 dollars an hour for t4g.small and 0.0084 for t4g.micro. The page does not name the region. Disks and network are not in the sum. A real cluster has three brokers or more.",
+   "link": "https://instances.vantage.sh/aws/ec2/t4g.small",
+   "date": "2026-11-28"
+  },
+  {
+   "milestone": 4,
+   "factor": "effort",
+   "name": "moving_parts",
+   "label": "Moving parts",
+   "value": 7,
+   "unit": "parts",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 4",
+   "note": "The sender, kafka broker 1, which is also the controller, kafka broker 2, three readers in one group, the store, postgres, the dashboard, grafana, the schema registry."
+  },
+  {
+   "milestone": 4,
+   "factor": "effort",
+   "name": "lines",
+   "label": "Lines of our own code",
+   "value": 469,
+   "unit": "lines",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 4",
+   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, replay.py, scripts.py, schemas.py, registry.py. Comments and empty lines are left out."
+  },
+  {
+   "milestone": 4,
+   "factor": "effort",
+   "name": "on_call",
+   "label": "Things on-call must check",
+   "value": 8,
+   "unit": "checks",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 4",
+   "note": "Is every broker up? Does every partition have a leader, and two copies in sync? Is every reader in the group? How big is the lag, per partition? Is the store up? Is a broker's disk full? How many messages are in the dead-letter queue, and why? Is the schema registry up, and did the last release pass it?"
   }
  ]
 }
