@@ -20,7 +20,7 @@ from compare.compare import compare
 from generator import planted
 from generator import play as stream
 from marigold_pipeline import kafka_tools, objectstore
-from marigold_pipeline.config import STORE, Space, space
+from marigold_pipeline.config import PARTITIONS, STORE, Space, space
 from marigold_pipeline.job import Job
 from marigold_pipeline.sender import Sender
 from marigold_pipeline.store import make_tables, write_minutes
@@ -109,8 +109,6 @@ def play(
         return Job(where, guard_clock, trigger="0 seconds", on_batch=on_batch).start()
 
     sender = Sender(where, version=2)
-    wallet_of: dict[str, str] = {}
-    quiet_wallets: set[str] | None = None
     job = start()
     minute = None
     for message in messages:
@@ -140,17 +138,12 @@ def play(
             drill == "a-quiet-partition"
             and planted.QUIET_FROM <= message.sent_time < planted.QUIET_UNTIL
         ):
-            if quiet_wallets is None:  # the wallets whose messages go to the quiet partition
-                quiet_wallets = {
-                    wallet_of[t]
-                    for t, p in sender.partition_of.items()
-                    if p == planted.QUIET_PARTITION
-                }
-            if message.wallet_id in quiet_wallets:
+            # the partition the wallet's key hashes to: known before the message is sent, so a
+            # wallet that first sends inside the quiet ten minutes is held back too
+            if kafka_tools.partition_for(message.wallet_id, PARTITIONS) == planted.QUIET_PARTITION:
                 run.held.append(message)
                 run.sent += 1
                 continue
-        wallet_of[message.transaction_id] = message.wallet_id
         sender.send(message)
         run.sent += 1
     sender.flush()

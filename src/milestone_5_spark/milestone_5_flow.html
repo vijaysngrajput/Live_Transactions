@@ -18797,7 +18797,7 @@
      }
     },
     {
-     "caption": "Partition 0 gets nothing from 12:40 to 12:50, then all of it at once. A Spark query keeps one watermark across all its partitions, and the other two partitions moved it on. Of the 83 held messages, 48 were older than it when they arrived, and were dropped.",
+     "caption": "Partition 0 gets nothing from 12:40 to 12:50, then all of it at once. A Spark query keeps one watermark across all its partitions, and the other two partitions moved it on. Of the 86 held messages, 51 were older than it when they arrived, and were dropped.",
      "tapes": [
       {
        "cells": [
@@ -18854,8 +18854,8 @@
      ],
      "shows": {
       "title": "Dropped from the quiet partition",
-      "value": "48",
-      "sub": "of 83 held back",
+      "value": "51",
+      "sub": "of 86 held back",
       "tone": "bad"
      },
      "dots": [],

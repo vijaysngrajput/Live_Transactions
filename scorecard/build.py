@@ -355,6 +355,15 @@ SPARK_SERVERS = {
 }
 
 
+def spark_quiet_partition_row(code, quiet, space: str) -> dict:
+    """Milestone 5's quiet partition: its own function, so it can be measured again alone."""
+    play = "uv run python -m marigold_pipeline play"
+    quiet_partition = code.play(where=space, drill="a-quiet-partition")
+    dropped = quiet_partition.result["lost"] - quiet.result["lost"]
+    return _row(5, "correct", "quiet_partition", "Partition 0 gets nothing for ten minutes, then all at once: dropped", dropped, "transactions", command=play + " --drill a-quiet-partition",
+                note=f"{len(quiet_partition.held)} messages were held back: every message whose wallet's key hashes to partition 0, from 12:40 to 12:50. A Spark query keeps one watermark across all the partitions it reads, and the other partitions moved it on: those older than it when they arrived were dropped. Planted case 12.", held=len(quiet_partition.held))  # fmt: skip
+
+
 def measure_milestone_5(quick: bool = False) -> list[dict]:
     """Every row of milestone 5. It needs: docker compose --profile m5 up -d"""
     code = milestones.load(5)
@@ -376,10 +385,7 @@ def measure_milestone_5(quick: bool = False) -> list[dict]:
     jump = dict(naive.watermarks).get("12:10") or ""
     rows.append(_row(m, "correct", "wrong_clock", "One phone's clock two hours ahead, with no clock rule: lost", naive.result["lost"], "transactions", command=play + " --naive-clock",
                      note=f"At 12:10 on the stream's clock the watermark jumped to {jump[11:16]}: the phone's 14:10, less five minutes. Every honest payment after it was late, and dropped. With the rule: {aside} set aside, the rest counted."))  # fmt: skip
-    quiet_partition = code.play(where=space, drill="a-quiet-partition")
-    dropped = quiet_partition.result["lost"] - quiet.result["lost"]
-    rows.append(_row(m, "correct", "quiet_partition", "Partition 0 gets nothing for ten minutes, then all at once: dropped", dropped, "transactions", command=play + " --drill a-quiet-partition",
-                     note=f"{len(quiet_partition.held)} messages were held back. A Spark query keeps one watermark across all the partitions it reads, and the other partitions moved it on: those older than it when they arrived were dropped. Planted case 12.", held=len(quiet_partition.held)))  # fmt: skip
+    rows.append(spark_quiet_partition_row(code, quiet, space))
 
     fresh = measure.freshness(speed=20.0 if quick else 1.0)
     command = "uv run python -m drills.freshness --milestone 5"
@@ -447,6 +453,18 @@ FLINK_SERVERS = {
 }
 
 
+def flink_cost_rows(m: int, cost: dict, command: str) -> list[dict]:
+    """Milestone 6's containers, memory and disk, from measure.cost(): its own function, so it can be measured again alone."""
+    rows = []
+    parts = ", ".join(f"{name.replace('marigold-', '')} {mb} MB" for name, mb in cost["container_memory_mb"].items())
+    rows.append(_row(m, "cost", "containers", "Containers", cost["containers"], "containers", command=command, note="Milestone 5's six, and the Flink JobManager and TaskManager. Spark is gone."))
+    rows.append(_row(m, "cost", "memory", "Memory", cost["memory_mb"], "MB", command=command, note=f"{parts}.", flink_mb=cost["container_memory_mb"].get("marigold-flink-jm", 0) + cost["container_memory_mb"].get("marigold-flink-tm", 0)))
+    disk = cost["topic_kb_on_both_brokers"] + cost["tables_kb"] + cost["checkpoint_kb"]
+    rows.append(_row(m, "cost", "disk", "Disk, for the 90 minutes", disk, "kB", command=command,
+                     note=f"The topic is {cost['topic_kb_on_both_brokers']} kB on both brokers together. The tables are {cost['tables_kb']} kB. The newest checkpoint was {cost['checkpoint_kb']} kB, as Flink reported it while the job ran; {cost['checkpoints_completed']} were completed, every five seconds. A cancelled job's checkpoints are deleted.", checkpoint_kb=cost["checkpoint_kb"]))  # fmt: skip
+    return rows
+
+
 def measure_milestone_6(quick: bool = False) -> list[dict]:
     """Every row of milestone 6. It needs: docker compose --profile m6 up -d"""
     code = milestones.load(6)
@@ -482,7 +500,7 @@ def measure_milestone_6(quick: bool = False) -> list[dict]:
 
     fresh = measure.freshness(speed=20.0 if quick else 1.0)
     command = "uv run python -m drills.freshness --milestone 6"
-    rows.append(_row(m, "fresh", "middle", "The middle value", fresh["middle_seconds"], "seconds", command=command, note=f"Minutes {fresh['from']} to {fresh['to']} of the stream, played at real speed: {fresh['transactions']} payments. One event at a time."))
+    rows.append(_row(m, "fresh", "middle", "The middle value", fresh["middle_seconds"], "seconds", command=command, note=f"Minutes {fresh['from']} to {fresh['to']} of the stream, played at real speed: {fresh['transactions']} payments, after the morning was sent first so the wallets have their balances. One event at a time."))
     rows.append(_row(m, "fresh", "slowest_1_in_100", "The slowest 1 in 100", fresh["slowest_1_in_100_seconds"], "seconds", command=command, note="A phone that was offline."))
 
     load = measure.load(rates=(250, 500), seconds=3.0) if quick else measure.load()
@@ -513,14 +531,8 @@ def measure_milestone_6(quick: bool = False) -> list[dict]:
         rows.append(_row(m, "survives", "stop_broker", "Stop the broker", f"lost {broker['lost']}, counted twice {broker['doubled']}", "transactions", command="uv run python -m drills.stop_the_broker --milestone 6",
                          note=f"The container of broker 2 was stopped for {broker['down_seconds']} seconds, on real time. Restarts: {broker['job_restarts']}.", lost=broker["lost"], doubled=broker["doubled"]))  # fmt: skip
 
-    cost = measure.cost()
     command = "uv run python -m scorecard measure --milestone 6"
-    parts = ", ".join(f"{name.replace('marigold-', '')} {mb} MB" for name, mb in cost["container_memory_mb"].items())
-    rows.append(_row(m, "cost", "containers", "Containers", cost["containers"], "containers", command=command, note="Milestone 5's six, and the Flink JobManager and TaskManager. Spark is gone."))
-    rows.append(_row(m, "cost", "memory", "Memory", cost["memory_mb"], "MB", command=command, note=f"{parts}.", flink_mb=cost["container_memory_mb"].get("marigold-flink-jm", 0) + cost["container_memory_mb"].get("marigold-flink-tm", 0)))
-    disk = cost["topic_kb_on_both_brokers"] + cost["tables_kb"] + cost["checkpoint_kb"]
-    rows.append(_row(m, "cost", "disk", "Disk, for the 90 minutes", disk, "kB", command=command,
-                     note=f"The topic is {cost['topic_kb_on_both_brokers']} kB on both brokers together. The tables are {cost['tables_kb']} kB. The checkpoints are {cost['checkpoint_kb']} kB in {cost['checkpoint_files']} files: {cost['checkpoints_completed']} were completed, every five seconds, and Flink keeps only the newest.", checkpoint_kb=cost["checkpoint_kb"]))  # fmt: skip
+    rows += flink_cost_rows(m, measure.cost(), command)
     monthly = round(FLINK_SERVERS["dollars_per_hour"] * FLINK_SERVERS["hours_per_month"], 2)
     rows.append(_row(m, "cost", "cloud", "In a cloud, per month", monthly, "US dollars", kind="estimate", note=f"{FLINK_SERVERS['what']}: {FLINK_SERVERS['dollars_per_hour']:.4f} dollars an hour x {FLINK_SERVERS['hours_per_month']} hours. {FLINK_SERVERS['note']}", link=FLINK_SERVERS["link"], date=FLINK_SERVERS["date"]))
 
@@ -531,7 +543,7 @@ def measure_milestone_6(quick: bool = False) -> list[dict]:
     return rows
 
 
-MEASURERS = {1: measure_milestone_1, 2: measure_milestone_2, 3: measure_milestone_3, 4: measure_milestone_4, 5: measure_milestone_5}
+MEASURERS = {1: measure_milestone_1, 2: measure_milestone_2, 3: measure_milestone_3, 4: measure_milestone_4, 5: measure_milestone_5, 6: measure_milestone_6}  # 7 is added when it is measured
 
 SUMMARY = {
     6: {

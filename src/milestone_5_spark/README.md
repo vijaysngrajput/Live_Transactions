@@ -64,7 +64,7 @@ Each Spark query keeps one watermark across all the partitions it reads: the lat
 | Two payments forty minutes late (planted case 11) | Dropped past the watermark, in silence |
 | One phone's clock two hours ahead, with no clock rule (planted case 13) | The watermark jumped to 14:05. **926** transactions lost |
 | The same, with the clock rule: an event cannot happen after it was sent | 2 set aside with the reason, the rest counted |
-| Partition 0 gets nothing for ten minutes, then all of it (planted case 12) | **48** of 83 held messages dropped: the other partitions had moved the watermark on |
+| Partition 0 gets nothing for ten minutes, then all of it (planted case 12) | **51** of 86 held messages dropped: the other partitions had moved the watermark on |
 
 ## What changed, and what it cost
 

@@ -137,3 +137,31 @@ def lag(space: Space) -> list[dict]:
         return rows
     finally:
         looker.close()
+
+
+def murmur2(data: bytes) -> int:
+    """Kafka's murmur2 hash of a key, as its Java client and librdkafka's murmur2_random compute it."""
+    m, h = 0x5BD1E995, (0x9747B28C ^ len(data)) & 0xFFFFFFFF
+    for i in range(len(data) // 4):
+        k = int.from_bytes(data[i * 4 : i * 4 + 4], "little")
+        k = (k * m) & 0xFFFFFFFF
+        k ^= k >> 24
+        k = (k * m) & 0xFFFFFFFF
+        h = ((h * m) & 0xFFFFFFFF) ^ k
+    rest, tail = len(data) % 4, len(data) & ~3
+    if rest == 3:
+        h ^= data[tail + 2] << 16
+    if rest >= 2:
+        h ^= data[tail + 1] << 8
+    if rest >= 1:
+        h ^= data[tail]
+        h = (h * m) & 0xFFFFFFFF
+    h ^= h >> 13
+    h = (h * m) & 0xFFFFFFFF
+    h ^= h >> 15
+    return h - (1 << 32) if h >= 1 << 31 else h
+
+
+def partition_for(key: str, partitions: int) -> int:
+    """The partition Kafka gives a message with this key: known before it is sent."""
+    return (murmur2(key.encode()) & 0x7FFFFFFF) % partitions
