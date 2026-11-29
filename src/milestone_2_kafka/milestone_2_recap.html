@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milestone 2 recap: Kafka, one log and many readers</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f4ef; --surface: #fffdf9; --ink: #1d2327; --muted: #5c6670; --line: #d9d4c8;
+    --accent: #0f6b5c; --accent-ink: #ffffff; --accent-soft: #dcefe9;
+    --neg: #a23b2a; --neg-soft: #f6e1dc; --pos: #1f6f43; --pos-soft: #dff0e5;
+    --warn: #8a5a00; --warn-soft: #f7ebcf; --tag-bg: #ecebe4;
+    --shadow: 0 1px 2px rgba(29, 35, 39, .06), 0 6px 18px rgba(29, 35, 39, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #14181a; --surface: #1c2226; --ink: #e8e6e1; --muted: #9aa4ab; --line: #2e373c;
+      --accent: #5fc5b0; --accent-ink: #0d1f1c; --accent-soft: #1d3a35;
+      --neg: #e58a78; --neg-soft: #3a2420; --pos: #7fd0a0; --pos-soft: #1d3527;
+      --warn: #e2b85c; --warn-soft: #3a3019; --tag-bg: #262e33;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .page { max-width: 980px; margin: 0 auto; padding: 36px 24px 64px; }
+  .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0 0 8px; font: 600 38px/1.12 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
+  h2 { margin: 0 0 6px; font: 600 26px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
+  h3 { margin: 0 0 4px; font-size: 16px; }
+  p { margin: 0 0 12px; }
+  .lede { max-width: 62ch; color: var(--muted); font-size: 17px; }
+  .num { font-variant-numeric: tabular-nums; }
+  a { color: var(--accent); }
+  code { font: 13.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* Jump links */
+  .nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; margin: 22px -8px 0; padding: 10px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .nav a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 500; text-decoration: none; }
+  .nav a:hover, .nav a.on { border-color: var(--accent); }
+  .nav a.on { background: var(--accent); color: var(--accent-ink); }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  section { padding: 44px 0 6px; scroll-margin-top: 56px; }
+  .kicker { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+  /* Things slide up as they come into view. They are never hidden, so the page reads without JavaScript. */
+
+  /* The result of the milestone, in three numbers. No boxes: the numbers carry it. */
+  .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .results b { display: block; font: 600 46px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .results .bad b { color: var(--neg); } .results .good b { color: var(--pos); }
+  .results span { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .made { margin: 16px 0 0; color: var(--muted); font-size: 13.5px; }
+  .made b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  blockquote { margin: 14px 0 18px; padding: 14px 18px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 12px 12px 0; font: 500 18px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .card { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .card .a { display: block; margin: 4px 0 2px; font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card small { color: var(--muted); }
+
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td.r, th.r { text-align: right; white-space: nowrap; }
+  tr.bad td { background: var(--neg-soft); }
+  tr.good td { background: var(--pos-soft); }
+  td.flag { font-weight: 600; }
+  tr.bad td.flag { color: var(--neg); }
+  td.factor, td.value { font-weight: 600; white-space: nowrap; }
+  td.note { color: var(--muted); font-size: 13.5px; }
+  .est { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 11px; font-weight: 600; }
+
+  /* The pipeline, drawn twice: the same picture as the flow page, standing still */
+  .scene-title { margin: 18px 0 2px; font-size: 14px; font-weight: 600; }
+  .scene-title span { font-weight: 400; color: var(--muted); }
+  .scene { margin: 0; padding: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .scene.fault { border-color: var(--neg); } .scene.fixed { border-color: var(--pos); }
+  .scene svg { display: block; width: 100%; height: auto; font-family: inherit; }
+  .scene svg .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .later { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+  .orders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .orders figure { margin: 0; }
+  .orders figcaption { margin-top: 6px; font-size: 14px; }
+  .orders figcaption b { display: block; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  ul.plain { margin: 6px 0 0; padding-left: 18px; }
+
+  .versus { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .versus .bad { border-color: var(--neg); background: var(--neg-soft); }
+  .versus .good { border-color: var(--pos); background: var(--pos-soft); }
+  .versus .bad h3 { color: var(--neg); }
+  .versus .good h3 { color: var(--pos); }
+  .three { grid-template-columns: 1fr 1fr 1fr; }
+
+  pre { margin: 8px 0 0; padding: 12px 14px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  ol.learned { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 10px; }
+  ol.learned li { counter-increment: n; position: relative; padding: 12px 16px 12px 56px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  ol.learned li::before { content: counter(n); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  ol.learned b { display: block; }
+  ol.learned span { color: var(--muted); }
+
+  .words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .word { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .word b { color: var(--accent); }
+  .word span { display: block; font-size: 14px; }
+
+  details.quiz { margin-top: 10px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  details.quiz summary { cursor: pointer; font-weight: 600; }
+  details.quiz p { margin: 8px 0 0; color: var(--muted); }
+  details.quiz[open] { border-color: var(--accent); }
+
+  .wrong { margin-top: 14px; padding: 16px 20px; border: 1px solid var(--neg); border-radius: 12px; background: var(--neg-soft); }
+  .wrong b { display: block; color: var(--neg); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  .wrong span { font: 600 20px/1.35 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .btn { margin-top: 6px; padding: 7px 14px; font: inherit; font-weight: 500; color: var(--bg); background: var(--ink); border: 1px solid var(--ink); border-radius: 8px; cursor: pointer; }
+  .next { margin-top: 14px; padding: 18px 20px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; }
+  .foot { margin: 40px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 760px) {
+    .page { padding: 24px 16px 48px; }
+    h1 { font-size: 29px; } h2 { font-size: 22px; }
+    .results, .orders { grid-template-columns: minmax(0, 1fr); }
+    .versus, .words, .two, .three { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="eyebrow">Milestone 2 of 7 · recap</p>
+    <h1>Kafka: one log, many readers</h1>
+    <p class="lede">Milestone 1 left Marigold Pay's whole day in one file, read by one script. You replaced the file with Kafka: a log that is kept on two brokers, split in three, and shared by three readers. Here is what you did, what you learned, and what is still wrong.</p>
+    <div class="results">
+      <div class="bad"><b class="num" data-k="order.below_no_key"></b><span>of 120 wallets seen below zero, when the messages are sent with no key</span></div>
+      <div class="good"><b class="num" data-k="order.below_key"></b><span>because of order, with the wallet as the key. Fixed in this milestone</span></div>
+      <div class="bad"><b class="num" data-k="crash.doubled"></b><span>transactions counted twice by three crashes. In milestone 1 it was 3. Not fixed yet</span></div>
+    </div>
+    <p class="made"><b data-k="numbers.notebooks"></b> lab notebooks · <b data-k="numbers.tests"></b> tests · <b data-k="numbers.drills"></b> drills · <b data-k="numbers.words"></b> new words · Docker: 4 containers</p>
+  </header>
+
+  <nav class="nav" aria-label="Sections">
+    <a href="#asked">1. Was wrong</a>
+    <a href="#built">2. Built</a>
+    <a href="#key">3. The key</a>
+    <a href="#commit">4. The commit</a>
+    <a href="#broken">5. The broken message</a>
+    <a href="#runs">6. Every run</a>
+    <a href="#scorecard">7. Scorecard</a>
+    <a href="#learned">8. Learned</a>
+    <a href="#words">9. Words</a>
+    <a href="#quiz">10. Quiz</a>
+    <a href="#wrong">11. Still wrong</a>
+    <a href="#setup">Set up</a>
+  </nav>
+
+  <section id="asked">
+    <p class="kicker">1 · What was still wrong</p>
+    <h2>The whole company stood on one file</h2>
+    <p><b>Why this milestone exists.</b> Milestone 1 ended with this line:</p>
+    <blockquote data-k="was_wrong"></blockquote>
+    <p>The payments lead still asks the same question: <i data-k="question"></i> "Can I trust it" now also means: is it still right when a disk dies, when a reader stops, and when we add readers because it is busy?</p>
+  </section>
+
+  <section id="built">
+    <p class="kicker">2 · What you built</p>
+    <h2>The same pipeline, drawn twice</h2>
+    <p>The same five places as in every milestone: phones, transport, processor, store, dashboard. Three of them changed.</p>
+    <p class="scene-title">Where milestone 1 left it. <span>One file on one disk, and one reader.</span></p>
+    <figure class="scene fault" id="scene-before"></figure>
+    <p class="scene-title">Where this milestone leaves it. <span>Kafka: one topic, three partitions, two brokers. Three readers in one group. Postgres, and a Grafana board.</span></p>
+    <figure class="scene fixed" id="scene-after"></figure>
+    <p class="later" id="strips"></p>
+    <div class="two" style="margin-top:14px">
+      <div class="card"><h3>Kafka is the file of milestone 1, with four things added</h3>
+        <ul class="plain"><li>Two brokers: the log survives one of them</li><li>Three partitions: three readers can share the work</li><li>A consumer group: each partition has exactly one reader</li><li>An offset per group: another team reads the same log from its own place</li></ul></div>
+      <div class="card"><h3>What you already knew</h3>
+        <ul class="plain"><li>A partition is a log: only added to, never eaten</li><li>An offset is the reader's place</li><li>A commit is saving the place</li><li>Lag is "how many lines is the reader behind?"</li></ul></div>
+    </div>
+    <p style="margin-top:14px"><b>The outcome.</b> A stopped broker loses nothing, three readers share the work, and one wallet stays in order. Open the <a href="milestone_2_flow.html">flow page</a> to watch the same pipeline running, on real transactions.</p>
+  </section>
+
+  <section id="key">
+    <p class="kicker">3 · The key</p>
+    <h2>A payment counted before the top-up that paid for it</h2>
+    <p>Wallet <span data-k="order.wallet"></span> adds <span data-k="order.top_up"></span>, and 1.2 seconds later it pays <span data-k="order.payment"></span>. Order is kept inside one partition, and nowhere else. So everything depends on where the two messages land.</p>
+    <div class="versus">
+      <div class="card bad"><h3>With no key</h3><span class="a" data-k="order.lowest_no_key"></span><small>The two messages are in partitions <span id="pair"></span>. The reader of the top-up is ten seconds behind. <span data-k="order.below_no_key"></span> of 120 wallets are seen below zero</small></div>
+      <div class="card good"><h3>With the wallet as the key</h3><span class="a">never below zero</span><small>Both messages are in partition <span data-k="order.partition_key"></span>, one behind the other. Ten seconds late for this wallet, and never wrong</small></div>
+    </div>
+    <p style="margin-top:14px">The price of a key: the partitions are only as even as the keys. With the wallet as the key the three partitions hold <b id="sizes"></b> messages.</p>
+  </section>
+
+  <section id="commit">
+    <p class="kicker">4 · The commit</p>
+    <h2>The two lines are now fifty messages apart</h2>
+    <p>The reader still counts, and then tells Kafka how far it is. Telling Kafka is a commit, and it is a call over the network, so it is done after every <span data-k="crash.commit_every"></span> messages. Everything counted since the last commit is read again after a crash.</p>
+    <div class="versus three">
+      <div class="card bad"><h3>Three crashes</h3><span class="a"><span data-k="crash.doubled"></span> counted twice</span><small id="each"></small></div>
+      <div class="card bad"><h3>A second reader joins</h3><span class="a"><span data-k="join.doubled"></span> counted twice</span><small>A rebalance. Partition <span id="moved"></span> moves to the new reader, and everybody starts from the last commit</small></div>
+      <div class="card bad"><h3>The app sends a payment twice</h3><span class="a">1 counted twice</span><small><span data-k="resend.id"></span>, <span data-k="resend.amount"></span>, the same id, four seconds apart. Wallet <span data-k="resend.wallet"></span> is seen at <span data-k="resend.lowest"></span>. On every run</small></div>
+    </div>
+    <p style="margin-top:14px">Three different causes, one result. Committing after every message would bring a crash back to 1, and make every message slower. It would still not be 0.</p>
+  </section>
+
+  <section id="broken">
+    <p class="kicker">5 · The broken message</p>
+    <h2>One message stops a third of the dashboard</h2>
+    <p>At 12:27:07 a phone sends a message that is cut off after <span data-k="broken.characters"></span> characters. It lands in partition <span data-k="broken.partition"></span>. The reader of that partition cannot read it, and stops. It is started again, reads from its last commit, and stops on the same message.</p>
+    <div class="versus">
+      <div class="card bad"><h3>Behind the broken message</h3><span class="a"><span data-k="broken.lost"></span> never counted</span><small>Every later message of partition <span data-k="broken.partition"></span> waits for ever. The other two partitions are fine</small></div>
+      <div class="card bad"><h3>By restarting</h3><span class="a"><span data-k="broken.doubled"></span> counted twice</span><small>Each of the three restarts counts the messages before it again</small></div>
+    </div>
+  </section>
+
+  <section id="runs">
+    <p class="kicker">6 · Every run of the milestone</p>
+    <h2>The same stream, seven ways</h2>
+    <p>Each row is the whole stream of <span data-k="numbers.sent"></span> messages, played once through Kafka, and held against the answer key by the compare script.</p>
+    <div class="table-wrap"><table><thead><tr><th>The pipeline</th><th>The drill</th><th class="r">Counted</th><th class="r">Lost</th><th class="r">Counted twice</th><th class="r">Wallets below zero</th></tr></thead><tbody id="run-rows"></tbody></table></div>
+    <p style="margin-top:12px">Every "counted twice" has 1 in it that is no drill at all: the payment the app sends twice. And 5 payments are still in the wrong minute on every run. Milestone 5 is about that.</p>
+  </section>
+
+  <section id="scorecard">
+    <p class="kicker">7 · The scorecard</p>
+    <h2>Better in one place, worse in two</h2>
+    <p>The same six factors as in milestone 1. A milestone is allowed to make a factor worse, and this one does.</p>
+    <div class="table-wrap"><table><thead><tr><th>Factor</th><th>What was measured</th><th>Value</th><th>Note</th></tr></thead><tbody id="score-rows"></tbody></table></div>
+  </section>
+
+  <section id="learned">
+    <p class="kicker">8 · What you learned</p>
+    <h2>Five things</h2>
+    <ol class="learned" id="learned-list"></ol>
+  </section>
+
+  <section id="words">
+    <p class="kicker">9 · New words</p>
+    <h2>Words you can now explain</h2>
+    <div class="words" id="word-list"></div>
+    <p style="margin-top:12px">Each word has an interview line in the project's <a href="../../GLOSSARY.md">glossary</a>.</p>
+  </section>
+
+  <section id="quiz">
+    <p class="kicker">10 · Three questions</p>
+    <h2>What would you say?</h2>
+    <p>Answer in your head first. Then open the answer.</p>
+    <div id="quiz-list"></div>
+  </section>
+
+  <section id="wrong">
+    <p class="kicker">11 · What is still wrong</p>
+    <h2>Counted twice, four ways. Stopped, one way</h2>
+    <p>A crash, a rebalance, a restart after the store was down, and the app's own retry all end with a transaction counted twice. And one message that cannot be read stops everything behind it.</p>
+    <div class="wrong"><b>Still wrong</b><span data-k="still_wrong"></span></div>
+    <div class="next"><b>Next:</b> <span data-k="next"></span></div>
+  </section>
+
+  <section id="setup">
+    <p class="kicker">Set up</p>
+    <h2>What this milestone needs</h2>
+    <p>Git, Python 3.12 or later, <a href="https://docs.astral.sh/uv/">uv</a>, and <b>Docker</b>, with 4 GB of memory given to it. No API key, no cloud account, no AI. The milestone's README installs Docker with you, step by step, on macOS, Windows and Linux.</p>
+    <h3 style="margin-top:14px">From the project folder</h3>
+    <pre>uv sync                               # makes the virtual environment
+docker compose --profile m2 up -d     # two Kafka brokers, Postgres and Grafana</pre>
+    <h3 style="margin-top:14px">From this milestone's folder</h3>
+    <pre>uv run python -m marigold_pipeline play                                     # a quiet day: lost 0
+uv run python -m marigold_pipeline play --no-key --drill stop-one-reader    # 99 wallets below zero
+uv run python -m marigold_pipeline play --drill stop-one-reader             # 0 because of order
+uv run python -m marigold_pipeline lag                                      # how far behind the readers are
+uv run pytest                                                               # this milestone's tests</pre>
+    <p style="margin-top:10px">The board is at <code>http://localhost:3050</code>. When you are done: <code>docker compose --profile m2 down</code>.</p>
+  </section>
+
+  <p class="foot">Every number on this page is written by <code>marigold_pipeline/flow_data.py</code> from real runs of this milestone's code against Kafka, and a test checks that they still match. All data is fictional. Marigold Pay does not exist.</p>
+</div>
+
+<script type="application/json" id="page-data">
+{
+ "question": "How much money moved in the last minute, how old is that number, and can I trust it?",
+ "was_wrong": "One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die.",
+ "order": {
+  "wallet": "W090",
+  "top_up": "$50.00",
+  "payment": "$36.40",
+  "lowest_no_key": "-$34.60",
+  "below_no_key": 99,
+  "below_key": 0,
+  "partitions_no_key": [
+   1,
+   2
+  ],
+  "partition_key": 2
+ },
+ "resend": {
+  "id": "W011-0004",
+  "amount": "$15.95",
+  "lowest": "-$15.31",
+  "wallet": "W011"
+ },
+ "crash": {
+  "doubled": 62,
+  "crashes": 3,
+  "commit_every": 50,
+  "each": [
+   6,
+   23,
+   33
+  ],
+  "in_milestone_1": 3
+ },
+ "join": {
+  "doubled": 12,
+  "moved": [
+   2
+  ]
+ },
+ "broken": {
+  "lost": 254,
+  "doubled": 144,
+  "partition": 0,
+  "characters": 58,
+  "compare_says": [
+   147,
+   38
+  ]
+ },
+ "partitions": [
+  602,
+  485,
+  474
+ ],
+ "runs": [
+  {
+   "what": "The wallet is the key",
+   "drill": "A quiet day",
+   "counted": 1562,
+   "lost": 0,
+   "doubled": 1,
+   "wrong_minute": 5,
+   "below": 1
+  },
+  {
+   "what": "No key",
+   "drill": "One reader of three is stopped for ten seconds",
+   "counted": 1562,
+   "lost": 0,
+   "doubled": 1,
+   "wrong_minute": 5,
+   "below": 99,
+   "bad": true
+  },
+  {
+   "what": "The wallet is the key",
+   "drill": "One reader of three is stopped for ten seconds",
+   "counted": 1562,
+   "lost": 0,
+   "doubled": 1,
+   "wrong_minute": 5,
+   "below": 1,
+   "good": true
+  },
+  {
+   "what": "The wallet is the key",
+   "drill": "All three readers are stopped for ten seconds",
+   "counted": 1562,
+   "lost": 0,
+   "doubled": 1,
+   "wrong_minute": 5,
+   "below": 1,
+   "good": true
+  },
+  {
+   "what": "Commit every 50",
+   "drill": "A reader crashes three times",
+   "counted": 1624,
+   "lost": 0,
+   "doubled": 63,
+   "wrong_minute": 5,
+   "below": 19,
+   "bad": true
+  },
+  {
+   "what": "A real consumer group",
+   "drill": "A second reader joins",
+   "counted": 1574,
+   "lost": 0,
+   "doubled": 13,
+   "wrong_minute": 5,
+   "below": null,
+   "bad": true
+  },
+  {
+   "what": "The wallet is the key",
+   "drill": "One message is cut off",
+   "counted": 1452,
+   "lost": 254,
+   "doubled": 145,
+   "wrong_minute": 5,
+   "below": 13,
+   "bad": true
+  }
+ ],
+ "before": {
+  "phones": "sender",
+  "transport": "a file: events.log",
+  "processor": "one reader",
+  "store": "SQLite",
+  "dashboard": "a printed table"
+ },
+ "after": {
+  "phones": "sender, key = the wallet",
+  "transport": "Kafka: 1 topic, 3 partitions, 2 brokers",
+  "processor": "three readers, one group",
+  "store": "Postgres",
+  "dashboard": "Grafana"
+ },
+ "strips": [
+  "Dead-letter queue",
+  "Schema registry",
+  "State and checkpoints",
+  "Monitoring"
+ ],
+ "scorecard": [
+  {
+   "factor": "correct",
+   "name": "lost",
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "A quiet day: nothing is stopped.",
+   "command": "uv run python -m marigold_pipeline play"
+  },
+  {
+   "factor": "correct",
+   "name": "doubled",
+   "label": "Counted twice",
+   "value": 1,
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "The app sends one payment twice, four seconds apart, with the same id. The reader counts both. From this milestone that payment is in every run.",
+   "command": "uv run python -m marigold_pipeline play"
+  },
+  {
+   "factor": "correct",
+   "name": "wrong_minute",
+   "label": "Wrong minute",
+   "value": 5,
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "The two phones that were offline. Still the minute of arrival.",
+   "command": "uv run python -m marigold_pipeline play"
+  },
+  {
+   "factor": "correct",
+   "name": "order",
+   "label": "Wallets seen below zero because of a wrong order",
+   "value": 0,
+   "unit": "wallets",
+   "kind": "measured",
+   "note": "With the wallet as the key. With no key it is 99 of 120: uv run python -m marigold_pipeline play --no-key --drill stop-one-reader",
+   "command": "uv run python -m marigold_pipeline play"
+  },
+  {
+   "factor": "fresh",
+   "name": "middle",
+   "label": "The middle value",
+   "value": 0.68,
+   "unit": "seconds",
+   "kind": "measured",
+   "note": "Minutes 12:14 to 12:19 of the stream, played at real speed: 118 transactions. Three real readers in one group.",
+   "command": "uv run python -m drills.freshness --milestone 2"
+  },
+  {
+   "factor": "fresh",
+   "name": "slowest_1_in_100",
+   "label": "The slowest 1 in 100",
+   "value": 146.42,
+   "unit": "seconds",
+   "kind": "measured",
+   "note": "A phone that was offline. Kafka cannot make a phone send sooner.",
+   "command": "uv run python -m drills.freshness --milestone 2"
+  },
+  {
+   "factor": "fast",
+   "name": "holds",
+   "label": "Keeps up at",
+   "value": 3000,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "note": "Three readers, one partition each. Each one writes to Postgres for every transaction, and commits to Kafka every 50. The steps were 500, 1000, 1500, 2000, 3000, 4000.",
+   "command": "uv run python -m drills.load --milestone 2"
+  },
+  {
+   "factor": "fast",
+   "name": "falls_behind_at",
+   "label": "Falls behind at",
+   "value": 4000,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "note": "To go faster: more partitions and more readers. That changes which partition a key goes to. Milestone 7.",
+   "command": "uv run python -m drills.load --milestone 2"
+  },
+  {
+   "factor": "fast",
+   "name": "backlog",
+   "label": "With a backlog waiting, three readers count",
+   "value": 3078,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "note": "30,000 messages were in the topic before the readers started. They needed 9.7 seconds.",
+   "command": "uv run python -m drills.load --milestone 2 --drain"
+  },
+  {
+   "factor": "fast",
+   "name": "backlog_one",
+   "label": "With the same backlog, one reader counts",
+   "value": 1789,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "note": "One reader for all three partitions: 16.8 seconds. Three readers are faster, and not three times faster: all of them wait for the same Postgres to write to the same disk.",
+   "command": "uv run python -m drills.load --milestone 2 --drain --readers 1"
+  },
+  {
+   "factor": "survives",
+   "name": "stop_reader",
+   "label": "Stop the reader for 10 seconds",
+   "value": "lost 0, counted twice 1",
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "All three readers are stopped. Kafka keeps what they missed. The 1 is the payment the app sends twice.",
+   "command": "uv run python -m drills.stop_the_reader --milestone 2"
+  },
+  {
+   "factor": "survives",
+   "name": "crash_reader",
+   "label": "Crash the reader 3 times, between its two lines",
+   "value": "counted twice 63",
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "Worse than milestone 1, where it was 3. A reader now commits every 50 messages, so a crash reads up to 50 again. We pay that for speed.",
+   "command": "uv run python -m drills.crash_the_reader --milestone 2"
+  },
+  {
+   "factor": "survives",
+   "name": "reader_joins",
+   "label": "A second reader joins the group",
+   "value": "counted twice 13",
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "A rebalance. What was counted and not committed is read again by whoever has the partition now.",
+   "command": "uv run python -m marigold_pipeline play --drill a-reader-joins"
+  },
+  {
+   "factor": "survives",
+   "name": "broken_message",
+   "label": "One message is not valid",
+   "value": "lost 254, counted twice 144",
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "The reader of that partition crashes on it every time it is started. Everything behind the message is never counted. These two numbers are exact: the run knows every message it sent. The compare script sees only totals per wallet, and says 147 and 38: in a wallet that both loses and doubles, one hides the other.",
+   "command": "uv run python -m marigold_pipeline play --drill a-broken-message"
+  },
+  {
+   "factor": "survives",
+   "name": "stop_store",
+   "label": "Stop the store",
+   "value": "lost 0, counted twice 91",
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "Postgres was down for 11.3 seconds, on real time. The readers crashed, and were started again by hand 3 times. Each start read again from its last commit.",
+   "command": "uv run python -m drills.stop_the_store --milestone 2"
+  },
+  {
+   "factor": "survives",
+   "name": "stop_broker",
+   "label": "Stop the broker",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "note": "Broker 2 was down for 14.0 seconds, on real time. Broker 1 has a copy of every partition, and took over. No reader had to be restarted.",
+   "command": "uv run python -m drills.stop_the_broker --milestone 2"
+  },
+  {
+   "factor": "cost",
+   "name": "containers",
+   "label": "Containers",
+   "value": 4,
+   "unit": "containers",
+   "kind": "measured",
+   "note": "Two Kafka brokers, Postgres and Grafana.",
+   "command": "uv run python -m scorecard measure --milestone 2"
+  },
+  {
+   "factor": "cost",
+   "name": "memory",
+   "label": "Memory",
+   "value": 1479,
+   "unit": "MB",
+   "kind": "measured",
+   "note": "kafka-1 552 MB, kafka-2 463 MB, store 26 MB, dashboard 289 MB. And three readers of 50 MB each. Milestone 1 used 46 MB.",
+   "command": "uv run python -m scorecard measure --milestone 2"
+  },
+  {
+   "factor": "cost",
+   "name": "disk",
+   "label": "Disk, for the 90 minutes",
+   "value": 1856,
+   "unit": "kB",
+   "kind": "measured",
+   "note": "The topic is 1684 kB, on both brokers together. The two tables are 172 kB.",
+   "command": "uv run python -m scorecard measure --milestone 2"
+  },
+  {
+   "factor": "cost",
+   "name": "cloud",
+   "label": "In a cloud, per month",
+   "value": 42.92,
+   "unit": "US dollars",
+   "kind": "estimate",
+   "note": "Three small cloud servers (AWS EC2 t4g.small: two brokers, and one for the store and the board) and one smaller (t4g.micro, for the readers), running all month: 0.0588 dollars an hour x 730 hours. The prices are from a third-party page that lists AWS prices: 0.0168 dollars an hour for t4g.small and 0.0084 for t4g.micro. The page does not name the region. Disks and network are not in the sum. A real cluster has three brokers or more.",
+   "command": ""
+  },
+  {
+   "factor": "effort",
+   "name": "moving_parts",
+   "label": "Moving parts",
+   "value": 6,
+   "unit": "parts",
+   "kind": "measured",
+   "note": "The sender, kafka broker 1, which is also the controller, kafka broker 2, three readers in one group, the store, postgres, the dashboard, grafana.",
+   "command": "uv run python -m scorecard measure --milestone 2"
+  },
+  {
+   "factor": "effort",
+   "name": "lines",
+   "label": "Lines of our own code",
+   "value": 250,
+   "unit": "lines",
+   "kind": "measured",
+   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, scripts.py. Comments and empty lines are left out.",
+   "command": "uv run python -m scorecard measure --milestone 2"
+  },
+  {
+   "factor": "effort",
+   "name": "on_call",
+   "label": "Things on-call must check",
+   "value": 6,
+   "unit": "checks",
+   "kind": "measured",
+   "note": "Is every broker up? Does every partition have a leader, and two copies in sync? Is every reader in the group? How big is the lag, per partition? Is the store up? Is a broker's disk full?",
+   "command": "uv run python -m scorecard measure --milestone 2"
+  }
+ ],
+ "learned": [
+  {
+   "title": "Kafka is the file of milestone 1, copied, split and shared.",
+   "text": "A partition is a log. An offset is a place. A commit is saving the place. You knew all three before you started Kafka."
+  },
+  {
+   "title": "Order is kept inside one partition, and nowhere else.",
+   "text": "So everything that needs an order must have the same key. Here the key is the wallet."
+  },
+  {
+   "title": "A consumer group shares the work, and a rebalance moves it.",
+   "text": "When a reader joins or dies, its partitions go to another. Whatever was counted and not committed is counted again."
+  },
+  {
+   "title": "How often you commit is a price list.",
+   "text": "After every message: slow, and one message at risk. After every fifty: fast, and fifty at risk."
+  },
+  {
+   "title": "Lag is the health number.",
+   "text": "Where the log ends, less what the group has committed, per partition. Look at it before anything else."
+  }
+ ],
+ "words": [
+  {
+   "term": "Broker",
+   "meaning": "One Kafka server. It keeps partitions on its disk, and answers senders and readers."
+  },
+  {
+   "term": "Topic",
+   "meaning": "A named stream of messages in Kafka. Here it is `transactions`."
+  },
+  {
+   "term": "Partition",
+   "meaning": "One of the logs a topic is split into. Order is kept inside a partition, and nowhere else."
+  },
+  {
+   "term": "Key",
+   "meaning": "A value sent with a message. The same key always goes to the same partition."
+  },
+  {
+   "term": "Consumer group",
+   "meaning": "Readers with the same group name. Kafka gives each partition to one reader of the group."
+  },
+  {
+   "term": "Rebalance",
+   "meaning": "Kafka hands the partitions out again, because a reader joined, left or died."
+  },
+  {
+   "term": "Commit",
+   "meaning": "A reader tells Kafka how far it has counted. After a restart, reading starts from the last commit."
+  },
+  {
+   "term": "Lag",
+   "meaning": "The number of messages in a partition that a group has not committed yet."
+  },
+  {
+   "term": "Replication",
+   "meaning": "Every partition is kept on more than one broker. One copy is the leader, and the others follow."
+  },
+  {
+   "term": "Acks",
+   "meaning": "What the sender waits for before it calls a message sent: nothing, the leader, or every copy that is in step."
+  },
+  {
+   "term": "Retention",
+   "meaning": "The rule for how long a topic keeps its messages: by age, by size, or for ever."
+  },
+  {
+   "term": "Compaction",
+   "meaning": "A topic that keeps only the newest message of every key."
+  },
+  {
+   "term": "Batching",
+   "meaning": "The sender collects messages for a few milliseconds and sends them together, often compressed."
+  }
+ ],
+ "quiz": [
+  {
+   "question": "A customer adds $50.00 and pays $36.40 one second later. The dashboard shows their balance at -$34.60 for ten seconds. Nothing was lost, and nothing was counted twice. What happened?",
+   "answer": "The two messages were in two partitions, and the reader of one partition was behind. Order is kept only inside a partition. The messages were sent with no key, so Kafka spread one wallet over all three partitions. Send them with the wallet as the key: then both are in the same partition, and they are read in the order they were sent."
+  },
+  {
+   "question": "A reader crashes. After the restart, 30 transactions are on the dashboard twice. In milestone 1 a crash cost one. A teammate wants to commit after every message again. What do you tell them?",
+   "answer": "That it is a trade, and to measure it. The reader commits every 50 messages, because a commit is a call to Kafka over the network. Committing every message brings the cost of a crash back to 1, and makes every message slower. And 1 is still not 0: the real fix is a reader for which the same transaction twice changes nothing. That is milestone 3."
+  },
+  {
+   "question": "At 12:27 one third of the dashboard stops moving. The other two thirds are fine. The lag of partition 0 grows, and the lag of partitions 1 and 2 is zero. What do you look for?",
+   "answer": "One message in partition 0 that the reader cannot read. The reader fails on it, is started again, reads from its last commit, and fails on the same message again. Everything behind it waits: 254 transactions by the end of the day. Restarting does not help, and it counts the messages before it again each time. The partition needs a way to set that one message aside."
+  }
+ ],
+ "still_wrong": "After any restart some transactions are counted twice. And one broken message stops its partition for ever.",
+ "next": "milestone 3, every transaction counted once. Retries, a dead-letter queue, and a reader for which the same transaction twice changes nothing.",
+ "numbers": {
+  "notebooks": 8,
+  "tests": 46,
+  "drills": 9,
+  "planted_cases_seen": 5,
+  "planted_cases_fixed": 1,
+  "words": 13,
+  "sent": 1562
+ }
+}
+</script>
+<script>
+(function () {
+  'use strict';
+  var DATA = JSON.parse(document.getElementById('page-data').textContent);
+  var FACTORS = { correct: 'Correct', fresh: 'Fresh', fast: 'Fast', survives: 'Survives', cost: 'Cost', effort: 'Effort' };
+  function get(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, DATA); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function $(id) { return document.getElementById(id); }
+
+  // Fill every number from the data.
+  document.querySelectorAll('[data-k]').forEach(function (node) { node.textContent = get(node.dataset.k); });
+  $('pair').textContent = DATA.order.partitions_no_key.join(' and ');
+  $('sizes').textContent = DATA.partitions.join(', ').replace(/, ([^,]*)$/, ' and $1');
+  $('moved').textContent = DATA.join.moved.join(', ');
+  $('each').textContent = 'Read again after each crash: ' + DATA.crash.each.join(', ') + '. In milestone 1 the same three crashes cost ' + DATA.crash.in_milestone_1;
+  $('strips').textContent = 'Not built yet, and drawn from the milestone that adds each: ' + DATA.strips.join(', ').toLowerCase() + '.';
+
+  // The pipeline as a drawing: phones, script 1, the log, the readers, the store.
+  var NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs, text) {
+    var node = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function label(g, x, y, words, fill, more) {
+    var attrs = { x: x, y: y, fill: fill || 'var(--muted)', 'font-size': 12, 'text-anchor': 'middle' };
+    Object.keys(more || {}).forEach(function (k) { attrs[k] = more[k]; });
+    g.appendChild(svg('text', attrs, words));
+  }
+  function script(g, cx, cy, w, tag, name, lines) {
+    var h = 28 + lines.length * 16, x = cx - w / 2, y = cy - h / 2;
+    g.appendChild(svg('rect', { x: x, y: y, width: w, height: h, rx: 7, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 }));
+    g.appendChild(svg('path', { d: 'M' + x + ' ' + (y + 20) + 'V' + (y + 7) + 'a7 7 0 0 1 7 -7H' + (x + w - 7) + 'a7 7 0 0 1 7 7V' + (y + 20) + 'Z', fill: 'var(--ink)' }));
+    label(g, cx, y + 14, name, 'var(--surface)', { 'class': 'mono', 'font-weight': 600, 'font-size': 11.5 });
+    lines.forEach(function (line, i) { label(g, x + 9, y + 35 + i * 16, line, 'var(--muted)', { 'class': 'mono', 'text-anchor': 'start', 'font-size': 11.5 }); });
+    label(g, cx, y - 7, tag, 'var(--muted)', { 'font-weight': 600, 'font-size': 11 });
+  }
+  function tape(g, x, y, cells) {
+    for (var i = 0; i < cells; i++) g.appendChild(svg('rect', { x: x + i * 15 + 1.5, y: y - 12, width: 12, height: 24, rx: 3, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.2 }));
+    g.appendChild(svg('path', { d: 'M' + (x + cells * 15) + ' ' + (y + 16) + 'l-6 11h12Z', fill: 'var(--accent)' }));
+  }
+  function scene(target, kafka) {
+    var lanes = kafka ? [50, 135, 220] : [95], H = kafka ? 290 : 190, mid = kafka ? 135 : 95;
+    var g = svg('svg', { viewBox: '0 0 760 ' + H, role: 'img', 'aria-label': kafka ? 'Phones, the sender, Kafka with three partitions, three readers, the store' : 'Phones, the sender, one file, one reader, the store' });
+    [-54, -18, 18, 54].forEach(function (dy) {
+      g.appendChild(svg('line', { x1: 44, y1: mid + dy, x2: 108, y2: mid, stroke: 'var(--line)', 'stroke-width': 2 }));
+      g.appendChild(svg('rect', { x: 22, y: mid + dy - 14, width: 16, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
+    });
+    if (kafka) {
+      g.appendChild(svg('rect', { x: 262, y: 16, width: 216, height: 246, rx: 12, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+      label(g, 370, 10, 'Kafka · topic: transactions', 'var(--accent)', { 'font-weight': 600 });
+      label(g, 370, 280, '2 brokers: every partition is kept twice', 'var(--muted)');
+    } else {
+      label(g, 370, mid - 24, 'events.log', 'var(--ink)', { 'class': 'mono', 'font-weight': 600 });
+      label(g, 370, mid + 62, 'one file, on one disk', 'var(--neg)', { 'font-weight': 600 });
+    }
+    lanes.forEach(function (y, i) {
+      g.appendChild(svg('line', { x1: 238, y1: mid, x2: 270, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));
+      g.appendChild(svg('line', { x1: 476, y1: y, x2: 520, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));
+      g.appendChild(svg('line', { x1: 660, y1: y, x2: 692, y2: mid, stroke: 'var(--line)', 'stroke-width': 2 }));
+      tape(g, 280, y, 12);
+      if (kafka) label(g, 282, y - 18, 'partition ' + i, 'var(--muted)', { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
+      script(g, 590, y, 140, kafka ? 'READER ' + (i + 1) : 'SCRIPT 2', 'reader.py', kafka ? ['1 count', '2 commit, every 50'] : ['1 count', '2 save place']);
+    });
+    script(g, 173, mid, 148, 'SCRIPT 1', 'sender.py', [kafka ? 'send, key = wallet' : 'add to file']);
+    [mid - 19, mid + 19].forEach(function (ty) {
+      g.appendChild(svg('rect', { x: 696, y: ty - 14, width: 40, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
+      g.appendChild(svg('path', { d: 'M696 ' + (ty - 5) + 'h40M696 ' + (ty + 4) + 'h40M712 ' + (ty - 14) + 'v28', stroke: 'var(--muted)', 'stroke-width': 1.5, fill: 'none' }));
+    });
+    label(g, 30, H - 6, 'phones'); label(g, 716, mid + 52, kafka ? 'Postgres' : 'SQLite');
+    $(target).appendChild(g);
+  }
+  scene('scene-before', false);
+  scene('scene-after', true);
+
+  DATA.runs.forEach(function (r) {
+    var row = el('tr', r.bad ? 'bad' : r.good ? 'good' : null);
+    row.appendChild(el('td', null, r.what));
+    row.appendChild(el('td', null, r.drill));
+    row.appendChild(el('td', 'r', r.counted.toLocaleString('en-US')));
+    row.appendChild(el('td', 'r flag', r.lost.toLocaleString('en-US')));
+    row.appendChild(el('td', 'r flag', r.doubled.toLocaleString('en-US')));
+    row.appendChild(el('td', 'r flag', r.below === null ? 'varies' : r.below.toLocaleString('en-US')));
+    $('run-rows').appendChild(row);
+  });
+
+  DATA.scorecard.forEach(function (row, i) {
+    var tr = el('tr');
+    var first = i === 0 || DATA.scorecard[i - 1].factor !== row.factor;
+    tr.appendChild(el('td', 'factor', first ? FACTORS[row.factor] : ''));
+    tr.appendChild(el('td', null, row.label));
+    var text = row.value === null ? 'not a drill yet' : (typeof row.value === 'number' ? row.value.toLocaleString('en-US') + ' ' + row.unit : row.value);
+    var value = el('td', 'value', text);
+    if (row.kind === 'estimate') value.appendChild(el('span', 'est', 'estimate'));
+    tr.appendChild(value);
+    tr.appendChild(el('td', 'note', row.note));
+    $('score-rows').appendChild(tr);
+  });
+
+  DATA.learned.forEach(function (item) {
+    var li = el('li');
+    li.appendChild(el('b', null, item.title));
+    li.appendChild(el('span', null, item.text));
+    $('learned-list').appendChild(li);
+  });
+  DATA.words.forEach(function (w) {
+    var card = el('div', 'word');
+    card.appendChild(el('b', null, w.term));
+    card.appendChild(el('span', null, w.meaning.replace(/`/g, '')));
+    $('word-list').appendChild(card);
+  });
+  DATA.quiz.forEach(function (q, i) {
+    var box = el('details', 'quiz');
+    box.appendChild(el('summary', null, (i + 1) + '. ' + q.question));
+    box.appendChild(el('p', null, q.answer));
+    $('quiz-list').appendChild(box);
+  });
+
+  if ('IntersectionObserver' in window) {
+    // Mark the section you are reading in the jump links.
+    var links = document.querySelectorAll('.nav a');
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + entry.target.id); });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('section[id]').forEach(function (s) { spy.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>

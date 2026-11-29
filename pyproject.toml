@@ -4,11 +4,13 @@ version = "0.1.0"
 description = "A learning project: take a transaction from the moment it happens to a number on a live dashboard, and say why that number is right."
 requires-python = ">=3.12"
 dependencies = [
+    "confluent-kafka>=2.16",
     "ipykernel>=7.0.0",
     "nbclient>=0.10.0",
     "nbformat>=5.10.0",
     "pandas>=2.3.0",
     "psutil>=7.0.0",
+    "psycopg[binary]>=3.3",
 ]
 
 [dependency-groups]

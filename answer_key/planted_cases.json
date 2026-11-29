@@ -234,59 +234,103 @@
     }
    ],
    "wrong": {
-    "lowest_balance_cents": -3460
+    "lowest_balance_cents": -3460,
+    "wallets_seen_below_zero": 99
    },
    "right": {
-    "lowest_balance_cents": 0
-   }
+    "lowest_balance_cents": 0,
+    "wallets_seen_below_zero_because_of_order": 0
+   },
+   "measured_with": "uv run python -m marigold_pipeline play --no-key --drill stop-one-reader   (milestone 2)"
   },
   {
    "case": 4,
    "name": "The app sends one payment twice after a timeout",
-   "moment": "Switched on from milestone 2: the generator sends some messages a second time",
+   "moment": "2026-11-27T12:25:00.576, and again 4 seconds later",
    "what_goes_wrong": "The same transaction_id arrives twice. A reader that only adds up counts it twice.",
    "who": "The customer, who paid once and is charged twice.",
    "first_seen": 2,
    "fixed_in": 3,
    "what_fixes_it": "An idempotent reader: the same transaction_id twice changes nothing.",
-   "events": [],
-   "wrong": null,
+   "events": [
+    {
+     "transaction_id": "W011-0004",
+     "kind": "payment",
+     "amount_cents": 1595,
+     "merchant_category": "groceries",
+     "happened_at": "2026-11-27T12:25:00.416",
+     "event_time": "2026-11-27T12:25:00.416",
+     "sent_time": "2026-11-27T12:25:00.576"
+    }
+   ],
+   "wrong": {
+    "doubled": 1,
+    "wallet_id": "W011",
+    "lowest_balance_cents": -1531
+   },
    "right": {
     "doubled": 0
    },
-   "measured_in": "milestone 2, not built yet"
+   "measured_with": "uv run python -m marigold_pipeline play   (milestone 2: on every run, also on a quiet day)"
   },
   {
    "case": 5,
    "name": "A reader joins or leaves the group while work is in hand",
-   "moment": "A drill of milestone 2: a second reader joins at 12:20:30",
+   "moment": "A drill of milestone 2: a second reader joins at 2026-11-27T12:20:33.000",
    "what_goes_wrong": "Work that one reader had not committed is done again by another reader.",
    "who": "Customers and the payments lead: transactions counted twice.",
    "first_seen": 2,
    "fixed_in": 3,
    "what_fixes_it": "An idempotent reader.",
    "events": [],
-   "wrong": null,
+   "wrong": {
+    "doubled": 12,
+    "messages_before_the_join": 762,
+    "commit_every": 50,
+    "partitions_moved": [
+     2
+    ]
+   },
    "right": {
     "doubled": 0
    },
-   "measured_in": "milestone 2, not built yet"
+   "measured_with": "uv run python -m marigold_pipeline play --drill a-reader-joins   (milestone 2. The compare script says 13: the 12, and the payment of case 4)"
   },
   {
    "case": 6,
    "name": "One message is not valid",
-   "moment": "Switched on from milestone 2: one message at 12:25:00 is not JSON",
+   "moment": "A drill from milestone 2 on: the message sent at 2026-11-27T12:27:07.175 is cut off after 58 characters",
    "what_goes_wrong": "The reader fails on it, starts again, reads it again, and fails again. Its partition stops for ever.",
    "who": "Everybody. Every transaction behind the broken message waits.",
    "first_seen": 2,
    "fixed_in": 3,
    "what_fixes_it": "A dead-letter queue: the message is set aside with its reason, and the stream moves on.",
-   "events": [],
-   "wrong": null,
-   "right": {
-    "lost": 0
+   "events": [
+    {
+     "transaction_id": "W099-0005",
+     "kind": "payment",
+     "amount_cents": 2642,
+     "merchant_category": "restaurant",
+     "happened_at": "2026-11-27T12:27:06.563",
+     "event_time": "2026-11-27T12:27:06.563",
+     "sent_time": "2026-11-27T12:27:07.175"
+    }
+   ],
+   "wrong": {
+    "lost": 254,
+    "doubled": 144,
+    "partition_that_stops": 0,
+    "restarts_before_giving_up": 3,
+    "the_compare_script_says": {
+     "lost": 147,
+     "doubled": 38
+    }
    },
-   "measured_in": "milestone 2, not built yet"
+   "right": {
+    "lost": 0,
+    "doubled": 0
+   },
+   "measured_with": "uv run python -m marigold_pipeline play --drill a-broken-message   (milestone 2. 254 and 144 are exact: the run knows every message it sent. The compare script sees only totals per wallet, and in a wallet that both loses and doubles, one hides the other)"
   },
   {
    "case": 7,

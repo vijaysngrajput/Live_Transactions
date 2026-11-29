@@ -1,0 +1,514 @@
+{
+ "uid": "marigold-pay",
+ "title": "Marigold Pay: money moving",
+ "tags": [
+  "marigold"
+ ],
+ "timezone": "utc",
+ "editable": true,
+ "schemaVersion": 41,
+ "version": 2,
+ "refresh": "5s",
+ "time": {
+  "from": "2026-11-27T11:30:00.000Z",
+  "to": "2026-11-27T13:00:00.000Z"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "space",
+    "label": "Run (schema in the store)",
+    "type": "textbox",
+    "query": "m2",
+    "current": {
+     "text": "m2",
+     "value": "m2"
+    },
+    "options": [
+     {
+      "selected": true,
+      "text": "m2",
+      "value": "m2"
+     }
+    ]
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Paid in the newest minute",
+   "description": "The question of the payments lead: how much money moved in the last minute?",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "marigold-store"
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 6,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "marigold-store"
+     },
+     "editorMode": "code",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT sum(amount_cents)/100.0 FROM \"${space}\".money_per_minute WHERE minute = (SELECT max(minute) FROM \"${space}\".money_per_minute)",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "decimals": 2,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "The newest minute",
+   "description": "The minute of the newest payment in the store. One clock for everybody: no time zones.",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "marigold-store"
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 4,
+    "x": 6,
+    "y": 0
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "marigold-store"
+     },
+     "editorMode": "code",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT right(max(minute), 5) AS minute FROM \"${space}\".money_per_minute",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/.*/",
+     "values": false
+    },
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Transactions counted",
+   "description": "The phones send 1,561 on the fixed day. More than that means some were counted twice.",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "marigold-store"
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 5,
+    "x": 10,
+    "y": 0
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "marigold-store"
+     },
+     "editorMode": "code",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT coalesce(sum(transactions), 0) FROM \"${space}\".wallet_balance",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Paid in shops, in all, in dollars",
+   "description": "The answer key says $17,672.97 for the whole day.",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "marigold-store"
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 5,
+    "x": 15,
+    "y": 0
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "marigold-store"
+     },
+     "editorMode": "code",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT coalesce(sum(amount_cents), 0)/100.0 FROM \"${space}\".money_per_minute",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 2,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Wallets seen below zero",
+   "description": "A wallet is never below zero in real life. If the store saw one, transactions reached it in the wrong order, or one was counted twice.",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "marigold-store"
+   },
+   "gridPos": {
+    "h": 5,
+    "w": 4,
+    "x": 20,
+    "y": 0
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "marigold-store"
+     },
+     "editorMode": "code",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT count(*) FROM \"${space}\".wallet_balance WHERE lowest_cents < 0",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Money paid in shops, per minute",
+   "description": "One bar per minute, one colour per kind of shop. Lunch starts at 12:00: that rise is real.",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "marigold-store"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 5
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "marigold-store"
+     },
+     "editorMode": "code",
+     "format": "time_series",
+     "rawQuery": true,
+     "rawSql": "SELECT (to_timestamp(minute || ':00', 'YYYY-MM-DD\"T\"HH24:MI:SS')::timestamp AT TIME ZONE 'UTC') AS time, merchant_category AS metric, amount_cents/100.0 AS value FROM \"${space}\".money_per_minute ORDER BY 1",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 80,
+      "lineWidth": 0,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "barAlignment": 0
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Payments, per minute",
+   "description": "How many payments, per minute and kind of shop. Minute 11:43 is empty: nobody paid.",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "marigold-store"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 14
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "marigold-store"
+     },
+     "editorMode": "code",
+     "format": "time_series",
+     "rawQuery": true,
+     "rawSql": "SELECT (to_timestamp(minute || ':00', 'YYYY-MM-DD\"T\"HH24:MI:SS')::timestamp AT TIME ZONE 'UTC') AS time, merchant_category AS metric, payments AS value FROM \"${space}\".money_per_minute ORDER BY 1",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 80,
+      "lineWidth": 0,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "barAlignment": 0
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "table",
+   "title": "The ten lowest wallets",
+   "description": "A customer reads one of these rows.",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "marigold-store"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 23
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "marigold-store"
+     },
+     "editorMode": "code",
+     "format": "table",
+     "rawQuery": true,
+     "rawSql": "SELECT wallet_id AS wallet, balance_cents/100.0 AS balance, lowest_cents/100.0 AS \"lowest it ever was\", transactions FROM \"${space}\".wallet_balance ORDER BY lowest_cents, balance_cents LIMIT 10",
+     "refId": "A"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "balance|lowest.*"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "currencyUSD"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true
+   }
+  }
+ ]
+}

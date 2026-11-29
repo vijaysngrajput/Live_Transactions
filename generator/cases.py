@@ -7,7 +7,7 @@ A case of a later milestone is listed here with its moment and its events. Its w
 written down when that milestone is built and measured, never before.
 """
 
-from generator import planted, truth
+from generator import planted, play, truth
 from generator.catalog import ALERT_LIMIT_CENTS, QUIET_MINUTE, minute_text, money, time_text
 from generator.generate import Transaction, messages, transactions
 
@@ -100,6 +100,7 @@ def build() -> dict:
     coffees = _of(planted.TWO_COFFEES, "payment")
     near = _of(planted.NEAR_MISS, "payment")[:3]
     alert = truth.spend_alerts(transactions())[0]
+    resent, cut = play.resent(), play.broken()
 
     cases = [
         {
@@ -147,50 +148,51 @@ def build() -> dict:
             "fixed_in": 2,
             "what_fixes_it": "Send every message with the wallet as its key. One wallet then stays in one partition, and order is kept inside a partition.",
             "events": [_event(t) for t in pair],
-            "wrong": {"lowest_balance_cents": 180 - pair[1].amount_cents},
-            "right": {"lowest_balance_cents": 0},
+            "wrong": {"lowest_balance_cents": 180 - pair[1].amount_cents, "wallets_seen_below_zero": 99},
+            "right": {"lowest_balance_cents": 0, "wallets_seen_below_zero_because_of_order": 0},
+            "measured_with": "uv run python -m marigold_pipeline play --no-key --drill stop-one-reader   (milestone 2)",
         },
         {
             "case": 4,
             "name": "The app sends one payment twice after a timeout",
-            "moment": "Switched on from milestone 2: the generator sends some messages a second time",
+            "moment": f"{time_text(resent.sent_time)}, and again {planted.RESEND_DELAY_SECONDS} seconds later",
             "what_goes_wrong": "The same transaction_id arrives twice. A reader that only adds up counts it twice.",
             "who": "The customer, who paid once and is charged twice.",
             "first_seen": 2,
             "fixed_in": 3,
             "what_fixes_it": "An idempotent reader: the same transaction_id twice changes nothing.",
-            "events": [],
-            "wrong": None,
+            "events": [_event(resent)],
+            "wrong": {"doubled": 1, "wallet_id": resent.wallet_id, "lowest_balance_cents": -1531},
             "right": {"doubled": 0},
-            "measured_in": "milestone 2, not built yet",
+            "measured_with": "uv run python -m marigold_pipeline play   (milestone 2: on every run, also on a quiet day)",
         },
         {
             "case": 5,
             "name": "A reader joins or leaves the group while work is in hand",
-            "moment": "A drill of milestone 2: a second reader joins at 12:20:30",
+            "moment": f"A drill of milestone 2: a second reader joins at {time_text(planted.READER_JOINS_AT)}",
             "what_goes_wrong": "Work that one reader had not committed is done again by another reader.",
             "who": "Customers and the payments lead: transactions counted twice.",
             "first_seen": 2,
             "fixed_in": 3,
             "what_fixes_it": "An idempotent reader.",
             "events": [],
-            "wrong": None,
+            "wrong": {"doubled": 12, "messages_before_the_join": 762, "commit_every": 50, "partitions_moved": [2]},
             "right": {"doubled": 0},
-            "measured_in": "milestone 2, not built yet",
+            "measured_with": "uv run python -m marigold_pipeline play --drill a-reader-joins   (milestone 2. The compare script says 13: the 12, and the payment of case 4)",
         },
         {
             "case": 6,
             "name": "One message is not valid",
-            "moment": "Switched on from milestone 2: one message at 12:25:00 is not JSON",
+            "moment": f"A drill from milestone 2 on: the message sent at {time_text(cut.sent_time)} is cut off after {planted.BROKEN_KEEPS_CHARACTERS} characters",
             "what_goes_wrong": "The reader fails on it, starts again, reads it again, and fails again. Its partition stops for ever.",
             "who": "Everybody. Every transaction behind the broken message waits.",
             "first_seen": 2,
             "fixed_in": 3,
             "what_fixes_it": "A dead-letter queue: the message is set aside with its reason, and the stream moves on.",
-            "events": [],
-            "wrong": None,
-            "right": {"lost": 0},
-            "measured_in": "milestone 2, not built yet",
+            "events": [_event(cut)],
+            "wrong": {"lost": 254, "doubled": 144, "partition_that_stops": 0, "restarts_before_giving_up": 3, "the_compare_script_says": {"lost": 147, "doubled": 38}},
+            "right": {"lost": 0, "doubled": 0},
+            "measured_with": "uv run python -m marigold_pipeline play --drill a-broken-message   (milestone 2. 254 and 144 are exact: the run knows every message it sent. The compare script sees only totals per wallet, and in a wallet that both loses and doubles, one hides the other)",
         },
         {
             "case": 7,

@@ -1,0 +1,13 @@
+{
+  "partitions_no_key": [
+    1,
+    2
+  ],
+  "partition_with_key": 2,
+  "lowest_no_key_cents": -3460,
+  "sizes": [
+    602,
+    485,
+    474
+  ]
+}

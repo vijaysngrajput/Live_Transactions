@@ -1,0 +1,112 @@
+# Everything that runs in Docker, for every milestone. Milestone 1 needs none of it.
+#
+#   docker compose --profile m2 up -d      start what milestone 2 needs
+#   docker compose --profile m2 down       stop it, and keep the data
+#   docker compose --profile m2 down -v    stop it, and delete the data
+#
+# One profile per milestone, so a milestone starts only the containers it needs.
+
+name: marigold
+
+x-kafka: &kafka
+  image: apache/kafka:4.4.0
+  profiles: ["m2"]
+  restart: unless-stopped
+
+x-kafka-env: &kafka-env
+  CLUSTER_ID: "MARIGOLDpay0000000001Q"
+  KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka-1:9093"
+  KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+  KAFKA_INTER_BROKER_LISTENER_NAME: "INSIDE"
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,INSIDE:PLAINTEXT,OUTSIDE:PLAINTEXT"
+  KAFKA_LOG_DIRS: "/var/lib/kafka/data"          # on the volume, so the log survives a restart of the container
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"        # a topic is made on purpose, never by a typing error
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 2
+  KAFKA_MIN_INSYNC_REPLICAS: 1
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+  KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS: 2000     # look for old data every 2 seconds, so the lab can show retention
+  KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+
+services:
+  # Broker 1. It is also the controller: the part of Kafka that knows which broker leads which partition.
+  kafka-1:
+    <<: *kafka
+    container_name: marigold-kafka-1
+    ports: ["${MARIGOLD_KAFKA_PORT_1:-9192}:9192"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_LISTENERS: "CONTROLLER://:9093,INSIDE://:19092,OUTSIDE://:9192"
+      KAFKA_ADVERTISED_LISTENERS: "INSIDE://kafka-1:19092,OUTSIDE://localhost:${MARIGOLD_KAFKA_PORT_1:-9192}"
+    volumes: ["kafka-1:/var/lib/kafka/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  # Broker 2. It holds a second copy of every partition. The drill "stop the broker" stops this one.
+  kafka-2:
+    <<: *kafka
+    container_name: marigold-kafka-2
+    ports: ["${MARIGOLD_KAFKA_PORT_2:-9193}:9193"]
+    depends_on: [kafka-1]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 2
+      KAFKA_PROCESS_ROLES: "broker"
+      KAFKA_LISTENERS: "INSIDE://:19092,OUTSIDE://:9193"
+      KAFKA_ADVERTISED_LISTENERS: "INSIDE://kafka-2:19092,OUTSIDE://localhost:${MARIGOLD_KAFKA_PORT_2:-9193}"
+    volumes: ["kafka-2:/var/lib/kafka/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  # The store: the two small tables the dashboard reads.
+  store:
+    image: postgres:18.7
+    container_name: marigold-store
+    profiles: ["m2"]
+    restart: unless-stopped
+    ports: ["${MARIGOLD_PG_PORT:-5460}:5432"]
+    environment:
+      POSTGRES_USER: marigold
+      POSTGRES_PASSWORD: marigold
+      POSTGRES_DB: marigold
+    volumes: ["store:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marigold -d marigold"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  # The dashboard: a Grafana board with its panels already drawn. No login is asked.
+  dashboard:
+    image: grafana/grafana:13.3.2
+    container_name: marigold-dashboard
+    profiles: ["m2"]
+    restart: unless-stopped
+    ports: ["${MARIGOLD_GRAFANA_PORT:-3050}:3000"]
+    depends_on: [store]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/marigold_pay.json
+    volumes:
+      - ./dashboard/provisioning:/etc/grafana/provisioning:ro
+      - ./dashboard/boards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  kafka-1:
+  kafka-2:
+  store:

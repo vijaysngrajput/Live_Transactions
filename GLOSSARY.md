@@ -32,6 +32,26 @@ For the full theory of each word, read the chapters of the [D8Loop Data Pipeline
 
 Kafka uses the same words for all eleven. Kinesis calls an offset a sequence number. The comparison page will set the two side by side.
 
-## Milestones 2 to 7
+## Milestone 2: Kafka, one log and many readers
+
+| Word | Meaning | Taught in | Say it in an interview |
+|---|---|---|---|
+| **Broker** | One Kafka server. It keeps partitions on its disk, and answers senders and readers. | Milestone 2, notebook 1 | "A broker is one Kafka server. I ran two, with no ZooKeeper: one of them was also the controller, which decides which broker leads which partition." |
+| **Topic** | A named stream of messages in Kafka. Here it is `transactions`. | Milestone 2, notebook 1 | "A topic is a named, append-only log. I had built the same thing as a file in the milestone before, so the only new idea was that the brokers keep it, and many readers can reach it." |
+| **Partition** | One of the logs a topic is split into. Order is kept inside a partition, and nowhere else. | Milestone 2, notebook 2 | "A topic is split into partitions so that several consumers can share the work. Kafka guarantees order inside a partition only. Mine had three, so three readers could each take one." |
+| **Key** | A value sent with a message. The same key always goes to the same partition. | Milestone 2, notebook 3 | "I pick the key by asking which messages must stay in order. For a wallet app that is the wallet. With no key, 99 of 120 wallets were seen below zero in my drill, because a payment was read before its top-up. With the wallet as the key it was zero." |
+| **Consumer group** | Readers with the same group name. Kafka gives each partition to one reader of the group. | Milestone 2, notebook 4 | "Consumers with the same group id share a topic: each partition is owned by exactly one of them. Another team uses another group id and gets every message too, from its own offsets." |
+| **Rebalance** | Kafka hands the partitions out again, because a reader joined, left or died. | Milestone 2, notebook 4 | "A rebalance reassigns partitions when the group changes. It keeps the group alive, and it replays work: when a second reader joined mine, 12 messages that were counted and not committed were counted again." |
+| **Commit** | A reader tells Kafka how far it has counted. After a restart, reading starts from the last commit. | Milestone 2, notebook 5 | "I commit offsets by hand, after processing, and only the offsets I have processed, not what the client has fetched. I committed every 50 messages for speed, so a crash replayed up to 49." |
+| **Lag** | The number of messages in a partition that a group has not committed yet. | Milestone 2, notebook 5 | "Lag is the log end offset minus the committed offset, per partition. It is the first number I look at. When one of my partitions stopped on a broken message, its lag grew while the other two stayed at zero." |
+| **Replication** | Every partition is kept on more than one broker. One copy is the leader, and the others follow. | Milestone 2, notebook 6 | "Each partition has a leader and followers on other brokers. I stopped one of my two brokers while the stream was playing: the other took over every partition, and nothing was lost." |
+| **Acks** | What the sender waits for before it calls a message sent: nothing, the leader, or every copy that is in step. | Milestone 2, notebook 6 | "With acks=all the producer waits for the in-sync replicas, and min.insync.replicas says how many that is at least. With a minimum of two and one broker down, my producer was refused. For money that is what I want: no message with one copy only." |
+| **Retention** | The rule for how long a topic keeps its messages: by age, by size, or for ever. | Milestone 2, notebook 7 | "Retention deletes old segments by time or size, and Kafka judges age by the message's own timestamp. A consumer that is behind by more than the retention time loses data without any error, so I alert on lag well before that." |
+| **Compaction** | A topic that keeps only the newest message of every key. | Milestone 2, notebook 7 | "A compacted topic keeps the latest record per key, so it holds state, not events. I use time retention for payments, where every event counts, and compaction for things like the current balance per wallet." |
+| **Batching** | The sender collects messages for a few milliseconds and sends them together, often compressed. | Milestone 2, notebook 7 | "The producer batches with linger.ms and can compress each batch. Waiting 20 milliseconds raised my throughput many times over. The price is that every message is up to 20 milliseconds older." |
+
+Kinesis has other names for some of these: a topic is a stream, a partition is a shard, an offset is a sequence number, and the key is a partition key. The comparison page will set the two side by side.
+
+## Milestones 3 to 7
 
 Not built yet. Each milestone adds its own words here when it is built, never before.

@@ -82,3 +82,23 @@ CRASH_MOMENTS = (
     ("payment", at(12, 20, 30)),
     ("refund", at(12, 40, 0)),
 )
+
+# ---- Switched on from milestone 2 --------------------------------------------------------
+
+# The app sends one payment twice. Its first try timed out, so it tries again four seconds
+# later, with the same transaction_id. It is the first payment sent at or after this moment.
+RESEND_AFTER = at(12, 25, 0)
+RESEND_DELAY_SECONDS = 4
+
+# One message is not valid: the phone cut it off in the middle. It is the first payment sent
+# at or after this moment. A drill switches it on.
+BROKEN_AFTER = at(12, 27, 0)
+BROKEN_KEEPS_CHARACTERS = 58
+
+# One reader of three is stopped for ten seconds, at the moment wallet W090 adds $50.00
+# and pays $36.40 just after.
+ONE_READER_DOWN_FROM = at(12, 12, 0)
+ONE_READER_DOWN_UNTIL = at(12, 12, 10)
+
+# A second reader joins the group while the first has work that it has not committed.
+READER_JOINS_AT = at(12, 20, 33)

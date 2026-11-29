@@ -31,6 +31,7 @@ A payment missing from a minute with no extra one elsewhere is lost. An extra on
 ## Its limits, said plainly
 
 - If one run both **loses and doubles** payments, a lost one and a doubled one can look like one payment in the wrong minute. The wallets still show both, and the script prints a line that says so.
+- If **one wallet** both loses a transaction and has another counted twice, the wallet's count is right again, and neither is seen. Milestone 2's broken-message drill does that on a large scale: the script says 147 lost where 254 were never counted. From milestone 2 on, `play` also prints two exact lines of its own, "never counted" and "counted a second time", because the run knows every message it sent.
 - If a whole stretch of minutes is counted twice, a payment missing from one of them is hidden.
 - A table with the right counts and the wrong money is reported on its own line: "right count, wrong money".
 

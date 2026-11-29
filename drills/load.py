@@ -13,23 +13,32 @@ import sys
 from drills import milestones
 
 
-def run(milestone: int = 1) -> dict:
-    return milestones.load(milestone, "marigold_pipeline.measure").load()
+def run(milestone: int = 1, readers: int | None = None, drain: bool = False) -> dict:
+    measure = milestones.load(milestone, "marigold_pipeline.measure")
+    if drain:
+        return measure.drain() if readers is None else measure.drain(readers)
+    return measure.load() if readers is None else measure.load(readers=readers)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--milestone", type=int, default=1)
+    parser.add_argument("--readers", type=int, help="from milestone 2: how many readers share the partitions")
+    parser.add_argument("--drain", action="store_true", help="from milestone 2: fill the topic first, then time the readers")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
-    found = run(args.milestone)
+    found = run(args.milestone, args.readers, args.drain)
+    if args.drain and not args.json:
+        print(f"backlog: {found['messages']:,} messages were waiting. {found['readers']} reader(s) counted them in {found['seconds']} seconds: {found['per_second']:,} per second")
+        return 0
     if args.json:
         print(json.dumps(found))
         return 0
     print("load: a steady rate for a few seconds, then twice as fast")
     for step in found["steps"]:
         state = "keeps up" if step["keeps_up"] else "falls behind"
-        print(f"  {step['asked_per_second']:>6} per second   {step['lines_behind']:>6} lines behind at the end   {state}")
+        behind = step["lines_behind"] if "lines_behind" in step else step["lag"]
+        print(f"  {step['asked_per_second']:>6} per second   {behind:>6} behind at the end   {state}")
     print(f"  holds {found['holds_per_second']} per second" + (
         f", falls behind at {found['falls_behind_at_per_second']}" if found["falls_behind_at_per_second"] else
         ". The sender could not go faster"))

@@ -13,10 +13,53 @@ by one of the three functions here.
 import json
 import time
 from collections.abc import Iterator
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 
+from generator import planted
 from generator.catalog import STREAM_START
 from generator.generate import Transaction, messages
+
+
+@dataclass(frozen=True)
+class Sent:
+    """One message as the phone sends it: some text, and when. The text may be broken."""
+
+    sent_time: datetime
+    wallet_id: str  # the phone knows its own wallet, even when the text is cut off
+    transaction_id: str
+    text: str
+    kind: str  # top_up, payment or refund
+    extra: str = ""  # "resend" or "broken" for a planted message. Empty for a normal one
+
+
+def resent() -> Transaction:
+    """The payment the app sends a second time."""
+    return next(t for t in messages() if t.kind == "payment" and t.sent_time >= planted.RESEND_AFTER)
+
+
+def broken() -> Transaction:
+    """The payment whose message is cut off."""
+    return next(t for t in messages() if t.kind == "payment" and t.sent_time >= planted.BROKEN_AFTER)
+
+
+def stream(extras: tuple[str, ...] = ("resend",)) -> list[Sent]:
+    """The fixed stream as the phones really send it, from milestone 2 on.
+
+    extras: "resend" adds the second try of one payment, with the same transaction_id.
+            "broken" cuts one message off in the middle, so it is not valid JSON.
+    """
+    out = []
+    for t in messages():
+        text, extra = t.line(), ""
+        if "broken" in extras and t is broken():
+            text, extra = text[: planted.BROKEN_KEEPS_CHARACTERS], "broken"
+        out.append(Sent(t.sent_time, t.wallet_id, t.transaction_id, text, t.kind, extra))
+        if "resend" in extras and t is resent():
+            again = t.sent_time + timedelta(seconds=planted.RESEND_DELAY_SECONDS)
+            message = {**t.message(), "sent_time": again.strftime("%Y-%m-%dT%H:%M:%S.") + f"{again.microsecond // 1000:03d}"}
+            out.append(Sent(again, t.wallet_id, t.transaction_id, json.dumps(message), t.kind, "resend"))
+    return sorted(out, key=lambda m: (m.sent_time, m.transaction_id))
 
 
 def in_order(start: datetime | None = None, end: datetime | None = None) -> list[Transaction]:

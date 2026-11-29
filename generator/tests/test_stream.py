@@ -145,3 +145,26 @@ def test_every_planted_case_says_when_it_is_seen_and_what_fixes_it():
         assert 1 <= case["first_seen"] <= case["fixed_in"] <= 7
         assert case["name"] and case["moment"] and case["what_goes_wrong"] and case["what_fixes_it"]
     assert [c["id"] for c in planted_cases["looks_wrong_and_is_not"]] == ["A", "B", "C", "D"]
+
+
+def test_from_milestone_2_one_payment_is_sent_twice_with_the_same_id():
+    sent = play.stream()
+    assert len(sent) == 1562 and [m.transaction_id for m in sent if m.extra] == ["W011-0004"]
+    first, again = [m for m in sent if m.transaction_id == "W011-0004"]
+    assert (again.sent_time - first.sent_time).total_seconds() == 4
+    assert json.loads(first.text)["amount"] == json.loads(again.text)["amount"] == "15.95"
+    assert [m.sent_time for m in sent] == sorted(m.sent_time for m in sent)
+
+
+def test_a_drill_can_cut_one_message_off_so_it_is_not_valid_json():
+    cut = [m for m in play.stream(("resend", "broken")) if m.extra == "broken"]
+    assert [(m.transaction_id, m.wallet_id, len(m.text)) for m in cut] == [("W099-0005", "W099", 58)]
+    try:
+        json.loads(cut[0].text)
+    except ValueError:
+        return
+    raise AssertionError("the broken message must not be valid JSON")
+
+
+def test_the_plain_stream_of_milestone_1_is_unchanged():
+    assert [m.text for m in play.stream(())] == generate.lines()

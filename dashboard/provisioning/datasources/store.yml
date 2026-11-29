@@ -1,0 +1,17 @@
+# The dashboard reads the store, and nothing else. It never sees a message.
+apiVersion: 1
+datasources:
+  - name: Marigold store
+    uid: marigold-store
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: store:5432
+    user: marigold
+    isDefault: true
+    editable: false
+    jsonData:
+      database: marigold
+      sslmode: disable
+      postgresVersion: 1800
+    secureJsonData:
+      password: marigold

@@ -18,8 +18,10 @@ It plays one real lunchtime of a wallet app through the pipeline. You see the bu
 
 | Live page | What you see |
 |---|---|
-| [**Milestone 1, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) | The business, the pipeline on a quiet day, then each fault and its fix, on real transactions |
+| [**Milestone 1, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) | The business, two scripts on a quiet day, then each fault and its fix, on real transactions |
 | [Milestone 1, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) | What was built, the two faults drawn side by side, the scorecard, three questions |
+| [**Milestone 2, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) | Kafka with three partitions and three readers. Then a payment counted before its top-up, a crash, and a broken message, each close up |
+| [Milestone 2, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) | The file and Kafka drawn side by side, what the key fixed, what a commit costs, the scorecard |
 | [The business](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | One payment, from the tap of a phone to the dashboard, and who is hurt by a wrong number |
 | [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | Six factors, measured at the end of every milestone |
 
@@ -28,7 +30,7 @@ It plays one real lunchtime of a wallet app through the pipeline. You see the bu
 | **Who it is for** | You know Python and SQL, and you have used Docker once. You have never built a streaming pipeline. You do not need to know Kafka, Spark or Flink |
 | **What you need** | Git, Python 3.12 or later, and [uv](https://docs.astral.sh/uv/). **Milestone 1 needs no Docker.** Milestones 2 to 7 need Docker with 8 GB of memory |
 | **What it costs** | Nothing. No API key, no cloud account, no AI. Everything runs on your computer |
-| **Status** | Milestone 1 of 7 is complete. Milestones 2 to 7 are planned, and not built yet |
+| **Status** | Milestones 1 and 2 of 7 are complete. Milestones 3 to 7 are planned, and not built yet |
 
 It is the fourth project of the [D8Loop Data Engineering Projects](https://www.d8loop.com/modules/knowledge-corner/data-engineering-projects) series, in the **Streaming and real-time** category. The first three are [Retail Profit Stack](https://github.com/vijaysngrajput/retail-profit-stack), [Daily Orders: API to Warehouse](https://github.com/vijaysngrajput/daily-orders-api-to-warehouse) and [Quality Gates on a Running Pipeline](https://github.com/vijaysngrajput/quality-gates-on-a-running-pipeline).
 
@@ -138,7 +140,7 @@ And the pipeline as it grows. One row is one milestone. A box in **bold** is the
 | 6. Flink | generator | Kafka | **Apache Flink** | Postgres | Grafana | |
 | 7. Live | generator | Kafka | Flink | **ClickHouse** | Grafana | Monitoring |
 
-Rows 2 to 7 are the plan. They are not built yet.
+Rows 3 to 7 are the plan. They are not built yet.
 
 ## Milestones
 
@@ -147,7 +149,7 @@ Seven milestones. Each one opens with what is **still wrong** in the one before 
 | Milestone | What you do | Still wrong at the end | Status |
 |---|---|---|---|
 | [1. Two scripts, and what they lose](src/milestone_1_two_scripts/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) | Build the pipeline with two plain Python scripts. Stop the reader for ten seconds: 4 transactions are lost. Put a file between them: 0 are lost. Crash the reader between its two lines: 3 are counted twice, or 3 are lost | One file on one disk, one reader. A second team cannot read it. It cannot be made faster. If the disk dies, the events die | Done. 8 notebooks |
-| 2. Kafka: one log, many readers | Replace the file with Kafka. Topics, partitions and keys. Consumer groups, offsets, lag | After any restart some transactions are counted twice. One broken message stops its partition for ever | Planned |
+| [2. Kafka: one log, many readers](src/milestone_2_kafka/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) | Replace the file with Kafka: a topic, three partitions, two brokers. Give every message its wallet as a key. Three readers in one group, Postgres, and a Grafana board. With no key, 99 wallets are seen below zero. With the key, none | After any restart some transactions are counted twice. One broken message stops its partition for ever | Done. 8 notebooks |
 | 3. Every transaction counted once | The three delivery guarantees, each one measured. Retries, a dead-letter queue, an idempotent reader, a transaction | The app team adds a field and renames another. Our reader breaks, or reads empty values and carries on | Planned |
 | 4. The message changes shape | A schema and a schema registry. Which changes are safe. A contract between two teams | A phone that was offline lands its money in the wrong minute | Planned |
 | 5. Time, with PySpark Structured Streaming | Event time, windows, the watermark, state and checkpoints | The answer comes in small batches. A very late event is dropped in silence | Planned |
@@ -162,16 +164,18 @@ After milestone 6 a comparison page sets Kafka and Kinesis side by side, on a lo
 
 The same six factors are measured at the end of every milestone. A milestone is allowed to make a factor worse. When it does, the scorecard says so, and says why we pay it.
 
-| Factor | The question it answers | Milestone 1 |
-|---|---|---|
-| **Correct** | Does the dashboard equal the answer key? | lost 0, counted twice 0, wrong minute 5 |
-| **Fresh** | How old is the number on the dashboard? | 0.59 seconds in the middle. 146 seconds for the slowest 1 in 100: a phone that was offline |
-| **Fast** | How many transactions per second before it falls behind? | Keeps up at 2,000. Falls behind at 4,000 |
-| **Survives** | What happens when a part is stopped? | Stop the reader: lost 0. Crash the reader three times: counted twice 3 |
-| **Cost** | What does it use? | 0 containers, 46 MB, 402 kB. In a cloud: about $3 a month, an estimate |
-| **Effort** | What must a person know and do to run it? | 4 moving parts, 201 lines of our own code, 3 things to check |
+| Factor | The question it answers | Milestone 1: two scripts | Milestone 2: Kafka |
+|---|---|---|---|
+| **Correct** | Does the dashboard equal the answer key? | lost 0, counted twice 0, wrong minute 5 | lost 0, counted twice **1**, wrong minute 5 |
+| **Fresh** | How old is the number on the dashboard? | 0.59 seconds in the middle | 0.68 seconds in the middle |
+| **Fast** | How many transactions per second before it falls behind? | Keeps up at 2,000 | Keeps up at 3,000, with three readers |
+| **Survives** | What happens when a part is stopped? | Stop the reader: lost 0. Three crashes: counted twice 3 | Stop a broker: lost 0. Three crashes: counted twice **63**. One broken message: 254 never counted |
+| **Cost** | What does it use? | 0 containers, 46 MB. In a cloud: about $3 a month, an estimate | 4 containers, **1,479 MB**. In a cloud: about $43 a month, an estimate |
+| **Effort** | What must a person know and do to run it? | 4 moving parts, 201 lines, 3 things to check | 6 moving parts, 250 lines, 6 things to check |
 
-Measured on macOS, Apple silicon, on 2026-11-28. Every row, with its note and the command that measures it, is on [the scorecard page](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) and in [scorecard/scorecard.json](scorecard/scorecard.json).
+A milestone is allowed to make a factor worse, and milestone 2 does: it needs four containers, and a crash costs more, because the reader commits less often. That is what a log that survives a dead machine costs.
+
+Measured on macOS, Apple silicon, on 2026-11-28 and 2026-11-29. Every row, with its note and the command that measures it, is on [the scorecard page](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) and in [scorecard/scorecard.json](scorecard/scorecard.json).
 
 ## The planted cases
 
@@ -181,7 +185,9 @@ Sixteen faults are planted at known moments of the fixed stream, so each can be 
 |---|---|---|---|
 | The reader is stopped for ten seconds | 4 transactions are lost. A customer who added $50.00 sees -$49.91 | 1 | 1 |
 | The reader crashes between writing and saving its place | 3 transactions are counted twice, or lost. One wallet shows -$4.96 where the key says $14.82 | 1 | 3 |
-| A top-up and a payment for one wallet arrive in the wrong order | The balance goes to -$34.60 | 2 | 2 |
+| A top-up and a payment for one wallet arrive in the wrong order | The balance goes to -$34.60. With no key, 99 of 120 wallets are seen below zero | 2 | 2 |
+| The app sends one payment twice after a timeout | The same id is counted twice. One wallet is $15.95 short | 2 | 3 |
+| One message is not valid | Its partition stops for ever: 254 transactions are never counted | 2 | 3 |
 | A phone was offline for four minutes | Three payments land in the wrong minute | 4 | 5 |
 | A phone's clock is two hours ahead | The watermark jumps, and every honest event after it is "late" | 5 | 6 |
 
@@ -200,8 +206,8 @@ The pages ending in `.html` are animated. GitHub shows only their source, so ope
 | Page | What it shows |
 |---|---|
 | [One payment, from the tap to the dashboard](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | The message, the five boxes, the three groups, and what a wrong number does to each |
-| Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
-| Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
+| Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
+| Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
 | [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | All seven milestones in one table, growing as the project goes on |
 | [The live page](pipeline_live/) | The stream playing, the dashboard beside the answer key, and a button that stops the reader. It needs a small local server, so it is not online |
 
@@ -227,7 +233,7 @@ No number on these pages is typed by hand. A script runs the real code and write
 
 ## The words you learn
 
-You meet the fault in Marigold Pay's own transactions first, and the word second. Milestone 1 teaches eleven: event, stream, batch and streaming, producer, consumer, long-running process, buffer, log, offset, at-least-once, at-most-once.
+You meet the fault in Marigold Pay's own transactions first, and the word second. Milestone 1 teaches eleven: event, stream, batch and streaming, producer, consumer, long-running process, buffer, log, offset, at-least-once, at-most-once. Milestone 2 adds thirteen: broker, topic, partition, key, consumer group, rebalance, commit, lag, replication, acks, retention, compaction, batching.
 
 Every word is in [GLOSSARY.md](GLOSSARY.md), with a line you can say in an interview. The theory behind each one is in the [D8Loop Data Pipeline knowledge base](https://www.d8loop.com/modules/knowledge-corner/data-pipeline). The project is the practice. The knowledge base is the theory.
 
@@ -275,6 +281,7 @@ Shared by every milestone:
 |---|---|
 | [understand_business/](understand_business/) | The business page |
 | [docs/source_data_proposal.md](docs/source_data_proposal.md) | The design of the event, the fixed stream, the planted cases and the answer key |
+| `docker-compose.yml`, [dashboard/](dashboard/) | The containers, one profile per milestone, and the Grafana board with its panels already drawn |
 | [docs/spike_emulator.md](docs/spike_emulator.md) | A test of the local emulator for Kinesis and S3, used from milestone 5 on |
 | `try_it.py` | The two-minute run |
 | [pipeline_live/](pipeline_live/) | The live page |
@@ -282,20 +289,31 @@ Shared by every milestone:
 
 ## Set up
 
-Milestone 1 needs only this. The full steps for macOS, Windows and Linux, each with a command that proves it worked, are in [milestone 1's README](src/milestone_1_two_scripts/#set-up).
+Milestone 1 needs only the first line. From milestone 2 on you need Docker: [milestone 2's README](src/milestone_2_kafka/#set-up) installs it click by click, for macOS, Windows and Linux, with a command after every step that proves it worked.
 
 ```sh
-uv sync   # the virtual environment. Nothing is installed outside the project
+uv sync                             # the virtual environment. Nothing is installed outside the project
+docker compose --profile m2 up -d   # from milestone 2: two Kafka brokers, Postgres and Grafana
 ```
 
 | Port | Used by |
 |---|---|
 | 8045 | The live page |
 | 8046 | Milestone 1's direct link between the two scripts |
+| 9192, 9193 | Kafka's two brokers |
+| 5460 | The store: Postgres |
+| 3050 | The board: Grafana, at http://localhost:3050 , no login |
 
 ## Shut everything down
 
-In milestone 1 only two things keep running, and only if you started them: the reader, and the live page. Stop each with **Ctrl+C** in its terminal. Everything a run makes is in the `data` folder. Delete it any time.
+A reader and the live page run until you stop them: **Ctrl+C** in their terminal. The containers of milestone 2 run until you stop them, from the project folder:
+
+```sh
+docker compose --profile m2 down      # stops and removes the containers, and keeps the data
+docker compose --profile m2 down -v   # the same, and deletes the topics and the tables
+```
+
+Everything milestone 1 makes is in the `data` folder. Delete it any time.
 
 ## Run the tests
 
@@ -304,14 +322,25 @@ cd generator && uv run pytest                          # the fixed stream, the a
 cd compare && uv run pytest                            # the compare script
 cd scorecard && uv run pytest                          # the scorecard and its page
 cd src/milestone_1_two_scripts && uv run pytest        # milestone 1: about twenty seconds
+cd src/milestone_2_kafka && uv run pytest              # milestone 2: about four minutes. It needs the containers
 uv run pytest pipeline_live                            # the live page, from the project folder
 ```
 
-Nothing needs to be running.
+Nothing needs to be running, except for milestone 2: its tests use the real Kafka and Postgres, and are skipped with a clear line if they are not up.
 
 ## Built with
 
-Python 3.12, [uv](https://docs.astral.sh/uv/), SQLite, pandas in the notebooks, psutil for one measurement, and pytest. That is all of milestone 1. The versions of Kafka, Spark, Flink, Postgres, ClickHouse and Grafana are pinned, and listed here, when their milestone is built.
+Python 3.12, [uv](https://docs.astral.sh/uv/), SQLite, pandas in the notebooks, psutil for one measurement, and pytest. That is all of milestone 1.
+
+| From milestone 2 | Version | What runs |
+|---|---|---|
+| Apache Kafka | 4.4.0, with no ZooKeeper | The real software, in Docker. Two brokers |
+| PostgreSQL | 18.7 | The real software, in Docker |
+| Grafana | 13.3.2 | The real software, in Docker |
+| confluent-kafka (the Python client) | 2.16 | In the project's virtual environment |
+| psycopg | 3.3 | In the project's virtual environment |
+
+Nothing so far is emulated. The versions of Spark, Flink and ClickHouse are pinned, and listed here, when their milestone is built.
 
 ## What this project is not
 
