@@ -307,8 +307,8 @@ def crash_steps() -> list[dict]:
     done, since = {s: "good" for s in range(3)}, range(3, 8)
     return [
         step(
-            f"The reader of partition {partition} counts every message as it comes. It commits its offset to Kafka only after every {COMMIT_EVERY} messages, "
-            f"because a commit is a call over the network. Its last commit was at offset {crash['committed']}.",
+            f"The reader of partition {partition} counts every message as it arrives. It last told Kafka how far it had got at message {crash['committed']} "
+            "of this partition. Kafka calls that number an offset.",
             tapes(done, 3, {2: f"committed: {crash['committed']}"}), states("running"),
             shows(wallet, "0", "in this crash"),
         ),
@@ -384,6 +384,15 @@ def broken_steps() -> list[dict]:
 # ---- Why Kafka at all: the file of milestone 1, broken three ways --------------------------------
 
 
+def busiest_minute() -> int:
+    """The most messages the phones sent in one minute of the day, worked out from the stream."""
+    per_minute: dict[str, int] = {}
+    for m in messages():
+        at = m.sent_time.strftime("%H:%M")
+        per_minute[at] = per_minute.get(at, 0) + 1
+    return max(per_minute.values())
+
+
 def why() -> dict:
     """The numbers of the three problems of the file, and of Kafka's three answers. All from this project."""
     f = facts()
@@ -399,6 +408,7 @@ def why() -> dict:
         "paid": money(paid),
         "wallets": len({m.wallet_id for m in morning}),
         "all": len(plain),
+        "busiest": busiest_minute(),
         "one_reader_holds": measured(1, "holds")["value"],
         "one_reader_falls_at": measured(1, "falls_behind_at")["value"],
         "two_readers_count": 2 * len(plain),
@@ -453,10 +463,10 @@ def busy_steps() -> list[dict]:
     names = ["READER 1", "READER 2"]
     return [
         step(
-            f"One reader counts every line. On this laptop it keeps up with {w['one_reader_holds']:,} transactions a second, and falls behind at "
-            f"{w['one_reader_falls_at']:,} (measured in milestone 1). Today's lunchtime is about 22 a minute. A sale day, or ten times the customers, is a different number.",
+            f"One reader counts every line. Today that is enough: the busiest minute of the day has {w['busiest']} messages. "
+            "But a sale day, or ten times the customers, can be more than one reader can count. The obvious fix is a second reader.",
             [tape(full, CELLS), tape({}, -1)], ["running", "stopped"],
-            shows("One reader keeps up with", f"{w['one_reader_holds']:,} a second", f"and falls behind at {w['one_reader_falls_at']:,}"),
+            shows("Messages in the busiest minute", str(w["busiest"]), "today one reader is enough"),
             names=names, note="one file, one reader",
         ),
         step(
@@ -494,15 +504,15 @@ def team_steps() -> list[dict]:
             names=names, note="one file, and a second team that wants it",
         ),
         step(
-            "If they use our place file, the two readers move one place. Whatever line the risk reader reads, the dashboard skips. "
-            "Each line is counted by one team, never by both.",
+            "If the risk reader shares our saved place, both readers move the same place forward. Each line goes to whichever reader gets there first: "
+            "the dashboard misses every line the risk team took, and the other way round.",
             [tape({s: ("good" if s % 2 else "wait") for s in range(CELLS)}, 4), tape({}, 4)], ["running", "running"],
             shows("Each line is counted by", "one team", "never by both", "bad"),
             names=names, note="one place, shared: they take lines from each other",
         ),
         step(
-            "So they need a place of their own. Then their program runs on our machine, against our file: their reader slows ours, and a mistake in their code can delete our file. "
-            "Or we copy the file to them every night, and they work on yesterday. What was missing: one log that many teams read, each from its own place, safely.",
+            "So the risk team needs a place of its own. But then its program runs on our machine and reads our file: it slows our reader, and a mistake in its code can delete the file. "
+            "Or we copy the file to them every night, and they see yesterday. What is missing: one log that many teams can read, each from its own place.",
             [tape(full, CELLS), tape(full, 1)], ["running", "running"],
             shows("Teams that can read it safely", "1", "a second team is a risk to the first", "bad"),
             names=names, note="we need: one log, and a place per team",
@@ -540,7 +550,7 @@ def answer_steps() -> list[dict]:
             "That is Kafka: the log you built in milestone 1, with three things added. A copy on a second machine. Parts, with one reader per part. A place per group, kept by Kafka. "
             "It costs something: four containers, where there were none. The next parts show what it does not fix.",
             full, running,
-            shows("What it costs", "4 containers", "about 1.5 GB of memory, where milestone 1 used 46 MB"),
+            shows("What it costs", f"{measured(2, 'containers')['value']} containers", f"{measured(2, 'memory')['value']:,} MB of memory, where milestone 1 used {measured(1, 'memory')['value']:,} MB"),
         ),
     ]
 
@@ -564,18 +574,24 @@ def chapters() -> list[dict]:
             "id": "disk", "tone": "fault", "scene": "file", "mode": "closeup", "kicker": "Problem 1",
             "title": "The disk fails, and the day's money is gone",
             "text": "The file is the only copy of every payment. Watch what one dead disk costs, in four steps.",
+            "issue": "All of the day's payments are in one file, on one disk. If that disk dies, they are gone, and nothing can count them again.",
+            "fix": "Kafka keeps every partition on two brokers. One can stop, and nothing is lost: part 6, step 1.",
             "points": [], "words": [], "steps": disk_steps(),
         },
         {
             "id": "busy", "tone": "fault", "scene": "file2", "mode": "closeup", "kicker": "Problem 2",
             "title": "One reader is not enough, and a second one counts everything again",
             "text": "When it gets busy, the obvious fix is a second reader. Watch what it does to a file.",
+            "issue": "When one reader cannot keep up, a second reader does not help: on a file it reads every line again, so every payment is counted twice.",
+            "fix": "Kafka splits the log into partitions, and gives each reader of a group its own. Three readers share the work, and nothing is counted twice: part 6, step 2.",
             "points": [], "words": [], "steps": busy_steps(),
         },
         {
             "id": "team", "tone": "fault", "scene": "file2", "mode": "closeup", "kicker": "Problem 3",
             "title": "A second team wants the same payments",
             "text": "The risk team needs every payment as it happens. A file gives them two bad choices.",
+            "issue": "With one file and one saved place, the two teams either take lines from each other, or the risk team runs its code against our file, on our machine.",
+            "fix": "Kafka keeps a separate place for every group of readers. The risk team reads everything from its own place, and ours does not move: part 6, step 3.",
             "points": [], "words": [], "steps": team_steps(),
         },
         {
@@ -593,7 +609,7 @@ def chapters() -> list[dict]:
         {
             "id": "answers", "tone": "fix", "scene": "kafka", "mode": "closeup", "kicker": "The proof",
             "title": "The three problems, on Kafka",
-            "text": "The same three problems, measured on this project's own Kafka.",
+            "text": "Each of the three problems, run again on this project's own Kafka, and measured.",
             "points": [], "words": [], "steps": answer_steps(),
         },
         {
@@ -601,6 +617,8 @@ def chapters() -> list[dict]:
             "title": "With no key, a payment is counted before its top-up",
             "text": "Three partitions are read by three readers, each at its own speed. So nobody can say which of two messages in two partitions is counted first. "
             "Follow one customer through it, in five slow steps.",
+            "issue": "Kafka keeps order only inside one partition. With no key, a customer's top-up and payment can land in two partitions, the payment is counted first, and the balance shows below zero.",
+            "fix": "Send every message with the wallet as its key. All of one wallet's messages then go to one partition, in order: part 8.",
             "points": [], "words": [], "steps": order_steps(False),
         },
         {
@@ -612,17 +630,146 @@ def chapters() -> list[dict]:
         {
             "id": "crash", "tone": "fault", "scene": "kafka", "mode": "closeup", "kicker": "New fault 2",
             "title": "A crash now reads up to fifty again",
-            "text": "The reader still does two things: it counts, and it tells Kafka how far it is. Telling Kafka is called a commit. It is done once for every 50 messages. "
-            "So the two lines of milestone 1 are now 50 messages apart.",
+            "text": "For every message the reader does two things: it counts it, and now and then it tells Kafka how far it has got. Telling Kafka is called a commit. "
+            "It happens once every 50 messages, because each commit is a call over the network.",
+            "issue": f"After a crash the reader starts again from its last commit, so it counts again everything since then: {facts()['crash']['run'].result['doubled'] - 1} payments twice in three crashes, where milestone 1 counted {measured(1, 'crash_reader')['doubled']}.",
+            "fix": "Not fixed in this milestone. A commit after every message is slower, and a crash can still count one twice. Milestone 3 makes counting twice harmless.",
             "points": [], "words": ["Commit", "Lag"], "steps": crash_steps(),
         },
         {
             "id": "broken", "tone": "fault", "scene": "kafka", "mode": "closeup", "kicker": "New fault 3",
             "title": "One broken message stops a partition for ever",
             "text": "A partition is read in order, one message after the other. That is what keeps a wallet right. It also means: a message that cannot be read stands in the way of everything behind it.",
+            "issue": f"The reader stops on the broken message at every restart, so every payment behind it in that partition is never counted: {facts()['broken']['run'].never_counted:,} by the end of the day.",
+            "fix": "Not fixed in this milestone. Milestone 3 moves a message like this aside, into a dead-letter queue, so the rest can be counted.",
             "points": [], "words": [], "steps": broken_steps(),
         },
     ]
+
+
+# How much freshness may move and still be "about the same". The phone alone takes up to 0.9 s to send.
+ABOUT_THE_SAME_SECONDS = 0.2
+
+
+def _verdict(before, after) -> dict:
+    """For a number where less is better. Worked out here, never typed on the page."""
+    if after == before:
+        return {"word": "the same", "tone": "same"}
+    return {"word": "better", "tone": "good"} if after < before else {"word": "worse: the price", "tone": "bad"}
+
+
+def changed() -> list[dict]:
+    """What Kafka changed: the payments lead's question, answered by milestone 1 and by milestone 2.
+
+    Every value is a scorecard row, or a count from this page's own runs. A pair is shown only
+    when both sides were measured the same way: the steady speeds were measured with different
+    steps, so they are left out.
+    """
+    one = lambda name: measured(1, name)  # noqa: E731
+    two = lambda name: measured(2, name)  # noqa: E731
+    new = {"word": "new with Kafka", "tone": "good"}
+    crash = facts()["crash"]["run"].result["doubled"] - 1  # the drill's total, less the payment the app sends twice
+    gap = two("middle")["value"] - one("middle")["value"]
+    lines = [
+        {
+            "ask": "On a normal day, is the number right?",
+            "before": f"lost {one('lost')['value']} · wrong minute {one('wrong_minute')['value']}",
+            "after": f"lost {two('lost')['value']} · wrong minute {two('wrong_minute')['value']}",
+            "verdict": _verdict((one("lost")["value"], one("wrong_minute")["value"]), (two("lost")["value"], two("wrong_minute")["value"])),
+            "problem": f"Both are right on a quiet day. The {one('wrong_minute')['value']} are payments from two phones that were offline: they land in the minute they arrive.",
+            "fix": f"Still {two('wrong_minute')['value']}: milestone 5 fixes them. Also {two('doubled')['value']} counted twice, because the app now sends one payment twice: milestone 3 fixes that.",
+        },
+        {
+            "ask": "Is a payment ever counted before the top-up that paid for it?",
+            "before": "one reader, one file: always in order",
+            "after": f"{two('order')['value']} wallets",
+            "verdict": new,
+            "problem": "No problem yet: one reader read one file from the top. Three partitions bring it: a payment can be counted before its top-up (part 7).",
+            "fix": "The wallet is the key, so all of one wallet's messages go to one partition, in order (part 8).",
+        },
+        {
+            "ask": "How old is the number?",
+            "before": f"half within {one('middle')['value']} s",
+            "after": f"half within {two('middle')['value']} s",
+            "verdict": {"word": "about the same", "tone": "same"} if abs(gap) <= ABOUT_THE_SAME_SECONDS else _verdict(one("middle")["value"], two("middle")["value"]),
+            "problem": "From the tap on the phone to the store. Most of it is the phone itself.",
+            "fix": f"Kafka adds {gap:.2f} s in the middle: the same, within the {ABOUT_THE_SAME_SECONDS} s a phone's own delay varies.",
+        },
+        {
+            "ask": "A server that holds the log stops. Is money lost?",
+            "before": "one file on one disk: not drilled",
+            "after": f"lost {two('stop_broker')['lost']}",
+            "verdict": new,
+            "problem": "The payments are one file on one disk. If that disk dies, they are gone (part 2).",
+            "fix": "Every partition is kept on two brokers. Broker 2 was stopped while the stream played, and broker 1 took over. Both run on this laptop, so no disk was broken.",
+        },
+        {
+            "ask": "30,000 messages are waiting. Can more readers share the work?",
+            "before": "no",
+            "after": f"3 readers: {two('backlog')['value']:,} a second",
+            "verdict": new,
+            "problem": "A second reader on a file reads every line again, so everything is counted twice (part 3).",
+            "fix": f"Each reader gets its own partitions. One reader alone counts {two('backlog_one')['value']:,} a second (part 6).",
+        },
+        {
+            "ask": "Can a second team read the same payments?",
+            "before": "not safely",
+            "after": f"read all {facts()['risk']:,}",
+            "verdict": new,
+            "problem": "With one saved place, two teams take lines from each other. With two, the risk team runs against our file (part 4).",
+            "fix": "Kafka keeps a place for every group. The risk team read the whole topic from its own place, and ours did not move (part 6).",
+        },
+        {
+            "ask": "All readers stop for 10 seconds. Is money lost?",
+            "before": f"lost {one('stop_reader')['lost']}",
+            "after": f"lost {two('stop_reader')['lost']}",
+            "verdict": _verdict(one("stop_reader")["lost"], two("stop_reader")["lost"]),
+            "problem": "The file kept what the reader missed.",
+            "fix": "Kafka keeps it too.",
+        },
+        {
+            "ask": "A reader crashes 3 times. How many are counted twice?",
+            "before": f"{one('crash_reader')['doubled']}",
+            "after": f"{crash}",
+            "verdict": _verdict(one("crash_reader")["doubled"], crash),
+            "problem": "The reader saved its place after every message, so a crash counted at most one again.",
+            "fix": f"Now it tells Kafka its place once every {COMMIT_EVERY} messages, because that is faster (notebook 5 measures it). A crash counts again everything since then (part 9). Milestone 3 makes counting twice harmless.",
+        },
+        {
+            "ask": "One message cannot be read. Is the rest counted?",
+            "before": "no such message yet",
+            "after": f"{two('broken_message')['lost']:,} never counted",
+            "verdict": {"word": "still wrong", "tone": "bad"},
+            "problem": "Milestone 2 is the first to send a message that cannot be read.",
+            "fix": "Its reader stops on it at every start, and everything behind it in that partition waits for ever (part 10). Milestone 3 fixes it.",
+        },
+        {
+            "ask": "What does it use on this laptop?",
+            "before": f"{one('memory')['value']:,} MB, no containers",
+            "after": f"{two('memory')['value']:,} MB, {two('containers')['value']} containers",
+            "verdict": _verdict(one("memory")["value"], two("memory")["value"]),
+            "problem": "One reader, with the store inside it.",
+            "fix": "Two brokers, Postgres, Grafana, and three readers. The second broker is the copy that lost nothing above.",
+        },
+        {
+            "ask": "What would it cost in a cloud, per month?",
+            "before": f"about ${one('cloud')['value']:,.2f}",
+            "after": f"about ${two('cloud')['value']:,.2f}",
+            "verdict": _verdict(one("cloud")["value"], two("cloud")["value"]),
+            "estimate": True,
+            "problem": "An estimate, not measured: one small server.",
+            "fix": "Four small servers: two brokers, the store and board, the readers. Prices read on " + two("cloud")["date"] + ".",
+        },
+        {
+            "ask": "What must the person on call check?",
+            "before": f"{one('on_call')['value']} things",
+            "after": f"{two('on_call')['value']} things",
+            "verdict": _verdict(one("on_call")["value"], two("on_call")["value"]),
+            "problem": "Is the reader running? How far behind is it? Is the disk full?",
+            "fix": "Also every broker, both copies of every partition, every reader of the group, and the store. Each new part can fail on its own.",
+        },
+    ]
+    return lines
 
 
 def scorecard_rows() -> list[dict]:
@@ -670,7 +817,7 @@ def _built() -> str:
         ],  # fmt: skip
         "chapters": chapters(),
         "words": [{"term": term, "meaning": meaning} for term, meaning in WORDS.items()],
-        "scorecard": scorecard_rows(),
+        "changed": changed(),
         "still_wrong": STILL_WRONG,
         "next": NEXT,
     }

@@ -55,6 +55,10 @@
   .story li { margin-bottom: 4px; }
   .story pre { margin: 8px 0 0; padding: 8px 12px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; line-height: 1.45; }
   blockquote { margin: 0 0 8px; padding: 2px 0 2px 14px; border-left: 4px solid var(--accent); font: 500 17px/1.4 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .issue { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 10px 0 0; font-size: 14px; }
+  .issue dt { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding-top: 2px; }
+  .issue dt:first-of-type { color: var(--neg); } .issue dt:last-of-type { color: var(--pos); }
+  .issue dd { margin: 0; }
   .people { display: grid; gap: 3px; font-size: 13.5px; }
   .people span { color: var(--muted); }
   .wordline { margin-top: 8px; font-size: 13px; color: var(--muted); }
@@ -148,6 +152,18 @@
   td.factor, td.value { font-weight: 600; white-space: nowrap; }
   td.note { color: var(--muted); font-size: 13px; }
   .est { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 11px; font-weight: 600; }
+  .ch-head, .ch-line { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1.6fr); gap: 4px 22px; }
+  .ch-head { padding: 10px 0 6px; border-bottom: 1px solid var(--ink); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .ch-line { padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .ch-line .ask { font-weight: 600; }
+  .ch-line .lab { display: none; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-right: 8px; }
+  .ch-line .was { color: var(--muted); }
+  .ch-line .now b { font: 600 18px/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .ch-line .word { margin-left: 10px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .ch-line .word.good { color: var(--pos); } .ch-line .word.same { color: var(--muted); } .ch-line .word.bad { color: var(--neg); }
+  .ch-line .why { display: block; margin-top: 3px; font-size: 13.5px; color: var(--muted); max-width: 70ch; }
+  .ch-more { margin-top: 10px; }
+  .ch-more a { color: var(--accent); }
   .wrong { margin: 24px 0 0; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--neg); background: var(--neg-soft); }
   .wrong b { color: var(--neg); }
   .wrong span { display: block; margin-top: 2px; font-size: 15px; }
@@ -166,6 +182,9 @@
     .chart { min-height: 120px; }
     .words { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .station .tool { font-size: 10.5px; }
+    .ch-head { display: none; }
+    .ch-line { grid-template-columns: minmax(0, 1fr); }
+    .ch-line .lab { display: inline-block; min-width: 9ch; }
   }
   @media (max-width: 600px) {
     .page { padding: 18px 14px 40px; }
@@ -195,6 +214,7 @@
       <p class="kicker" id="s-kicker"></p>
       <h2 id="s-title"></h2>
       <p id="s-text"></p>
+      <dl class="issue" id="s-issue" hidden><dt>What goes wrong</dt><dd id="s-wrong"></dd><dt>How it is fixed</dt><dd id="s-fix"></dd></dl>
       <pre id="s-code" hidden></pre>
       <div class="nav">
         <button class="btn" id="back" type="button">Back</button>
@@ -263,9 +283,14 @@
     </p>
   </main>
 
-  <h2 class="section">The scorecard row of this milestone</h2>
-  <p class="section-note">The same six factors are filled in at the end of every milestone. A number is measured, or it is marked as an estimate.</p>
-  <div class="table-wrap"><table><thead><tr><th>Factor</th><th>What was measured</th><th>Value</th><th>Note</th></tr></thead><tbody id="scorecard"></tbody></table></div>
+  <section class="changed" id="scorecard" aria-labelledby="changed-title">
+    <p class="eyebrow">The scorecard</p>
+    <h2 class="section" id="changed-title">What Kafka changed, and what it cost</h2>
+    <p class="section-note">The payments lead asks the same question at the end of every milestone: <i id="changed-question"></i> Each line answers one part of it, with milestone 1 next to milestone 2. Every number was measured in this project. An estimate says so.</p>
+    <div class="ch-head" aria-hidden="true"><span>The question</span><span>Milestone 1 · the file</span><span>Milestone 2 · Kafka</span></div>
+    <div id="changed"></div>
+    <p class="section-note ch-more">Every measurement, its note, and the command that measures it again: <a href="../../scorecard/scorecard.html">the scorecard page</a>.</p>
+  </section>
 
   <p class="wrong"><b>Still wrong at the end of this milestone.</b> <span id="wrong-text"></span><small id="next-text"></small></p>
 
@@ -16016,6 +16041,8 @@
    "kicker": "Problem 1",
    "title": "The disk fails, and the day's money is gone",
    "text": "The file is the only copy of every payment. Watch what one dead disk costs, in four steps.",
+   "issue": "All of the day's payments are in one file, on one disk. If that disk dies, they are gone, and nothing can count them again.",
+   "fix": "Kafka keeps every partition on two brokers. One can stop, and nothing is lost: part 6, step 1.",
    "points": [],
    "words": [],
    "steps": [
@@ -16170,11 +16197,13 @@
    "kicker": "Problem 2",
    "title": "One reader is not enough, and a second one counts everything again",
    "text": "When it gets busy, the obvious fix is a second reader. Watch what it does to a file.",
+   "issue": "When one reader cannot keep up, a second reader does not help: on a file it reads every line again, so every payment is counted twice.",
+   "fix": "Kafka splits the log into partitions, and gives each reader of a group its own. Three readers share the work, and nothing is counted twice: part 6, step 2.",
    "points": [],
    "words": [],
    "steps": [
     {
-     "caption": "One reader counts every line. On this laptop it keeps up with 2,000 transactions a second, and falls behind at 4,000 (measured in milestone 1). Today's lunchtime is about 22 a minute. A sale day, or ten times the customers, is a different number.",
+     "caption": "One reader counts every line. Today that is enough: the busiest minute of the day has 26 messages. But a sale day, or ten times the customers, can be more than one reader can count. The obvious fix is a second reader.",
      "tapes": [
       {
        "cells": [
@@ -16210,9 +16239,9 @@
       "stopped"
      ],
      "shows": {
-      "title": "One reader keeps up with",
-      "value": "2,000 a second",
-      "sub": "and falls behind at 4,000",
+      "title": "Messages in the busiest minute",
+      "value": "26",
+      "sub": "today one reader is enough",
       "tone": ""
      },
      "dots": [],
@@ -16379,6 +16408,8 @@
    "kicker": "Problem 3",
    "title": "A second team wants the same payments",
    "text": "The risk team needs every payment as it happens. A file gives them two bad choices.",
+   "issue": "With one file and one saved place, the two teams either take lines from each other, or the risk team runs its code against our file, on our machine.",
+   "fix": "Kafka keeps a separate place for every group of readers. The risk team reads everything from its own place, and ours does not move: part 6, step 3.",
    "points": [],
    "words": [],
    "steps": [
@@ -16432,7 +16463,7 @@
      "note": "one file, and a second team that wants it"
     },
     {
-     "caption": "If they use our place file, the two readers move one place. Whatever line the risk reader reads, the dashboard skips. Each line is counted by one team, never by both.",
+     "caption": "If the risk reader shares our saved place, both readers move the same place forward. Each line goes to whichever reader gets there first: the dashboard misses every line the risk team took, and the other way round.",
      "tapes": [
       {
        "cells": [
@@ -16481,7 +16512,7 @@
      "note": "one place, shared: they take lines from each other"
     },
     {
-     "caption": "So they need a place of their own. Then their program runs on our machine, against our file: their reader slows ours, and a mistake in their code can delete our file. Or we copy the file to them every night, and they work on yesterday. What was missing: one log that many teams read, each from its own place, safely.",
+     "caption": "So the risk team needs a place of its own. But then its program runs on our machine and reads our file: it slows our reader, and a mistake in its code can delete the file. Or we copy the file to them every night, and they see yesterday. What is missing: one log that many teams can read, each from its own place.",
      "tapes": [
       {
        "cells": [
@@ -16563,7 +16594,7 @@
    "mode": "closeup",
    "kicker": "The proof",
    "title": "The three problems, on Kafka",
-   "text": "The same three problems, measured on this project's own Kafka.",
+   "text": "Each of the three problems, run again on this project's own Kafka, and measured.",
    "points": [],
    "words": [],
    "steps": [
@@ -16804,7 +16835,7 @@
      "shows": {
       "title": "What it costs",
       "value": "4 containers",
-      "sub": "about 1.5 GB of memory, where milestone 1 used 46 MB",
+      "sub": "1,479 MB of memory, where milestone 1 used 46 MB",
       "tone": ""
      },
      "dots": []
@@ -16821,6 +16852,8 @@
    "subtitle": "one customer, close up",
    "title": "With no key, a payment is counted before its top-up",
    "text": "Three partitions are read by three readers, each at its own speed. So nobody can say which of two messages in two partitions is counted first. Follow one customer through it, in five slow steps.",
+   "issue": "Kafka keeps order only inside one partition. With no key, a customer's top-up and payment can land in two partitions, the payment is counted first, and the balance shows below zero.",
+   "fix": "Send every message with the wallet as its key. All of one wallet's messages then go to one partition, in order: part 8.",
    "points": [],
    "words": [],
    "steps": [
@@ -17554,7 +17587,9 @@
    "mode": "closeup",
    "kicker": "New fault 2",
    "title": "A crash now reads up to fifty again",
-   "text": "The reader still does two things: it counts, and it tells Kafka how far it is. Telling Kafka is called a commit. It is done once for every 50 messages. So the two lines of milestone 1 are now 50 messages apart.",
+   "text": "For every message the reader does two things: it counts it, and now and then it tells Kafka how far it has got. Telling Kafka is called a commit. It happens once every 50 messages, because each commit is a call over the network.",
+   "issue": "After a crash the reader starts again from its last commit, so it counts again everything since then: 62 payments twice in three crashes, where milestone 1 counted 3.",
+   "fix": "Not fixed in this milestone. A commit after every message is slower, and a crash can still count one twice. Milestone 3 makes counting twice harmless.",
    "points": [],
    "words": [
     "Commit",
@@ -17562,7 +17597,7 @@
    ],
    "steps": [
     {
-     "caption": "The reader of partition 2 counts every message as it comes. It commits its offset to Kafka only after every 50 messages, because a commit is a call over the network. Its last commit was at offset 50.",
+     "caption": "The reader of partition 2 counts every message as it arrives. It last told Kafka how far it had got at message 50 of this partition. Kafka calls that number an offset.",
      "tapes": [
       {
        "cells": [
@@ -17904,6 +17939,8 @@
    "kicker": "New fault 3",
    "title": "One broken message stops a partition for ever",
    "text": "A partition is read in order, one message after the other. That is what keeps a wallet right. It also means: a message that cannot be read stands in the way of everything behind it.",
+   "issue": "The reader stops on the broken message at every restart, so every payment behind it in that partition is never counted: 254 by the end of the day.",
+   "fix": "Not fixed in this milestone. Milestone 3 moves a message like this aside, into a dead-letter queue, so the rest can be counted.",
    "points": [],
    "words": [],
    "steps": [
@@ -18296,236 +18333,139 @@
    "meaning": "The sender collects messages for a few milliseconds and sends them together, often compressed."
   }
  ],
- "scorecard": [
+ "changed": [
   {
-   "factor": "correct",
-   "name": "lost",
-   "label": "Lost",
-   "value": 0,
-   "unit": "transactions",
-   "kind": "measured",
-   "note": "A quiet day: nothing is stopped.",
-   "command": "uv run python -m marigold_pipeline play"
+   "ask": "On a normal day, is the number right?",
+   "before": "lost 0 \u00b7 wrong minute 5",
+   "after": "lost 0 \u00b7 wrong minute 5",
+   "verdict": {
+    "word": "the same",
+    "tone": "same"
+   },
+   "problem": "Both are right on a quiet day. The 5 are payments from two phones that were offline: they land in the minute they arrive.",
+   "fix": "Still 5: milestone 5 fixes them. Also 1 counted twice, because the app now sends one payment twice: milestone 3 fixes that."
   },
   {
-   "factor": "correct",
-   "name": "doubled",
-   "label": "Counted twice",
-   "value": 1,
-   "unit": "transactions",
-   "kind": "measured",
-   "note": "The app sends one payment twice, four seconds apart, with the same id. The reader counts both. From this milestone that payment is in every run.",
-   "command": "uv run python -m marigold_pipeline play"
+   "ask": "Is a payment ever counted before the top-up that paid for it?",
+   "before": "one reader, one file: always in order",
+   "after": "0 wallets",
+   "verdict": {
+    "word": "new with Kafka",
+    "tone": "good"
+   },
+   "problem": "No problem yet: one reader read one file from the top. Three partitions bring it: a payment can be counted before its top-up (part 7).",
+   "fix": "The wallet is the key, so all of one wallet's messages go to one partition, in order (part 8)."
   },
   {
-   "factor": "correct",
-   "name": "wrong_minute",
-   "label": "Wrong minute",
-   "value": 5,
-   "unit": "transactions",
-   "kind": "measured",
-   "note": "The two phones that were offline. Still the minute of arrival.",
-   "command": "uv run python -m marigold_pipeline play"
+   "ask": "How old is the number?",
+   "before": "half within 0.59 s",
+   "after": "half within 0.68 s",
+   "verdict": {
+    "word": "about the same",
+    "tone": "same"
+   },
+   "problem": "From the tap on the phone to the store. Most of it is the phone itself.",
+   "fix": "Kafka adds 0.09 s in the middle: the same, within the 0.2 s a phone's own delay varies."
   },
   {
-   "factor": "correct",
-   "name": "order",
-   "label": "Wallets seen below zero because of a wrong order",
-   "value": 0,
-   "unit": "wallets",
-   "kind": "measured",
-   "note": "With the wallet as the key. With no key it is 99 of 120: uv run python -m marigold_pipeline play --no-key --drill stop-one-reader",
-   "command": "uv run python -m marigold_pipeline play"
+   "ask": "A server that holds the log stops. Is money lost?",
+   "before": "one file on one disk: not drilled",
+   "after": "lost 0",
+   "verdict": {
+    "word": "new with Kafka",
+    "tone": "good"
+   },
+   "problem": "The payments are one file on one disk. If that disk dies, they are gone (part 2).",
+   "fix": "Every partition is kept on two brokers. Broker 2 was stopped while the stream played, and broker 1 took over. Both run on this laptop, so no disk was broken."
   },
   {
-   "factor": "fresh",
-   "name": "middle",
-   "label": "The middle value",
-   "value": 0.68,
-   "unit": "seconds",
-   "kind": "measured",
-   "note": "Minutes 12:14 to 12:19 of the stream, played at real speed: 118 transactions. Three real readers in one group.",
-   "command": "uv run python -m drills.freshness --milestone 2"
+   "ask": "30,000 messages are waiting. Can more readers share the work?",
+   "before": "no",
+   "after": "3 readers: 3,078 a second",
+   "verdict": {
+    "word": "new with Kafka",
+    "tone": "good"
+   },
+   "problem": "A second reader on a file reads every line again, so everything is counted twice (part 3).",
+   "fix": "Each reader gets its own partitions. One reader alone counts 1,789 a second (part 6)."
   },
   {
-   "factor": "fresh",
-   "name": "slowest_1_in_100",
-   "label": "The slowest 1 in 100",
-   "value": 146.42,
-   "unit": "seconds",
-   "kind": "measured",
-   "note": "A phone that was offline. Kafka cannot make a phone send sooner.",
-   "command": "uv run python -m drills.freshness --milestone 2"
+   "ask": "Can a second team read the same payments?",
+   "before": "not safely",
+   "after": "read all 1,562",
+   "verdict": {
+    "word": "new with Kafka",
+    "tone": "good"
+   },
+   "problem": "With one saved place, two teams take lines from each other. With two, the risk team runs against our file (part 4).",
+   "fix": "Kafka keeps a place for every group. The risk team read the whole topic from its own place, and ours did not move (part 6)."
   },
   {
-   "factor": "fast",
-   "name": "holds",
-   "label": "Keeps up at",
-   "value": 3000,
-   "unit": "transactions per second",
-   "kind": "measured",
-   "note": "Three readers, one partition each. Each one writes to Postgres for every transaction, and commits to Kafka every 50. The steps were 500, 1000, 1500, 2000, 3000, 4000.",
-   "command": "uv run python -m drills.load --milestone 2"
+   "ask": "All readers stop for 10 seconds. Is money lost?",
+   "before": "lost 0",
+   "after": "lost 0",
+   "verdict": {
+    "word": "the same",
+    "tone": "same"
+   },
+   "problem": "The file kept what the reader missed.",
+   "fix": "Kafka keeps it too."
   },
   {
-   "factor": "fast",
-   "name": "falls_behind_at",
-   "label": "Falls behind at",
-   "value": 4000,
-   "unit": "transactions per second",
-   "kind": "measured",
-   "note": "To go faster: more partitions and more readers. That changes which partition a key goes to. Milestone 7.",
-   "command": "uv run python -m drills.load --milestone 2"
+   "ask": "A reader crashes 3 times. How many are counted twice?",
+   "before": "3",
+   "after": "62",
+   "verdict": {
+    "word": "worse: the price",
+    "tone": "bad"
+   },
+   "problem": "The reader saved its place after every message, so a crash counted at most one again.",
+   "fix": "Now it tells Kafka its place once every 50 messages, because that is faster (notebook 5 measures it). A crash counts again everything since then (part 9). Milestone 3 makes counting twice harmless."
   },
   {
-   "factor": "fast",
-   "name": "backlog",
-   "label": "With a backlog waiting, three readers count",
-   "value": 3078,
-   "unit": "transactions per second",
-   "kind": "measured",
-   "note": "30,000 messages were in the topic before the readers started. They needed 9.7 seconds.",
-   "command": "uv run python -m drills.load --milestone 2 --drain"
+   "ask": "One message cannot be read. Is the rest counted?",
+   "before": "no such message yet",
+   "after": "254 never counted",
+   "verdict": {
+    "word": "still wrong",
+    "tone": "bad"
+   },
+   "problem": "Milestone 2 is the first to send a message that cannot be read.",
+   "fix": "Its reader stops on it at every start, and everything behind it in that partition waits for ever (part 10). Milestone 3 fixes it."
   },
   {
-   "factor": "fast",
-   "name": "backlog_one",
-   "label": "With the same backlog, one reader counts",
-   "value": 1789,
-   "unit": "transactions per second",
-   "kind": "measured",
-   "note": "One reader for all three partitions: 16.8 seconds. Three readers are faster, and not three times faster: all of them wait for the same Postgres to write to the same disk.",
-   "command": "uv run python -m drills.load --milestone 2 --drain --readers 1"
+   "ask": "What does it use on this laptop?",
+   "before": "46 MB, no containers",
+   "after": "1,479 MB, 4 containers",
+   "verdict": {
+    "word": "worse: the price",
+    "tone": "bad"
+   },
+   "problem": "One reader, with the store inside it.",
+   "fix": "Two brokers, Postgres, Grafana, and three readers. The second broker is the copy that lost nothing above."
   },
   {
-   "factor": "survives",
-   "name": "stop_reader",
-   "label": "Stop the reader for 10 seconds",
-   "value": "lost 0, counted twice 1",
-   "unit": "transactions",
-   "kind": "measured",
-   "note": "All three readers are stopped. Kafka keeps what they missed. The 1 is the payment the app sends twice.",
-   "command": "uv run python -m drills.stop_the_reader --milestone 2"
+   "ask": "What would it cost in a cloud, per month?",
+   "before": "about $3.07",
+   "after": "about $42.92",
+   "verdict": {
+    "word": "worse: the price",
+    "tone": "bad"
+   },
+   "estimate": true,
+   "problem": "An estimate, not measured: one small server.",
+   "fix": "Four small servers: two brokers, the store and board, the readers. Prices read on 2026-11-28."
   },
   {
-   "factor": "survives",
-   "name": "crash_reader",
-   "label": "Crash the reader 3 times, between its two lines",
-   "value": "counted twice 63",
-   "unit": "transactions",
-   "kind": "measured",
-   "note": "Worse than milestone 1, where it was 3. A reader now commits every 50 messages, so a crash reads up to 50 again. We pay that for speed.",
-   "command": "uv run python -m drills.crash_the_reader --milestone 2"
-  },
-  {
-   "factor": "survives",
-   "name": "reader_joins",
-   "label": "A second reader joins the group",
-   "value": "counted twice 13",
-   "unit": "transactions",
-   "kind": "measured",
-   "note": "A rebalance. What was counted and not committed is read again by whoever has the partition now.",
-   "command": "uv run python -m marigold_pipeline play --drill a-reader-joins"
-  },
-  {
-   "factor": "survives",
-   "name": "broken_message",
-   "label": "One message is not valid",
-   "value": "lost 254, counted twice 144",
-   "unit": "transactions",
-   "kind": "measured",
-   "note": "The reader of that partition crashes on it every time it is started. Everything behind the message is never counted. These two numbers are exact: the run knows every message it sent. The compare script sees only totals per wallet, and says 147 and 38: in a wallet that both loses and doubles, one hides the other.",
-   "command": "uv run python -m marigold_pipeline play --drill a-broken-message"
-  },
-  {
-   "factor": "survives",
-   "name": "stop_store",
-   "label": "Stop the store",
-   "value": "lost 0, counted twice 91",
-   "unit": "transactions",
-   "kind": "measured",
-   "note": "Postgres was down for 11.3 seconds, on real time. The readers crashed, and were started again by hand 3 times. Each start read again from its last commit.",
-   "command": "uv run python -m drills.stop_the_store --milestone 2"
-  },
-  {
-   "factor": "survives",
-   "name": "stop_broker",
-   "label": "Stop the broker",
-   "value": "lost 0, counted twice 0",
-   "unit": "transactions",
-   "kind": "measured",
-   "note": "Broker 2 was down for 14.0 seconds, on real time. Broker 1 has a copy of every partition, and took over. No reader had to be restarted.",
-   "command": "uv run python -m drills.stop_the_broker --milestone 2"
-  },
-  {
-   "factor": "cost",
-   "name": "containers",
-   "label": "Containers",
-   "value": 4,
-   "unit": "containers",
-   "kind": "measured",
-   "note": "Two Kafka brokers, Postgres and Grafana.",
-   "command": "uv run python -m scorecard measure --milestone 2"
-  },
-  {
-   "factor": "cost",
-   "name": "memory",
-   "label": "Memory",
-   "value": 1479,
-   "unit": "MB",
-   "kind": "measured",
-   "note": "kafka-1 552 MB, kafka-2 463 MB, store 26 MB, dashboard 289 MB. And three readers of 50 MB each. Milestone 1 used 46 MB.",
-   "command": "uv run python -m scorecard measure --milestone 2"
-  },
-  {
-   "factor": "cost",
-   "name": "disk",
-   "label": "Disk, for the 90 minutes",
-   "value": 1856,
-   "unit": "kB",
-   "kind": "measured",
-   "note": "The topic is 1684 kB, on both brokers together. The two tables are 172 kB.",
-   "command": "uv run python -m scorecard measure --milestone 2"
-  },
-  {
-   "factor": "cost",
-   "name": "cloud",
-   "label": "In a cloud, per month",
-   "value": 42.92,
-   "unit": "US dollars",
-   "kind": "estimate",
-   "note": "Three small cloud servers (AWS EC2 t4g.small: two brokers, and one for the store and the board) and one smaller (t4g.micro, for the readers), running all month: 0.0588 dollars an hour x 730 hours. The prices are from a third-party page that lists AWS prices: 0.0168 dollars an hour for t4g.small and 0.0084 for t4g.micro. The page does not name the region. Disks and network are not in the sum. A real cluster has three brokers or more.",
-   "command": ""
-  },
-  {
-   "factor": "effort",
-   "name": "moving_parts",
-   "label": "Moving parts",
-   "value": 6,
-   "unit": "parts",
-   "kind": "measured",
-   "note": "The sender, kafka broker 1, which is also the controller, kafka broker 2, three readers in one group, the store, postgres, the dashboard, grafana.",
-   "command": "uv run python -m scorecard measure --milestone 2"
-  },
-  {
-   "factor": "effort",
-   "name": "lines",
-   "label": "Lines of our own code",
-   "value": 250,
-   "unit": "lines",
-   "kind": "measured",
-   "note": "Counted in store.py, kafka_tools.py, sender.py, reader.py, scripts.py. Comments and empty lines are left out.",
-   "command": "uv run python -m scorecard measure --milestone 2"
-  },
-  {
-   "factor": "effort",
-   "name": "on_call",
-   "label": "Things on-call must check",
-   "value": 6,
-   "unit": "checks",
-   "kind": "measured",
-   "note": "Is every broker up? Does every partition have a leader, and two copies in sync? Is every reader in the group? How big is the lag, per partition? Is the store up? Is a broker's disk full?",
-   "command": "uv run python -m scorecard measure --milestone 2"
+   "ask": "What must the person on call check?",
+   "before": "3 things",
+   "after": "6 things",
+   "verdict": {
+    "word": "worse: the price",
+    "tone": "bad"
+   },
+   "problem": "Is the reader running? How far behind is it? Is the disk full?",
+   "fix": "Also every broker, both copies of every partition, every reader of the group, and the store. Each new part can fail on its own."
   }
  ],
  "still_wrong": "After any restart some transactions are counted twice. And one broken message stops its partition for ever.",
@@ -18540,7 +18480,6 @@
   var EV = DATA.events;                       // id, kind, cents, category, merchant, sent, happened, partition
   var $ = function (id) { return document.getElementById(id); };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var FACTORS = { correct: 'Correct', fresh: 'Fresh', fast: 'Fast', survives: 'Survives', cost: 'Cost', effort: 'Effort' };
   var KIND = { t: 'adds', p: 'pays', r: 'gets back' };
   var STEP_MS = 6500, CELLS = 8;
   var state = { chapter: 0, clock: 0, playing: !reduceMotion, ended: false, last: null, step: 0, t: 0 };
@@ -18608,24 +18547,26 @@
     labels.push(label);
   }
 
-  DATA.scorecard.forEach(function (row, i) {
-    var tr = el('tr');
-    var first = i === 0 || DATA.scorecard[i - 1].factor !== row.factor;
-    tr.appendChild(el('td', 'factor', first ? FACTORS[row.factor] : ''));
-    tr.appendChild(el('td', null, row.label));
-    var text = row.value === null ? 'not a drill yet' : (typeof row.value === 'number' ? row.value.toLocaleString('en-US') + ' ' + row.unit : row.value);
-    var value = el('td', 'value', text);
-    if (row.kind === 'estimate') value.appendChild(el('span', 'est', 'estimate'));
-    tr.appendChild(value);
-    tr.appendChild(el('td', 'note', row.note));
-    $('scorecard').appendChild(tr);
+  // What Kafka changed: one plain question per line, milestone 1 next to milestone 2, one word for the change.
+  $('changed-question').textContent = '\u201c' + DATA.question + '\u201d';
+  DATA.changed.forEach(function (line) {
+    var row = el('div', 'ch-line');
+    row.appendChild(el('div', 'ask', line.ask));
+    var was = el('div', 'was');
+    was.appendChild(el('span', 'lab', 'Milestone 1'));
+    was.appendChild(document.createTextNode(line.before));
+    if (line.estimate) was.appendChild(el('span', 'est', 'estimate'));
+    was.appendChild(el('span', 'why', line.problem));
+    row.appendChild(was);
+    var now = el('div', 'now');
+    now.appendChild(el('span', 'lab', 'Milestone 2'));
+    now.appendChild(el('b', null, line.after));
+    if (line.estimate) now.appendChild(el('span', 'est', 'estimate'));
+    now.appendChild(el('span', 'word ' + line.verdict.tone, line.verdict.word));
+    now.appendChild(el('span', 'why', line.fix));
+    row.appendChild(now);
+    $('changed').appendChild(row);
   });
-  if (!DATA.scorecard.length) {
-    var none = el('tr'), cell = el('td', 'note', 'Not measured yet. Run: uv run python -m scorecard measure --milestone 2');
-    cell.colSpan = 4;
-    none.appendChild(cell);
-    $('scorecard').appendChild(none);
-  }
 
   DATA.words.forEach(function (w) {
     var card = el('div', 'wordcard');
@@ -18889,6 +18830,9 @@
     $('s-kicker').textContent = 'Part ' + (state.chapter + 1) + ' of ' + DATA.chapters.length + ' · ' + c.kicker;
     $('s-title').textContent = c.title;
     $('s-text').textContent = c.text;
+    $('s-issue').hidden = !c.issue;
+    $('s-wrong').textContent = c.issue || '';
+    $('s-fix').textContent = c.fix || '';
     $('s-code').hidden = true;
     $('s-points').textContent = '';
     c.points.forEach(function (p) { $('s-points').appendChild(el('li', null, p)); });
