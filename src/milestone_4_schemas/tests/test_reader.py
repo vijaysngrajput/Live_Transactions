@@ -10,8 +10,9 @@ from tests.conftest import message
 
 def send(where, texts, version=1):
     sender = Sender(where, version=version)
-    from generator.play import Sent
     from datetime import datetime
+
+    from generator.play import Sent
 
     for n, text in enumerate(texts):
         sender.send(Sent(datetime(2026, 11, 27, 12, 0, n), "W001", f"W001-{n:04d}", text, "payment"))
@@ -38,7 +39,7 @@ def test_an_old_reader_reads_a_new_message(where):
     seen = []
     Sender(where, version=2)  # the release of 12:30
     send(where, [json.dumps({**message("W001-0002"), "channel": "app"})], version=2)
-    reader = read(where, reader_version=1, watch=lambda what, **d: seen.append((what, d.get("event", {}))))
+    read(where, reader_version=1, watch=lambda what, **d: seen.append((what, d.get("event", {}))))
     counted = [e for w, e in seen if w == "counted"]
     assert len(counted) == 2 and all("channel" not in e for e in counted)
 
