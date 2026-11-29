@@ -693,49 +693,96 @@ uv run pytest                                                              # thi
     for (var i = 0; i < cells; i++) g.appendChild(svg('rect', { x: x + i * 15 + 1.5, y: y - 12, width: 12, height: 24, rx: 3, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.2 }));
     g.appendChild(svg('path', { d: 'M' + (x + cells * 15) + ' ' + (y + 16) + 'l-6 11h12Z', fill: 'var(--accent)' }));
   }
+  var SCENE_TEXT = {"before": {"aria": "Milestone 3's pipeline: phones, a sender that writes JSON, Kafka, check gates and the dead-letter queue, three readers that guess the shape, the count-once store, the store", "note": "any shape of JSON", "bad": true, "sender": "send, JSON", "reader": ["1 check fields", "2 count, once", "3 commit, every 50"], "store": "Postgres + ids"}, "after": {"aria": "Phones, a sender that registers its schema with the schema registry service and writes Avro, Kafka, decode and contract gates with the dead-letter queue, three readers that fetch the schema by id, the count-once store, the store", "note": "every message in a registered schema", "bad": false, "sender": "send, Avro v2", "reader": ["1 schema, contract", "2 count, once", "3 commit, every 50"], "store": "Postgres + ids"}};
   function scene(target, kafka, parts) {
     parts = parts || [];
-    var lanes = [50, 150, 250], H = 312 + (parts.indexOf('dlq') !== -1 ? 70 : 0), mid = 150, top = parts.indexOf('registry') !== -1 ? -90 : -14;
-    var g = svg('svg', { viewBox: '0 ' + top + ' 760 ' + (H - top), role: 'img', 'aria-label': kafka ? 'Phones, a sender that writes Avro in a registered schema, Kafka, three readers that read by the schema id and check the contract, the store' : 'Phones, a sender that writes JSON, Kafka, three readers that guess the shape, the store' });
+    var T = SCENE_TEXT[kafka ? 'after' : 'before'], has = function (p) { return parts.indexOf(p) !== -1; };
+    var reg = has('registry'), gated = has('dlq'), once = has('ids'), lanes = [50, 150, 250], mid = 150;
+    // The columns, left to right. Every stage a milestone adds pushes the next ones to the right.
+    var x = { sender: 120 }, at = 196;
+    if (reg) { x.avro = at + 30; at += 64; }
+    x.kafka = at + 8; at = x.kafka + 216;
+    if (gated) { x.gate = at + 54; at += 100; }
+    x.reader = at + 100; at += 200;
+    if (once) { x.once = at + 58; at += 120; }
+    x.store = at + 46;
+    var width = at + 100, top = reg ? -132 : -14, H = 312 + (gated ? 74 : 0);
+    var g = svg('svg', { viewBox: '0 ' + top + ' ' + width + ' ' + (H - top), role: 'img', 'aria-label': T.aria });
+    var line = function (d, colour, dash) { g.appendChild(svg('path', { d: d, stroke: colour || 'var(--line)', 'stroke-width': dash ? 1.5 : 2, fill: 'none', 'stroke-dasharray': dash ? '5 4' : 'none' })); };
     [-54, -18, 18, 54].forEach(function (dy) {
-      g.appendChild(svg('line', { x1: 44, y1: mid + dy, x2: 108, y2: mid, stroke: 'var(--line)', 'stroke-width': 2 }));
+      line('M44 ' + (mid + dy) + 'L' + (x.sender - 74) + ' ' + mid);
       g.appendChild(svg('rect', { x: 22, y: mid + dy - 14, width: 16, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
     });
-    g.appendChild(svg('rect', { x: 262, y: 16, width: 216, height: 276, rx: 12, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
-    label(g, 370, 10, 'Kafka · topic: transactions', 'var(--accent)', { 'font-weight': 600 });
-    label(g, 370, 306, kafka ? 'every message in a registered schema' : 'any shape of JSON', kafka ? 'var(--accent)' : 'var(--neg)', { 'font-weight': 600 });
+    var out = reg ? x.avro + 28 : x.sender + 74;
+    if (reg) line('M' + (x.sender + 74) + ' ' + mid + 'H' + (x.avro - 28));
+    g.appendChild(svg('rect', { x: x.kafka, y: 16, width: 216, height: 276, rx: 12, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+    label(g, x.kafka + 108, 10, 'Kafka · topic: transactions', 'var(--accent)', { 'font-weight': 600 });
+    label(g, x.kafka + 108, 306, T.note, T.bad ? 'var(--neg)' : 'var(--accent)', { 'font-weight': 600 });
+    var readerIn = x.reader - 82, readerOut = x.reader + 82, storeIn = x.store - 22;
+    if (gated) {                                           // the dead-letter queue, under the gates
+      line('M' + x.gate + ' ' + lanes[0] + 'V318', 'var(--warn)', true);
+      for (var c = 0; c < 6; c++) g.appendChild(svg('rect', { x: x.gate - 43 + c * 15, y: 320, width: 12, height: 22, rx: 3, fill: 'var(--bg)', stroke: 'var(--warn)', 'stroke-width': 1.4 }));
+      label(g, x.gate, 360, 'DEAD-LETTER QUEUE', 'var(--warn)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, x.gate, 375, 'what can never be counted, with its reason', 'var(--muted)', { 'font-size': 11 });
+    }
+    if (once) {                                            // COUNT ONCE: a new id is counted, a known id is skipped
+      g.appendChild(svg('rect', { x: x.once - 55, y: 6, width: 110, height: 288, rx: 10, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      g.appendChild(svg('path', { d: 'M' + (x.once - 55) + ' 28V16a10 10 0 0 1 10 -10H' + (x.once + 45) + 'a10 10 0 0 1 10 10V28Z', fill: 'var(--accent)' }));
+      label(g, x.once, 21, 'COUNT ONCE', 'var(--surface)', { 'font-weight': 700, 'font-size': 11 });
+      label(g, x.once, 48, 'ids counted', 'var(--muted)', { 'font-weight': 600, 'font-size': 11 });
+      for (var r = 0; r < 6; r++) g.appendChild(svg('rect', { x: x.once - 42, y: 60 + r * 22, width: 84, height: 16, rx: 3, fill: 'var(--bg)', stroke: 'var(--line)', 'stroke-width': 1 }));
+      label(g, x.once, 214, 'new id: count it', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, x.once, 230, 'seen id: skip it', 'var(--warn)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, x.once, 262, 'the id and the money:', 'var(--muted)', { 'font-size': 10 });
+      label(g, x.once, 276, 'one transaction', 'var(--muted)', { 'font-size': 10 });
+      line('M' + (x.once + 55) + ' ' + mid + 'H' + storeIn);
+    }
     lanes.forEach(function (y, i) {
-      g.appendChild(svg('line', { x1: 238, y1: mid, x2: 270, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));
-      g.appendChild(svg('line', { x1: 476, y1: y, x2: 520, y2: y, stroke: 'var(--line)', 'stroke-width': 2 }));
-      g.appendChild(svg('line', { x1: 660, y1: y, x2: 692, y2: mid, stroke: 'var(--line)', 'stroke-width': 2 }));
-      tape(g, 280, y, 12);
-      label(g, 282, y - 18, 'partition ' + i, 'var(--muted)', { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
-      script(g, 590, y, 150, 'READER ' + (i + 1), 'reader.py', kafka ? ['1 schema, contract', '2 count, once', '3 commit, every 50'] : ['1 check fields', '2 count, once', '3 commit, every 50']);
+      line('M' + out + ' ' + mid + 'L' + (x.kafka + 8) + ' ' + y);
+      line('M' + (x.kafka + 214) + ' ' + y + 'H' + readerIn);
+      line(once ? 'M' + readerOut + ' ' + y + 'H' + (x.once - 55) : 'M' + readerOut + ' ' + y + 'L' + storeIn + ' ' + mid);
+      tape(g, x.kafka + 18, y, 12);
+      label(g, x.kafka + 20, y - 18, 'partition ' + i, 'var(--muted)', { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
+      if (gated) {                                         // a gate in front of each reader
+        g.appendChild(svg('path', { d: 'M' + (x.gate - 22) + ' ' + (y - 20) + 'H' + (x.gate + 22) + 'V' + (y + 2) + 'Q' + (x.gate + 22) + ' ' + (y + 16) + ' ' + x.gate + ' ' + (y + 24) + 'Q' + (x.gate - 22) + ' ' + (y + 16) + ' ' + (x.gate - 22) + ' ' + (y + 2) + 'Z', fill: 'var(--surface)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+        label(g, x.gate, y + 6, '✓', 'var(--accent)', { 'font-weight': 700, 'font-size': 16 });
+      }
+      script(g, x.reader, y, 164, 'READER ' + (i + 1), 'reader.py', T.reader);
     });
-    script(g, 173, mid, 148, 'SCRIPT 1', 'sender.py', [kafka ? 'send, Avro v2' : 'send, JSON']);
+    if (gated) label(g, x.gate, lanes[0] - 34, reg ? 'DECODE + CONTRACT' : 'CHECK', 'var(--accent)', { 'font-weight': 700, 'font-size': 11 });
+    script(g, x.sender, mid, 148, 'SCRIPT 1', 'sender.py', [T.sender]);
+    if (reg) {                                             // the Avro encoder, and the schema registry service
+      g.appendChild(svg('rect', { x: x.avro - 28, y: mid - 24, width: 56, height: 48, rx: 7, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      label(g, x.avro, mid - 30, 'AVRO', 'var(--accent)', { 'font-weight': 700, 'font-size': 11 });
+      ['0', '2', '', ''].forEach(function (v, i) {
+        g.appendChild(svg('rect', { x: x.avro - 23 + i * 12, y: mid - 12, width: 10, height: 16, rx: 2, fill: 'var(--bg)', stroke: i < 2 ? 'var(--accent)' : 'var(--muted)', 'stroke-width': 1.2 }));
+        if (v) label(g, x.avro - 18 + i * 12, mid + 1, v, 'var(--accent)', { 'class': 'mono', 'font-weight': 700, 'font-size': 10 });
+      });
+      label(g, x.avro, mid + 18, 'id 2, values', 'var(--muted)', { 'font-size': 9.5 });
+      var rw = 290, rx = x.kafka + 108 - rw / 2, ry = -120, rh = 92;
+      line('M' + (x.sender - 50) + ' ' + (mid - 26) + 'V' + (ry + rh / 2) + 'H' + rx, 'var(--accent)', true);
+      line('M' + (rx + rw) + ' ' + (ry + rh / 2) + 'H' + x.gate + 'V' + (lanes[0] - 48), 'var(--accent)', true);
+      label(g, x.sender - 44, -10, '1 the sender registers', 'var(--muted)', { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
+      label(g, x.sender - 44, 4, 'a version, before it sends', 'var(--muted)', { 'text-anchor': 'start', 'font-size': 11 });
+      label(g, x.gate + 8, ry + rh / 2 + 20, '2 the readers fetch it by id,', 'var(--muted)', { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
+      label(g, x.gate + 8, ry + rh / 2 + 34, 'once, then keep it', 'var(--muted)', { 'text-anchor': 'start', 'font-size': 11 });
+      g.appendChild(svg('rect', { x: rx, y: ry, width: rw, height: rh, rx: 9, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2.2 }));
+      g.appendChild(svg('path', { d: 'M' + rx + ' ' + (ry + 22) + 'V' + (ry + 9) + 'a9 9 0 0 1 9 -9H' + (rx + rw - 9) + 'a9 9 0 0 1 9 9V' + (ry + 22) + 'Z', fill: 'var(--accent)' }));
+      label(g, rx + rw / 2, ry + 15, 'SCHEMA REGISTRY · a service', 'var(--surface)', { 'font-weight': 700, 'font-size': 11 });
+      for (var u = 0; u < 3; u++) g.appendChild(svg('rect', { x: rx + 12, y: ry + 32 + u * 13, width: 30, height: 10, rx: 2, fill: 'var(--bg)', stroke: 'var(--accent)', 'stroke-width': 1.4 }));
+      label(g, rx + 54, ry + 42, 'subject  transactions-value', 'var(--ink)', { 'class': 'mono', 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
+      [['v1 ✓', 'var(--pos)'], ['v2 ✓', 'var(--pos)'], ['v3 ✕ refused', 'var(--neg)']].forEach(function (v, i, all) {
+        var cx = rx + 54 + [0, 48, 96][i], w = i === 2 ? 86 : 42;
+        g.appendChild(svg('rect', { x: cx, y: ry + 52, width: w, height: 18, rx: 9, fill: 'var(--surface)', stroke: v[1], 'stroke-width': 1.5 }));
+        label(g, cx + w / 2, ry + 65, v[0], v[1], { 'font-weight': 600, 'font-size': 11 });
+      });
+      label(g, rx + 54, ry + 84, 'rule: BACKWARD compatible', 'var(--muted)', { 'text-anchor': 'start', 'font-size': 11 });
+    }
     [mid - 19, mid + 19].forEach(function (ty) {
-      g.appendChild(svg('rect', { x: 696, y: ty - 14, width: 40, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
-      g.appendChild(svg('path', { d: 'M696 ' + (ty - 5) + 'h40M696 ' + (ty + 4) + 'h40M712 ' + (ty - 14) + 'v28', stroke: 'var(--muted)', 'stroke-width': 1.5, fill: 'none' }));
+      g.appendChild(svg('rect', { x: x.store - 20, y: ty - 14, width: 40, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
+      g.appendChild(svg('path', { d: 'M' + (x.store - 20) + ' ' + (ty - 5) + 'h40M' + (x.store - 20) + ' ' + (ty + 4) + 'h40M' + (x.store - 4) + ' ' + (ty - 14) + 'v28', stroke: 'var(--muted)', 'stroke-width': 1.5, fill: 'none' }));
     });
-    label(g, 30, H - 6, 'phones'); label(g, 716, mid + 52, 'Postgres');
-    if (parts.indexOf('ids') !== -1) {                     // the store also keeps the ids it has counted
-      g.appendChild(svg('rect', { x: 696, y: mid + 64, width: 40, height: 28, rx: 4, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 1.5 }));
-      label(g, 716, mid + 108, 'ids', 'var(--accent)', { 'font-weight': 600 });
-    }
-    if (parts.indexOf('dlq') !== -1) {                     // a second topic, for what can never be counted
-      g.appendChild(svg('line', { x1: 590, y1: 290, x2: 590, y2: 318, stroke: 'var(--warn)', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }));
-      for (var c = 0; c < 6; c++) g.appendChild(svg('rect', { x: 547 + c * 15, y: 320, width: 12, height: 22, rx: 3, fill: 'var(--bg)', stroke: 'var(--warn)', 'stroke-width': 1.4 }));
-      label(g, 590, 360, 'DEAD-LETTER QUEUE', 'var(--warn)', { 'font-weight': 600, 'font-size': 11 });
-      label(g, 590, 375, 'what can never be counted, with its reason', 'var(--muted)', { 'font-size': 11 });
-    }
-    if (parts.indexOf('registry') !== -1) {                // every version of the message's shape
-      g.appendChild(svg('rect', { x: 88, y: -72, width: 170, height: 40, rx: 8, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
-      label(g, 173, -78, 'SCHEMA REGISTRY', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
-      label(g, 173, -47, 'v1 ✓   v2 ✓   v3 ✕ refused', 'var(--ink)', { 'font-weight': 600 });
-      g.appendChild(svg('path', { d: 'M173 -32 V' + (mid - 40), stroke: 'var(--accent)', 'stroke-width': 1.5, fill: 'none', 'stroke-dasharray': '4 4' }));
-      g.appendChild(svg('path', { d: 'M258 -60 H675 V12', stroke: 'var(--accent)', 'stroke-width': 1.5, fill: 'none', 'stroke-dasharray': '4 4' }));
-      label(g, 460, -66, 'readers fetch each version by its id', 'var(--muted)', { 'font-size': 11 });
-    }
+    label(g, 30, H - 6, 'phones'); label(g, x.store, mid + 52, T.store);
     $(target).appendChild(g);
   }
   scene('scene-before', false, ['dlq', 'ids']);

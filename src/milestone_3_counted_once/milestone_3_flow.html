@@ -176,6 +176,15 @@
   .foot { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; max-width: 92ch; }
   kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font: 12px ui-monospace, Menlo, Consolas, monospace; }
 
+
+  /* The pipeline has the whole width; the dashboard sits under it */
+  .flow.wide { grid-template-columns: minmax(0, 1fr); }
+  .flow.wide .dash { border-left: 0; padding: 14px 0 0; margin-top: 4px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); grid-template-rows: auto auto auto 1fr auto; column-gap: 30px; }
+  .flow.wide .dash > .role, .flow.wide .dash > .name, .flow.wide .dash > .money, .flow.wide .dash > .keyline { grid-column: 1; }
+  .flow.wide .dash > .chart { grid-column: 2; grid-row: 1 / 5; min-height: 150px; margin-top: 0; }
+  .flow.wide .dash > .labels { grid-column: 2; grid-row: 5; }
+  .flow.wide .station { width: 17%; }
+  @media (max-width: 600px) { .flow.wide .dash { grid-template-columns: minmax(0, 1fr); } .flow.wide .dash > * { grid-column: 1 !important; grid-row: auto !important; } }
   @media (max-width: 900px) {
     .story, .flow, .under { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .dash { padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
@@ -241,7 +250,7 @@
       <button class="btn" id="play" type="button">Pause</button>
     </div>
 
-    <div class="flow">
+    <div class="flow wide">
       <div class="scene">
         <canvas id="scene" role="img" aria-label="Messages travel from the phones to script 1, the sender. Then through the transport to script 2, the reader, which writes the store"></canvas>
         <div class="caption" id="caption" hidden>
@@ -17755,14 +17764,15 @@
     canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   }
-  function mid() { return H * .5; }
+  function mid() { return staged() ? topRoom() + 125 : H * .5; }
   function laneY(i) {
     var lanes = scene().lanes;
+    if (staged()) return mid() + (i - (lanes - 1) / 2) * 118;
     return lanes === 1 ? mid() : lanes === 2 ? mid() + (i - .5) * H * .36 : mid() + (i - 1) * H * .27;
   }
   function phoneY(e) { return mid() + ((parseInt(e[0].slice(1, 4), 10) % 4) - 1.5) * (H * .13); }
-  function senderW() { return Math.min(150, W * .2); }
-  function readerW() { return Math.min(150, W * .2); }
+  function senderW() { return staged() ? Math.min(140, W * .115) : Math.min(150, W * .2); }
+  function readerW() { return staged() ? Math.min(160, W * .13) : Math.min(150, W * .2); }
 
   function send(kind, bad, points, ms, delay, onEnd) {
     if (reduceMotion || document.hidden) { if (onEnd) onEnd(); return; }
@@ -17776,7 +17786,8 @@
     }
     return out;
   }
-  function readAndStore(kind, bad, lane, fromX, delay) {
+  function readAndStore(kind, bad, lane, fromX, delay, id) {
+    if (staged() && has('dlq')) { throughStages(kind, bad, lane, fromX, delay, id, false); return; }
     var y = laneY(lane), rIn = W * X.reader - readerW() / 2, rOut = W * X.reader + readerW() / 2;
     send(kind, bad, [[fromX, scene().shared ? mid() : y], [rIn, y]], LEG * .8, delay, null);  // a shared file: every reader reads the one tape
     setTimeout(function () { busyUntil[lane] = performance.now() + 700; }, delay + LEG * .8);
@@ -17786,8 +17797,12 @@
     var lane = laneOf(e), y = laneY(lane), sOut = W * X.sender + senderW() / 2;
     var cw = W * (X.tape2 - X.tape1) / SLOTS, end = W * X.tape2 - cw / 2;
     send(e[1], false, [[W * X.phone + 14, phoneY(e)], [W * X.sender - senderW() / 2, mid()]], LEG, 0, null);
-    send(e[1], false, [[sOut, mid()]].concat(arc(sOut, mid(), end, y - 14, 26).slice(1)), LEG / 9, LEG, null);
-    readAndStore(e[1], false, lane, end, LEG * 2 + 200);
+    if (has('registry')) {                               // through the Avro encoder first
+      var aIn = W * X.avro - avroW() / 2, aOut = W * X.avro + avroW() / 2;
+      send(e[1], false, [[sOut, mid()], [aIn, mid()]], LEG / 3, LEG, function () { avroOk = performance.now(); });
+      send(e[1], false, [[aOut, mid()]].concat(arc(aOut, mid(), end, y - 14, 26).slice(1)), LEG / 9, LEG * 4 / 3 + 60, null);
+    } else send(e[1], false, [[sOut, mid()]].concat(arc(sOut, mid(), end, y - 14, 26).slice(1)), LEG / 9, LEG, null);
+    readAndStore(e[1], false, lane, end, LEG * 2 + 200, e[0]);
   }
   function spawn(from, to) {
     var made = 0;
@@ -17881,9 +17896,12 @@
       // A shared file: one tape in the middle, read by every reader. Otherwise one tape per partition.
       var y = laneY(lane), ty = sc.shared ? y0 : y, own = !sc.shared || lane === 0, tapeTones = null, head;
       ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
-      if (own) { ctx.beginPath(); ctx.moveTo(sOut, y0); ctx.lineTo(left - 16, ty); ctx.stroke(); }
+      var from0 = has('registry') ? W * X.avro + avroW() / 2 : sOut;
+      if (own) { ctx.beginPath(); ctx.moveTo(from0, y0); ctx.lineTo(left - 16, ty); ctx.stroke(); }
+      if (own && lane === 0 && has('registry')) { ctx.beginPath(); ctx.moveTo(sOut, y0); ctx.lineTo(W * X.avro - avroW() / 2, y0); ctx.stroke(); }
       ctx.beginPath(); ctx.moveTo(right + 4, ty); ctx.lineTo(rIn, y); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(rOut, y); ctx.lineTo(W * X.store - 26, y0); ctx.stroke();
+      var into = storeIn(y);
+      ctx.beginPath(); ctx.moveTo(rOut, y); ctx.lineTo(into[0], into[1]); ctx.stroke();
       if (sc.kind === 'kafka') text('partition ' + lane, left + 2, y - 20, colours.muted, true, false, 'left');
 
       if (close) {
@@ -17937,6 +17955,7 @@
       draw.readers[lane] = { y: y, lines: lines, down: down, state: readerState };
     }
 
+    drawParts(close, now, s);
     for (var i = dots.length - 1; i >= 0; i--) {           // the messages on their way
       var d = dots[i], t = (now - d.start) / d.ms;
       if (t < 0) continue;
@@ -17955,7 +17974,6 @@
       script(W * X.reader, it.y, rw, tag, 'reader.py', it.lines, it.down ? 'bad' : '',
         { text: it.state === 'stopped' ? 'STOPPED' : (it.state === 'crashed' ? 'CRASHED' : 'running'), bad: it.down });
     }
-    drawParts(close, now);
     var storeGone = !!(close && close.store_gone);
     table(W * X.store, y0 - 19, now - pulse < 400, storeGone);
     table(W * X.store, y0 + 19, now - pulse < 400, storeGone);
@@ -17963,8 +17981,63 @@
   }
 
 
-  // ---- The new parts of a milestone, drawn into the pipeline -------------------------------------
+  // ---- The new parts of a milestone, each a stage of its own in the pipeline --------------------
+  // A scene's `parts` say which stages it has. 'dlq': a CHECK gate in front of each reader, and the
+  // dead-letter queue under the gates. 'ids': a COUNT ONCE store between the readers and the
+  // tables. 'registry': the SCHEMA REGISTRY service above the pipeline, and an AVRO encoder after
+  // the sender. Every message on its way passes through them, and they light up as it does.
+  var LONG_AGO = -1e9, X0 = X, gateOk = [LONG_AGO, LONG_AGO, LONG_AGO], gateBad = gateOk.slice(), onceOk = LONG_AGO, onceBad = LONG_AGO, regOk = LONG_AGO, regBad = LONG_AGO, avroOk = LONG_AGO, dlqHit = LONG_AGO;
+  var idsSeen = [];                                        // the newest ids at the COUNT ONCE stage: [id, known before]
   function partsOf() { return scene().parts || []; }
+  function has(part) { return partsOf().indexOf(part) !== -1; }
+  function staged() { return partsOf().length > 0; }
+  function layout() {
+    X = !staged() ? X0 : has('registry')
+      ? { phone: .025, sender: .1, avro: .2, tape1: .27, tape2: .45, gate: .54, reader: .655, once: .80, store: .945 }
+      : { phone: .025, sender: .11, tape1: .20, tape2: .42, gate: .52, reader: .645, once: .795, store: .945 };
+    var at = { 'st-phones': (X.phone + X.sender) / 2, 'st-transport': (X.tape1 + X.tape2) / 2,
+      'st-processor': staged() ? (X.gate + X.reader) / 2 : X.reader, 'st-store': has('ids') ? (X.once + X.store) / 2 : X.store };
+    Object.keys(at).forEach(function (id) { $(id).style.left = (at[id] * 100) + '%'; });
+  }
+  function sceneHeight() { return !staged() ? '' : window.innerWidth <= 600 ? '540px' : has('registry') ? '640px' : '520px'; }
+  function topRoom() { return has('registry') ? 190 : 70; }
+  function gateW() { return Math.min(58, W * .05); }
+  function onceW() { return Math.min(160, W * .11); }
+  function avroW() { return Math.min(74, W * .065); }
+  function gateLabel() { return has('registry') ? 'DECODE + CONTRACT' : 'CHECK'; }
+  function storeIn(y) { return has('ids') ? [W * X.once - onceW() / 2, y] : [W * X.store - 24, mid()]; }
+
+  // One message through the stages after Kafka: the gate, the reader, the count-once store, the tables.
+  function throughStages(kind, bad, lane, fromX, delay, id, repeat) {
+    var y = laneY(lane), gx = W * X.gate, gw = gateW() / 2, rIn = W * X.reader - readerW() / 2, rOut = W * X.reader + readerW() / 2;
+    function toStore() {
+      if (!has('ids')) { send(kind, bad, [[rOut, y], [W * X.store - 24, mid()]], LEG * .8, 250, function () { pulse = performance.now(); }); return; }
+      var ox = W * X.once, ow = onceW() / 2;
+      send(kind, bad || repeat, [[rOut, y], [ox - ow, y]], LEG * .6, 250, function () {
+        idsSeen.push([id || 'W···', !!repeat]); if (idsSeen.length > 6) idsSeen.shift();
+        if (repeat) { onceBad = performance.now(); return; }          // a known id: skipped, it never reaches the tables
+        onceOk = performance.now();
+        send(kind, bad, [[ox + ow, y], [W * X.store - 24, mid()]], LEG * .55, 120, function () { pulse = performance.now(); });
+      });
+    }
+    send(kind, bad, [[fromX, scene().shared ? mid() : y], [gx - gw, y]], LEG * .6, delay, function () {
+      gateOk[lane] = performance.now();
+      send(kind, bad, [[gx + gw, y], [rIn, y]], LEG * .35, 0, function () {
+        busyUntil[lane] = performance.now() + 700;
+        toStore();
+      });
+    });
+  }
+  // A message that fails the gate: it drops into the dead-letter queue.
+  function intoDlq(lane, delay) {
+    var y = laneY(lane), gx = W * X.gate, cw = W * (X.tape2 - X.tape1) / CELLS;
+    send('p', true, [[W * X.tape2 - cw / 2, y], [gx - gateW() / 2, y]], LEG * .6, delay, function () {
+      gateBad[lane] = performance.now();
+      send('p', true, [[gx, y + 24], [gx + 14, dlqY() - 14]], LEG * .9, 60, function () { dlqHit = performance.now(); });
+    });
+  }
+  function dlqY() { return laneY(scene().lanes - 1) + 92; }
+
   function chip(x, y, words, tone) {
     ctx.font = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif';
     var w = ctx.measureText(words).width + 14, c = toneColours(tone);
@@ -17973,69 +18046,158 @@
     text(words, x + w / 2, y + 4, c[1] === colours.muted ? colours.ink : c[1], true);
     return w;
   }
-  function registryBox(info, now) {
-    var sc = scene(), lit = !!(info && info.lit), x = W * X.sender, y = laneY(0) - 62;
-    var versions = (info && info.versions) || sc.registry || [];
-    var w = Math.max(160, 24 + versions.length * 52), h = 44, edge = lit ? colours.accent : colours.ink, top = y - h / 2;
-    ctx.setLineDash([4, 4]); ctx.strokeStyle = lit ? colours.accent : colours.line; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(x, y + h / 2); ctx.lineTo(x, mid() - 30); ctx.stroke();                         // the sender registers a version
-    ctx.beginPath(); ctx.moveTo(x + w / 2, top + 10); ctx.lineTo(W * X.reader + readerW() / 2 + 14, top + 10); ctx.lineTo(W * X.reader + readerW() / 2 + 14, laneY(0) - 20); ctx.stroke(); // the readers fetch it by id
-    ctx.setLineDash([]);
-    ctx.fillStyle = lit ? colours['accent-soft'] : colours.surface; ctx.strokeStyle = edge; ctx.lineWidth = 2;
-    roundRect(x - w / 2, top, w, h, 8); ctx.fill(); ctx.stroke();
-    text('SCHEMA REGISTRY', x, top - 7, lit ? colours.accent : colours.muted, true);
-    var cx = x - w / 2 + 10;
-    versions.forEach(function (v) {
-      var tone = v[1] === 'ok' ? 'good' : v[1] === 'refused' ? 'bad' : 'focus';
-      cx += chip(cx, y, 'v' + v[0] + (v[1] === 'ok' ? ' ✓' : v[1] === 'refused' ? ' ✕' : ''), tone) + 6;
-    });
-    if (!versions.length) text('no versions yet', x, y + 4, colours.muted, false);
-    text('readers fetch each version by its id', (x + w / 2 + W * X.reader + readerW() / 2) / 2, top + 4, colours.muted, false);
+  function chipWidth(words) { ctx.font = '600 11px system-ui, -apple-system, "Segoe UI", sans-serif'; return ctx.measureText(words).width + 14; }
+  function server(x, y, edge) {                             // a small server: three stacked units with a light each
+    for (var i = 0; i < 3; i++) {
+      ctx.fillStyle = colours.bg; ctx.strokeStyle = edge; ctx.lineWidth = 1.5;
+      roundRect(x, y + i * 13, 30, 10, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = edge; ctx.beginPath(); ctx.arc(x + 24, y + i * 13 + 5, 1.8, 0, Math.PI * 2); ctx.fill();
+    }
   }
-  function dlqBox(info) {
-    var sc = scene(), lit = !!(info && info.lit), x = W * X.reader, y = laneY(2) + 64, n = 6, cw = 15;
-    var count = info && info.count !== undefined ? String(info.count) : (sc.dlq || '0'), full = count !== '0';
-    ctx.setLineDash([4, 4]); ctx.strokeStyle = lit ? colours.warn : colours.line; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(x, laneY(2) + 38); ctx.lineTo(x, y - 14); ctx.stroke();
+
+  // The schema registry: a service of its own. The sender registers a version; the readers fetch it by id.
+  function registryService(info, now) {
+    var sc = scene(), versions = (info && info.versions) || sc.registry || [];
+    var bad = now - regBad < 1100, lit = !!(info && info.lit) || now - regOk < 700;
+    var edge = bad ? colours.neg : colours.accent, w = Math.min(340, W * .3), h = 96;
+    var x = W * (X.avro + X.tape2) / 2 - w / 2, top = 22, sx = W * X.sender - senderW() / 2 + 14, gx = W * X.gate;
+    // the two links: 1 the sender registers, 2 the readers fetch by id (once, then from their cache)
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6; ctx.strokeStyle = lit || bad ? edge : colours.muted;
+    ctx.beginPath(); ctx.moveTo(sx, mid() - 30); ctx.lineTo(sx, top + h / 2); ctx.lineTo(x, top + h / 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + w, top + h / 2); ctx.lineTo(gx, top + h / 2); ctx.lineTo(gx, laneY(0) - 62); ctx.stroke();
     ctx.setLineDash([]);
+    text('1 the sender registers', sx + 8, top + h + 22, colours.muted, true, false, 'left');
+    text('a version, before it sends', sx + 8, top + h + 37, colours.muted, false, false, 'left');
+    text('2 the readers fetch it by id,', gx + 8, top + h / 2 + 22, colours.muted, true, false, 'left');
+    text('once, then keep it', gx + 8, top + h / 2 + 37, colours.muted, false, false, 'left');
+    // the service
+    ctx.fillStyle = bad ? colours['neg-soft'] : lit ? colours['accent-soft'] : colours.surface; ctx.strokeStyle = edge; ctx.lineWidth = 2.2;
+    roundRect(x, top, w, h, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = edge; roundRect(x, top, w, 22, 9); ctx.fill(); ctx.fillRect(x, top + 13, w, 9);
+    text('SCHEMA REGISTRY · a service', x + w / 2, top + 15, colours.surface, true);
+    server(x + 12, top + 32, edge);
+    text('subject  transactions-value', x + 54, top + 40, colours.ink, true, true, 'left');
+    var cx = x + 54;
+    versions.forEach(function (v) {
+      var words = 'v' + v[0] + (v[1] === 'ok' ? ' ✓' : v[1] === 'refused' ? ' ✕ refused' : '');
+      if (cx + chipWidth(words) < x + w - 6) cx += chip(cx, top + 60, words, v[1] === 'ok' ? 'good' : v[1] === 'refused' ? 'bad' : 'focus') + 6;
+    });
+    text('rule: BACKWARD compatible', x + 54, top + 86, colours.muted, false, false, 'left');
+  }
+  // The Avro encoder after the sender: every message leaves as [0][schema id][values], with no field names.
+  function avroStage(now) {
+    var x = W * X.avro, y = mid(), w = avroW(), h = 50, lit = now - avroOk < 300, sc = scene();
+    var ok = (sc.registry || []).filter(function (v) { return v[1] === 'ok'; }), id = ok.length ? ok[ok.length - 1][0] : 1;
+    ctx.fillStyle = lit ? colours['accent-soft'] : colours.surface; ctx.strokeStyle = colours.accent; ctx.lineWidth = 2;
+    roundRect(x - w / 2, y - h / 2, w, h, 7); ctx.fill(); ctx.stroke();
+    text('AVRO', x, y - h / 2 - 7, colours.accent, true);
+    var cells = [['0', 'accent'], [String(id), 'accent'], ['', 'muted'], ['', 'muted'], ['', 'muted']], cw = (w - 12) / cells.length;
+    cells.forEach(function (c, i) {
+      ctx.fillStyle = c[1] === 'accent' ? colours['accent-soft'] : colours.bg; ctx.strokeStyle = c[1] === 'accent' ? colours.accent : colours.muted; ctx.lineWidth = 1.2;
+      roundRect(x - w / 2 + 6 + i * cw, y - 12, cw - 2, 18, 2); ctx.fill(); ctx.stroke();
+      if (c[0]) text(c[0], x - w / 2 + 6 + i * cw + (cw - 2) / 2, y + 2, colours.accent, true, true);
+    });
+    text('id ' + id + ', values', x, y + h / 2 - 5, colours.muted, false);
+  }
+  // The gate in front of a reader: a shield that turns green for a good message, red for one that fails.
+  function gate(x, y, lane, now) {
+    var bad = now - gateBad[lane] < 900, ok = now - gateOk[lane] < 260, w = gateW(), h = 44;
+    var c = bad ? toneColours('bad') : ok ? toneColours('good') : [colours.surface, colours.accent];
+    ctx.fillStyle = c[0]; ctx.strokeStyle = c[1]; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x + w / 2, y - h / 2); ctx.lineTo(x + w / 2, y + 2);
+    ctx.quadraticCurveTo(x + w / 2, y + h / 2 - 4, x, y + h / 2 + 4); ctx.quadraticCurveTo(x - w / 2, y + h / 2 - 4, x - w / 2, y + 2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.font = '700 17px system-ui, -apple-system, "Segoe UI", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = c[1];
+    ctx.fillText(bad ? '✕' : '✓', x, y + 6);
+  }
+  function gates(now) {
+    var lanes = scene().lanes, gx = W * X.gate;
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = now - dlqHit < 900 ? colours.neg : colours.line; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(gx, laneY(0)); ctx.lineTo(gx, dlqY() - 14); ctx.stroke();       // every gate drops into one queue
+    ctx.setLineDash([]);
+    for (var lane = 0; lane < lanes; lane++) gate(gx, laneY(lane), lane, now);
+    text(gateLabel(), gx, laneY(0) - 36, colours.accent, true);
+  }
+  function dlqBox(info, now) {
+    var sc = scene(), lit = !!(info && info.lit) || now - dlqHit < 900, x = W * X.gate, y = dlqY(), n = 6, cw = 15;
+    var count = info && info.count !== undefined ? String(info.count) : (sc.dlq || '0'), full = count !== '0';
     for (var i = 0; i < n; i++) {
       var on = full && i < Math.min(n, Math.max(1, Math.round(Math.log10(+count + 1) * 2)));
-      ctx.fillStyle = on ? colours['warn-soft'] : colours.bg; ctx.strokeStyle = on ? colours.warn : colours.muted; ctx.lineWidth = on ? 2 : 1.2;
+      ctx.fillStyle = on ? colours['warn-soft'] : colours.bg; ctx.strokeStyle = on || lit ? colours.warn : colours.muted; ctx.lineWidth = on ? 2 : 1.2;
       roundRect(x - n * cw / 2 + i * cw + 1.5, y - 11, cw - 3, 22, 3); ctx.fill(); ctx.stroke();
     }
     text('DEAD-LETTER QUEUE', x, y + 26, lit ? colours.warn : colours.muted, true);
     text(full ? count + ' ' + ((info && info.label) || 'set aside') : 'empty: nothing set aside', x, y + 41, full ? colours.warn : colours.muted, full);
   }
-  function flashAt(info) {
-    var y = info.lane === undefined ? laneY(0) : laneY(info.lane), x = W * X.reader + readerW() / 2 + 8;
-    var tone = info.tone || 'good', c = toneColours(tone);
+  // COUNT ONCE: the ids already counted. A new id is counted; an id seen before is skipped.
+  function onceStage(now, s) {
+    var lanes = scene().lanes, x = W * X.once, w = onceW(), top = laneY(0) - 44, bottom = laneY(lanes - 1) + 44;
+    var bad = now - onceBad < 1200, ok = now - onceOk < 260, edge = bad ? colours.warn : colours.accent;
+    ctx.strokeStyle = colours.line; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + w / 2, mid()); ctx.lineTo(W * X.store - 26, mid()); ctx.stroke();
+    ctx.fillStyle = bad ? colours['warn-soft'] : ok ? colours['accent-soft'] : colours.surface; ctx.strokeStyle = edge; ctx.lineWidth = 2.2;
+    roundRect(x - w / 2, top, w, bottom - top, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = edge; roundRect(x - w / 2, top, w, 22, 10); ctx.fill(); ctx.fillRect(x - w / 2, top + 13, w, 9);
+    text('COUNT ONCE', x, top + 15, colours.surface, true);
+    text('ids counted', x, top + 40, colours.muted, true);
+    var rowsTop = top + 52, rowH = 19;
+    idsSeen.slice().reverse().forEach(function (row, i) {
+      var y = rowsTop + i * rowH, known = row[1], first = i === 0;
+      if (y > bottom - 50) return;
+      ctx.fillStyle = known ? colours['warn-soft'] : (first && ok ? colours['accent-soft'] : colours.bg);
+      ctx.strokeStyle = known ? colours.warn : colours.line; ctx.lineWidth = 1;
+      roundRect(x - w / 2 + 8, y, w - 16, rowH - 4, 3); ctx.fill(); ctx.stroke();
+      text((row[0].length > 11 ? row[0].slice(0, 11) : row[0]) + (known ? '  skip' : ''), x, y + 11, known ? colours.warn : colours.ink, known || first, true);
+    });
+    if (!idsSeen.length) text('none yet', x, rowsTop + 12, colours.muted, false);
+    var kept = s ? s.sent.toLocaleString('en-US') + ' ids kept' : 'ids kept';
+    text(kept, x, bottom - 44, colours.accent, true);
+    text('new id: count it', x, bottom - 10 - 14, colours.muted, false);
+    text('seen id: skip it', x, bottom - 10, colours.muted, false);
+  }
+  function flashAt(info, close) {
+    var words = info.text, tone = info.tone || 'good', c = toneColours(tone), lanes = scene().lanes;
     ctx.font = '600 11.5px system-ui, -apple-system, "Segoe UI", sans-serif';
-    var w = ctx.measureText(info.text).width + 16;
-    x = Math.min(x, W - w - 4);
+    var w = ctx.measureText(words).width + 16, x, y;
+    if (/store/.test(words)) { x = W * X.store - w + 30; y = mid() + 72; }                                // at the store
+    else if (has('ids') && /again/.test(words)) { x = W * X.once - w / 2; y = laneY(lanes - 1) + 78; }     // at COUNT ONCE
+    else if (/check/.test(words)) { x = W * X.gate - w / 2; y = laneY(lanes - 1) + 64; }                   // at the gate
+    else { x = W * X.reader - w / 2; y = laneY(info.lane === undefined ? 0 : info.lane) - 50; }
+    x = Math.max(4, Math.min(x, W - w - 4));
     ctx.fillStyle = c[0]; ctx.strokeStyle = c[1]; ctx.lineWidth = 1.5;
-    roundRect(x, y - 34, w, 22, 11); ctx.fill(); ctx.stroke();
-    text(info.text, x + w / 2, y - 19, c[1], true);
+    roundRect(x, y - 11, w, 22, 11); ctx.fill(); ctx.stroke();
+    text(words, x + w / 2, y + 4, c[1], true);
   }
-  function drawParts(close, now) {
-    var parts = partsOf();
-    if (parts.indexOf('registry') !== -1) registryBox(close && close.registry, now);
-    if (parts.indexOf('dlq') !== -1) dlqBox(close && close.dlq);
-    if (parts.indexOf('ids') !== -1) {
-      var lit = !!(close && close.ids);
-      table(W * X.store, mid() + 57, lit, false);
-      text('ids', W * X.store, mid() + 86, lit ? colours.accent : colours.muted, true);
-    }
-    if (close && close.flash) flashAt(close.flash);
+  function drawParts(close, now, s) {
+    if (!staged()) return;
+    if (has('registry')) { registryService(close && close.registry, now); avroStage(now); }
+    if (has('dlq')) { gates(now); dlqBox(close && close.dlq, now); }
+    if (has('ids')) onceStage(now, s);
+    if (close && close.flash) flashAt(close.flash, close);
   }
+  // A close-up step plays what it is about: a message into the dead-letter queue, an id seen again, a release.
   function partsDots() {
     var close = closeup() ? step() : null;
-    if (!close) return;
-    if (close.dlq && close.dlq.dot) {                      // a message goes from a reader to the dead-letter queue
+    if (!close || !staged()) return;
+    var cw = W * (X.tape2 - X.tape1) / CELLS, from = W * X.tape2 - cw / 2;
+    if (close.dlq && close.dlq.dot) {
       var lane = close.dlq.lane === undefined ? 2 : close.dlq.lane;
-      send('p', false, [[W * X.reader, laneY(lane) + 30], [W * X.reader, laneY(2) + 64]], LEG * 1.2, 300, null);
+      for (var i = 0; i < 3; i++) intoDlq(lane, 300 + i * 900);
     }
-    if (close.registry && close.registry.dot) {            // the sender asks the registry
-      send('t', false, [[W * X.sender, mid() - 30], [W * X.sender, laneY(0) - 40]], LEG, 200, null);
+    if (close.ids && close.flash && /again/.test(close.flash.text)) {
+      var who = (close.flash.text.match(/W\d{3}-\d{4}/) || ['W011-0004'])[0];
+      throughStages('p', false, close.flash.lane || 0, from, 200, who, false);
+      throughStages('p', false, close.flash.lane || 0, from, 2600, who, true);       // the same id again: skipped
+    }
+    if (close.registry && close.registry.dot) {
+      var vs = close.registry.versions || [], last = vs[vs.length - 1], refused = last && last[1] === 'refused';
+      var sx = W * X.sender - senderW() / 2 + 14, w = Math.min(340, W * .3), rx = W * (X.avro + X.tape2) / 2 - w / 2, ry = 22 + 48;
+      send('t', refused, [[sx, mid() - 30], [sx, ry], [rx, ry]], LEG * .7, 300, function () {
+        if (refused) { regBad = performance.now(); send('t', true, [[rx, ry], [sx, ry], [sx, mid() - 30]], LEG * .7, 400, null); return; }
+        regOk = performance.now();
+        send('t', false, [[rx + w, ry], [W * X.gate, ry], [W * X.gate, laneY(0) - 62]], LEG * .7, 300, null);
+      });
     }
   }
 
@@ -18070,7 +18232,7 @@
     $('t-processor').textContent = sc.processor;
     $('t-store').textContent = sc.store;
     ['st-transport', 'st-processor', 'st-store'].forEach(function (id) { $(id).classList.toggle('changed', c.scene === 'once'); });
-    canvas.style.height = partsOf().length ? (window.innerWidth <= 600 ? '420px' : '480px') : '';
+    layout(); idsSeen = []; canvas.style.height = sceneHeight();
     resize();
     document.querySelector('.under').hidden = closeup();
     $('chart').style.visibility = closeup() ? 'hidden' : 'visible';
