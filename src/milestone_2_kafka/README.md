@@ -6,6 +6,8 @@ This folder is self-contained. Nothing in it imports from another milestone. **I
 
 **[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html)**. Nothing to install. It first breaks the file of milestone 1 three ways (a dead disk, a busy day, a second team), then shows Kafka answering each one, then the faults Kafka brings with it. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html).
 
+**New here?** Follow [Do this milestone, step by step](#do-this-milestone-step-by-step): set up once, then the notebooks guide you.
+
 [![The flow page of milestone 2: a second reader on the same file counts every transaction twice. Click to open the live page](../../images/m2_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html)
 
 ## What was still wrong
@@ -36,6 +38,229 @@ Kafka is not added because it is popular. It is the log you built in milestone 1
 **What you build:** the same pipeline, with Kafka in place of the file. A topic with three partitions on two brokers. A sender that gives every message its wallet as a key. Three readers in one consumer group. Postgres in place of SQLite, and a Grafana board in place of a printed table.
 
 **The outcome:** a stopped broker loses nothing. Three readers share the work. With no key, **99** of 120 wallets are seen below zero, and wallet `W090` shows **-$34.60**. With the wallet as the key, **0** because of order. And you can count what is still wrong: three crashes count **62** transactions twice, a second reader that joins counts **12** twice, and one broken message stops a third of the dashboard: **254** transactions are never counted.
+
+## Do this milestone, step by step
+
+> 1. Check your tools (2 minutes) · 2. Get the project ready (once) · 3. Start the containers (about a minute; the first time, several minutes) · 4. Work through the eight notebooks (about ten minutes each) · 5. Run the tests (about four minutes) · 6. Open the pages · 7. Stop everything · 8. Next milestone
+
+The notebooks are the guided part. This section gets you to notebook 01, and picks up again after notebook 08.
+
+### Step 1. Check your tools
+
+From this milestone on you need Docker as well as uv. Check both before anything else, so nothing fails halfway.
+
+From the project folder:
+
+```sh
+uv --version
+docker --version
+docker compose version
+```
+
+**Wait until:** each prints one line. It takes a second.
+**You should see:**
+
+```
+uv 0.8.12 (36151df0e 2025-08-18)
+Docker version 28.3.0, build 38b7060
+Docker Compose version v2.38.1-desktop.1
+```
+
+Your version numbers can be newer.
+**If it goes wrong:** `command not found` means the tool is not installed. uv: the root README's [Set up](../../README.md#set-up). Docker: [Set up](#set-up) below, step 1 and step 2, click by click for macOS, Windows and Linux. `Cannot connect to the Docker daemon` means Docker is installed but not running: see [If something goes wrong](#if-something-goes-wrong), case 1.
+**Next:** make the project's Python environment.
+
+### Step 2. Get the project ready, once
+
+This makes the virtual environment with every library the milestones use. Nothing is installed outside the project.
+
+From the project folder:
+
+```sh
+uv sync
+```
+
+**Wait until:** you get your prompt back. When it was done before, it takes well under a second. The first time it downloads the libraries, which takes longer.
+**You should see:**
+
+```
+Resolved 75 packages in 3ms
+Audited 72 packages in 0.08ms
+```
+
+The first time, you see `Installed ... packages` instead of `Audited`.
+**If it goes wrong:** run it from the project folder, the one with `pyproject.toml`, not from this milestone's folder.
+**Next:** start Kafka, the store and the board, which every notebook talks to.
+
+### Step 3. Start the containers
+
+Every notebook of this milestone sends to and reads from a real Kafka, so it must be running before notebook 01.
+
+From the project folder:
+
+```sh
+docker compose --profile m2 up -d
+docker compose --profile m2 ps
+```
+
+**Wait until:** `ps` shows the four containers `Up`, and the first three `(healthy)`. That is about twenty seconds after `up`. The first time, Docker downloads about 1.8 GB of images, which can take several minutes. Run `ps` again until they are healthy. Grafana has no health check: `Up` is enough.
+**You should see:** (trimmed to the four containers of this milestone)
+
+```
+NAME                  IMAGE                                     COMMAND                  SERVICE             CREATED        STATUS                   PORTS
+marigold-dashboard    grafana/grafana:13.3.2                    "/run.sh"                dashboard           34 hours ago   Up 3 minutes             0.0.0.0:3050->3000/tcp, [::]:3050->3000/tcp
+marigold-kafka-1      apache/kafka:4.4.0                        "/__cacert_entrypoin…"   kafka-1             34 hours ago   Up 3 minutes (healthy)   0.0.0.0:9192->9192/tcp, [::]:9192->9192/tcp
+marigold-kafka-2      apache/kafka:4.4.0                        "/__cacert_entrypoin…"   kafka-2             34 hours ago   Up 3 minutes (healthy)   0.0.0.0:9193->9193/tcp, [::]:9193->9193/tcp
+marigold-store        postgres:18.7                             "docker-entrypoint.s…"   store               34 hours ago   Up 3 minutes (healthy)   0.0.0.0:5460->5432/tcp, [::]:5460->5432/tcp
+```
+
+What each one is for: `marigold-kafka-1` and `marigold-kafka-2` are the two Kafka brokers, which keep the topic. `marigold-store` is Postgres, the store the readers write to. `marigold-dashboard` is Grafana, the board, at http://localhost:3050 (no login).
+**If it goes wrong:** a port already in use, not enough memory, or a container that keeps restarting: see [If something goes wrong](#if-something-goes-wrong), cases 2 to 4.
+**Next:** open the notebooks.
+
+### Step 4. Work through the notebooks, in order
+
+The notebooks are the lab: they build this milestone one idea at a time, and they guide every step from here.
+
+From this milestone's folder, `src/milestone_2_kafka`:
+
+```sh
+uv run --with jupyterlab jupyter lab
+```
+
+This installs JupyterLab for this run only and opens your browser at the lab. The terminal keeps running: leave it open, and stop it with Ctrl+C when you finish the lab. Or, in VS Code: open a `.ipynb` file, choose **Select Kernel**, then **Python Environments**, and pick the project's `.venv`.
+
+**Wait until:** the browser opens the lab. That is about 3 seconds when JupyterLab is already in uv's cache. The first time, uv downloads it, which takes longer.
+**You should see:** (the token is hidden here)
+
+```
+[I 2026-11-30 21:00:39.973 ServerApp] http://localhost:8888/lab?token=...
+[I 2026-11-30 21:00:39.973 ServerApp]     http://127.0.0.1:8888/lab?token=...
+[I 2026-11-30 21:00:39.973 ServerApp] Use Control-C to stop this server and shut down all kernels (twice to skip confirmation).
+```
+
+**If it goes wrong:** if the browser does not open, copy the `http://localhost:8888/lab?token=...` line into it. If a cell fails with a connection error, or says `Kafka does not answer on localhost:9192`, the containers are not up: go back to step 3.
+**Next:** open `notebooks/01_from_a_file_to_a_topic.ipynb`. Run the cells from top to bottom with Shift+Enter, and read as you go. When its last cell is done, go on to 02.
+
+Each notebook starts with "Where we are" and ends with "What you now know". Each takes about ten minutes. All eight need the containers up. No notebook needs a second terminal: it starts what it needs, and stops it. Notebook 08 is the production version: it runs the whole milestone as one command, its drills and its scorecard row.
+
+| Notebook | What you do | New words |
+|---|---|---|
+| `01_from_a_file_to_a_topic` | Meet the two brokers. Put messages in a topic, and read them back with their offsets | Broker, topic |
+| `02_three_partitions` | Split the topic into three logs. See where order is kept, and where it is not | Partition |
+| `03_the_key` | Send one wallet's messages with no key, and watch its balance go below zero. Then give them a key | Key |
+| `04_a_group_of_readers` | Start two real readers. Watch Kafka share the partitions, and take them back | Consumer group, rebalance |
+| `05_commit_and_lag` | Tell Kafka how far you are. Crash before you do. Read the number that says a reader is behind | Commit, lag |
+| `06_two_brokers` | Stop a broker and lose nothing. See what the sender waits for | Replication, acks |
+| `07_how_long_and_how_fast` | Watch a topic delete old messages. Send in batches, and measure it | Retention, compaction, batching |
+| `08_the_production_version` | The same logic as a tested program. The scorecard. What is still wrong | |
+
+Notebook 6 stops broker 2, and starts it again. If you stop the notebook halfway, start the broker yourself: `docker start marigold-kafka-2`.
+
+**Next:** when notebook 08 is done, run the tests.
+
+### Step 5. Run the tests
+
+After notebook 08, the tests check the production code you just read: every planted case, the fault and, for case 3, the fix.
+
+From this milestone's folder, `src/milestone_2_kafka`:
+
+```sh
+uv run pytest
+```
+
+**Wait until:** the last line. It takes about four minutes.
+**You should see:** a last line that says `47 passed`.
+**If it goes wrong:** if Kafka is not running, the tests are **skipped**, not failed, with one line that says what to type: start the containers (step 3) and run them again. Every test uses a space of its own, so the tests never change the board.
+
+**Every planted case has two tests.** Case 3 has one for the fault (no key: -$34.60) and one for the fix (the key keeps the order). Cases 2, 4, 5 and 6 are not fixed here: each has a test for the fault, and its numbers must equal `answer_key/planted_cases.json`.
+
+**Next:** see the whole milestone on the pages.
+
+### Step 6. Open the pages
+
+Now that you have built it, the pages show what you built, with real numbers.
+
+- [The flow page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html): play it again, and check you can say why a stopped broker loses nothing and why the key keeps one wallet in order.
+- [The recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html): the scorecard, and three questions to answer without looking.
+- The board, http://localhost:3050 : after `uv run python -m marigold_pipeline play` from this milestone's folder, `src/milestone_2_kafka`, it shows money paid per minute.
+
+To measure the scorecard row again, from the project folder: `uv run python -m scorecard measure --milestone 2`. It takes about ten minutes.
+
+**Next:** stop what is running.
+
+### Step 7. Stop everything
+
+Kafka, Postgres and Grafana keep running and keep using about 1.5 GB of memory until you stop them.
+
+In the Jupyter terminal: Ctrl+C (twice to skip the question). Then, from the project folder:
+
+```sh
+docker compose --profile m2 stop   # keeps everything for next time; start again with: docker compose --profile m2 start
+docker compose --profile m2 down   # or: removes the containers, keeps the data; the next "up" recreates them
+```
+
+**You should see:** `docker compose --profile m2 ps` lists no running containers. More in [Shut it down](#shut-it-down).
+**Next:** the next milestone.
+
+### Step 8. Next
+
+[Milestone 3](../milestone_3_counted_once/README.md) makes every transaction count once: after any restart this milestone counts some twice, and one broken message stops its partition for ever.
+
+## Every command, for later
+
+Every command of this milestone, in one place. From this milestone's folder, `src/milestone_2_kafka`, unless the comment says the project folder. `play` runs the whole day through Kafka, three readers and Postgres. It gives the same numbers every time.
+
+```sh
+uv run python -m marigold_pipeline play                                    # a quiet day. Five to ten seconds
+uv run python -m marigold_pipeline play --no-key --drill stop-one-reader   # 99 wallets below zero. Five to ten seconds
+uv run python -m marigold_pipeline play --drill stop-one-reader            # the key keeps the order. Five to ten seconds
+```
+
+The first prints:
+
+```
+pipeline: sender -> Kafka, 3 partitions, the wallet is the key -> readers -> Postgres. Commit every 50
+drill:    A quiet day: nothing is stopped
+
+  sent by the phones            1562
+  counted by the readers        1562
+  readers started                  3   crashed 0
+  wallets seen below zero          1   W011: -$15.31
+
+compare: the dashboard against the answer key
+
+  lost               0   transactions the dashboard never counted
+  counted twice      1   transactions counted more than once
+  wrong minute       5   payments counted in a minute that is not their own
+```
+
+**Counted twice is 1 on a quiet day.** From this milestone the app sends one payment twice, four seconds apart, with the same id: `W011-0004`, $15.95. Both messages are valid, and this reader counts both. Milestone 3 fixes it.
+
+The same code as real, long-running programs. Use three or four terminals:
+
+```sh
+uv run python -m marigold_pipeline read --name reader-1   # terminal 1. Runs until Ctrl+C
+uv run python -m marigold_pipeline read --name reader-2   # terminal 2: watch reader-1 give up a partition. Runs until Ctrl+C
+uv run python -m marigold_pipeline send --speed 60        # terminal 3: one minute of the stream each second
+```
+
+And commands that only look:
+
+```sh
+uv run python -m marigold_pipeline lag                        # how far behind the readers are, per partition
+uv run python -m marigold_pipeline dashboard --minute 12:20   # the tables, as text
+uv run python -m marigold_pipeline compare                    # the three counts
+uv run python -m marigold_pipeline reset                      # an empty topic and empty tables
+```
+
+The tests, the pages and the scorecard:
+
+```sh
+uv run pytest                                  # every test of this milestone. About four minutes; skipped if Kafka is down
+uv run python -m marigold_pipeline.flow_data   # writes real numbers into the two pages. About a minute
+uv run python -m scorecard measure --milestone 2   # from the project folder: the scorecard row. About ten minutes
+```
 
 ## The numbers
 
@@ -319,70 +544,6 @@ Nothing here stops by itself. From the project folder:
 
 To see how much disk Docker uses: `docker system df`.
 
-## The lab
-
-Run the notebooks in order. Each takes about ten minutes. No notebook needs a second terminal: it starts what it needs, and stops it.
-
-| Notebook | What you do | New words |
-|---|---|---|
-| `01_from_a_file_to_a_topic` | Meet the two brokers. Put messages in a topic, and read them back with their offsets | Broker, topic |
-| `02_three_partitions` | Split the topic into three logs. See where order is kept, and where it is not | Partition |
-| `03_the_key` | Send one wallet's messages with no key, and watch its balance go below zero. Then give them a key | Key |
-| `04_a_group_of_readers` | Start two real readers. Watch Kafka share the partitions, and take them back | Consumer group, rebalance |
-| `05_commit_and_lag` | Tell Kafka how far you are. Crash before you do. Read the number that says a reader is behind | Commit, lag |
-| `06_two_brokers` | Stop a broker and lose nothing. See what the sender waits for | Replication, acks |
-| `07_how_long_and_how_fast` | Watch a topic delete old messages. Send in batches, and measure it | Retention, compaction, batching |
-| `08_the_production_version` | The same logic as a tested program. The scorecard. What is still wrong | |
-
-Notebook 6 stops broker 2, and starts it again. If you stop the notebook halfway, start the broker yourself: `docker start marigold-kafka-2`.
-
-## Run it from a terminal
-
-From this folder. `play` runs the whole day through Kafka, three readers and Postgres. It takes five to ten seconds, and gives the same numbers every time.
-
-```sh
-uv run python -m marigold_pipeline play                                    # a quiet day
-uv run python -m marigold_pipeline play --no-key --drill stop-one-reader   # 99 wallets below zero
-uv run python -m marigold_pipeline play --drill stop-one-reader            # the key keeps the order
-```
-
-The first prints:
-
-```
-pipeline: sender -> Kafka, 3 partitions, the wallet is the key -> readers -> Postgres. Commit every 50
-drill:    A quiet day: nothing is stopped
-
-  sent by the phones            1562
-  counted by the readers        1562
-  readers started                  3   crashed 0
-  wallets seen below zero          1   W011: -$15.31
-
-compare: the dashboard against the answer key
-
-  lost               0   transactions the dashboard never counted
-  counted twice      1   transactions counted more than once
-  wrong minute       5   payments counted in a minute that is not their own
-```
-
-**Counted twice is 1 on a quiet day.** From this milestone the app sends one payment twice, four seconds apart, with the same id: `W011-0004`, $15.95. Both messages are valid, and this reader counts both. Milestone 3 fixes it.
-
-The same code as real, long-running programs. Use three or four terminals:
-
-```sh
-uv run python -m marigold_pipeline read --name reader-1   # terminal 1
-uv run python -m marigold_pipeline read --name reader-2   # terminal 2: watch reader-1 give up a partition
-uv run python -m marigold_pipeline send --speed 60        # terminal 3: one minute of the stream each second
-```
-
-And commands that only look:
-
-```sh
-uv run python -m marigold_pipeline lag                        # how far behind the readers are, per partition
-uv run python -m marigold_pipeline dashboard --minute 12:20   # the tables, as text
-uv run python -m marigold_pipeline compare                    # the three counts
-uv run python -m marigold_pipeline reset                      # an empty topic and empty tables
-```
-
 ## The drills
 
 | Drill | Command | Result |
@@ -436,16 +597,6 @@ Every row, with its note and the command that measured it, is on [the scorecard 
 ```sh
 uv run python -m scorecard measure --milestone 2   # about ten minutes
 ```
-
-## Run the tests
-
-```sh
-uv run pytest
-```
-
-About four minutes. The tests need Kafka and Postgres to be running, and every test uses a space of its own. If Kafka is not running, the tests are skipped, with one line that says what to type.
-
-**Every planted case has two tests.** Case 3 has one for the fault (no key: -$34.60) and one for the fix (the key keeps the order). Cases 2, 4, 5 and 6 are not fixed here: each has a test for the fault, and its numbers must equal `answer_key/planted_cases.json`.
 
 ## The pages show real numbers
 

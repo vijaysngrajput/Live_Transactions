@@ -6,6 +6,8 @@
 
 The payments lead of a wallet app asks that at any moment of the day. You answer it seven times. Each time a part crashes, arrives late or arrives twice, and you count exactly what it cost.
 
+**New here?** Start with [milestone 1's step-by-step guide](src/milestone_1_two_scripts/README.md#do-this-milestone-step-by-step).
+
 ## Watch it run, in your browser
 
 **[▶ Open the live page of milestone 1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html)**. Nothing to install.
@@ -328,7 +330,7 @@ docker compose --profile m7 up -d   # milestone 7: the same, and ClickHouse, the
 
 ## Shut everything down
 
-A reader and the live page run until you stop them: **Ctrl+C** in their terminal. The containers of milestone 2 run until you stop them, from the project folder:
+A reader and the live page run until you stop them: **Ctrl+C** in their terminal. The containers run until you stop them, from the project folder. Use the profile you started, `m2` to `m7`; here, milestone 2's:
 
 ```sh
 docker compose --profile m2 down      # stops and removes the containers, and keeps the data
@@ -338,6 +340,8 @@ docker compose --profile m2 down -v   # the same, and deletes the topics and the
 Everything milestone 1 makes is in the `data` folder. Delete it any time.
 
 ## Run the tests
+
+Run each line on its own, from the project folder: each one `cd`s into its folder.
 
 ```sh
 cd generator && uv run pytest                          # the fixed stream, the answer key, the business page

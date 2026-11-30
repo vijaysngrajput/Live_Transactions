@@ -6,6 +6,8 @@ This folder is self-contained. Nothing in it imports from another milestone. **I
 
 **[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html)**. Nothing to install. It plays a lunchtime on milestone 6's Flink job, then asks four things of it: serve new questions, be watched, take a sale day, and be repaired after our own bug. Then the live system, its proof, the price, and the answer to the payments lead. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_recap.html), with **the whole scorecard**.
 
+**New here?** Follow [Do this milestone, step by step](#do-this-milestone-step-by-step): set up once, then the notebooks guide you.
+
 [![The flow page of milestone 7: on sale day one key takes nearly all of a minute's payments, and one copy does that work. Click to open the live page](../../images/m7_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html)
 
 ## What was still wrong
@@ -26,6 +28,194 @@ Each problem below is shown on the live job before its fix, then after it:
 | **Our own bug doubles refunds** | 36 wallets wrong | Repair with proof | **Replay, Lambda and Kappa** | 0 wrong after the replay, in 13.6 s |
 
 **What you build:** the spend alert in the Flink job (a wallet's payments of the last five minutes of event time, in its keyed state); a serving store, ClickHouse, written by the same job; a monitor that samples lag, how far behind and how fresh every two seconds, a Grafana health board, and two alerts (more than a minute behind; the newest number more than ten seconds old) whose text says what fell behind and what to do; a nightly batch total with its own code; and four drills: the job stopped while the phones keep sending, a sale day, three partitions becoming six, and our own bug repaired by replaying the log.
+
+## Do this milestone, step by step
+
+> 1. Check your tools (2 minutes) · 2. Get the project ready (once) · 3. Start the containers (about a minute; several the first time) · 4. Work through the six notebooks · 5. Run the tests · 6. Open the pages · 7. Stop everything · 8. Next
+
+The notebooks are the guided part. This section gets you to notebook 01, then picks up after notebook 06.
+
+### Step 1. Check your tools
+
+This milestone needs uv and Docker. Check them before anything else, so nothing fails halfway.
+
+From any folder:
+
+```sh
+uv --version
+docker --version
+docker compose version
+```
+
+**Wait until:** each prints one line, at once.
+**You should see:**
+
+```
+uv 0.8.12 (36151df0e 2025-08-18)
+Docker version 28.3.0, build 38b7060
+Docker Compose version v2.38.1-desktop.1
+```
+
+**If it goes wrong:** "command not found". Install uv with the root README's [Set up](../../README.md#set-up), and Docker with [milestone 2's install steps](../milestone_2_kafka/#set-up). Java is not needed here: only Spark, in milestone 5, needs it.
+**Next:** get the project ready.
+
+### Step 2. Get the project ready, once
+
+This makes the project's virtual environment, with every library the code and the notebooks use. Nothing is installed outside the project.
+
+From the project folder:
+
+```sh
+uv sync
+```
+
+**Wait until:** the prompt comes back. Here it took 0.02 seconds, because everything was already installed; the first time, uv downloads the libraries, which takes longer.
+**You should see:**
+
+```
+Resolved 75 packages in 2ms
+Audited 72 packages in 0.08ms
+```
+
+**If it goes wrong:** run it from the project folder, the one with `pyproject.toml`, not from this milestone's folder.
+**Next:** start the containers the notebooks talk to.
+
+### Step 3. Start the containers
+
+Every notebook and every test reads from running containers: start them before you open a notebook.
+
+From the project folder:
+
+```sh
+docker compose --profile m7 up -d
+docker compose ps
+```
+
+**Wait until:** `docker compose ps` shows every container `Up`, and `(healthy)` where it has a health check (Grafana and the Flink worker have none: `Up` is enough). About a minute. The first time, Docker downloads the images and builds the Flink image, which can take several minutes.
+**You should see:**
+
+```
+NAME                  STATUS
+marigold-clickhouse   Up 3 minutes (healthy)
+marigold-dashboard    Up 3 minutes
+marigold-flink-jm     Up 3 minutes (healthy)
+marigold-flink-tm     Up 3 minutes
+marigold-kafka-1      Up 3 minutes (healthy)
+marigold-kafka-2      Up 3 minutes (healthy)
+marigold-s3           Up 3 minutes (healthy)
+marigold-schemas      Up 3 minutes (healthy)
+marigold-store        Up 3 minutes (healthy)
+```
+
+What each one is: `kafka-1` and `kafka-2` are the two Kafka brokers; `schemas` is the schema registry; `flink-jm` and `flink-tm` are the Flink cluster, its manager and its worker; `s3` is an emulated S3 for Flink's checkpoints; `store` is Postgres; `clickhouse` is the serving store; `dashboard` is Grafana, at http://localhost:3050 (no login).
+
+**If it goes wrong:** "Cannot connect to the Docker daemon": open Docker Desktop and wait until it says it is running. A port already in use: the root README's [Set up](../../README.md#set-up) lists every port.
+**Next:** open the notebooks.
+
+### Step 4. Work through the six notebooks, in order
+
+The notebooks teach this milestone one step at a time: each one measures a problem, fixes it, and measures it again.
+
+From this milestone's folder, `src/milestone_7_live`:
+
+```sh
+uv run --with jupyterlab jupyter lab
+```
+
+This installs JupyterLab for this run only and opens your browser at the lab. The terminal keeps running: leave it open, and stop it with Ctrl+C when you finish the lab. Or, in VS Code: open a `.ipynb` file, choose "Select Kernel", and pick the project's `.venv`.
+
+**Wait until:** the lines below appear. About 3 seconds when JupyterLab is already in uv's cache; the first time, uv downloads it, which takes longer.
+**You should see:**
+
+```
+[I 2026-11-30 21:00:39.973 ServerApp] http://localhost:8888/lab?token=...
+[I 2026-11-30 21:00:39.973 ServerApp]     http://127.0.0.1:8888/lab?token=...
+[I 2026-11-30 21:00:39.973 ServerApp] Use Control-C to stop this server and shut down all kernels (twice to skip confirmation).
+```
+
+Then open `notebooks/01_serve.ipynb`, run the cells from top to bottom with Shift+Enter, and read as you go. When its last cell is done, go on to 02. Each notebook starts with "Where we are" and ends with "What you now know". Notebook 06 puts the whole scorecard of seven milestones on one page, and answers the payments lead. Every notebook needs the containers of step 3.
+
+| Notebook | What you do | Words |
+|---|---|---|
+| `01_serve` | The same question on raw events and on a pre-added table, in Postgres and in ClickHouse | Serving store, pre-added table |
+| `02_watch` | A monitor, a health board, and the alert: the job stopped, then a sale day with one hot merchant | Lag, freshness promise, alert, hot key, skew, capacity |
+| `03_more_partitions` | Three partitions become six while the stream runs: what happens to order | |
+| `04_replay` | Our own bug doubles refunds. Fix it, replay the log, prove it, and check with a nightly batch | Replay, backfill, Lambda and Kappa |
+| `05_the_spend_alert` | One wallet over the limit in five minutes, and one just under | |
+| `06_the_whole_scorecard` | Seven milestones on one page, and the answer to the payments lead | |
+
+**If it goes wrong:** the browser does not open: copy the `http://localhost:8888/lab?token=...` line into it. A cell fails with a connection error: the containers are not up, go back to step 3.
+**Next:** after notebook 06, run the tests.
+
+### Step 5. Run the tests
+
+The tests prove the job's answers against the answer key on the live cluster, the same way the notebooks did.
+
+From this milestone's folder, `src/milestone_7_live`:
+
+```sh
+uv run pytest
+```
+
+**Wait until:** the last line. About forty minutes: each run plays the stream on the cluster.
+**You should see:** `21 passed` as the last line, with its time.
+**If it goes wrong:** every test says "skipped": the containers are down. Its one line says what to type: from the project folder, `docker compose --profile m7 up -d`, then run the tests again.
+**Next:** open the pages.
+
+### Step 6. Open the pages
+
+The pages show what you just built, without running anything.
+
+- [The flow page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html): watch the four asks in order, and on sale day, see one key take nearly all of a minute's payments.
+- [The recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_recap.html): the whole scorecard, and what each milestone cost.
+
+To measure this milestone's scorecard row again: `uv run python -m scorecard measure --milestone 7`, from this milestone's folder. About an hour and a half.
+
+**Next:** stop everything.
+
+### Step 7. Stop everything
+
+The containers use about 4.8 GB of memory while they run.
+
+Stop JupyterLab with Ctrl+C in its terminal (twice to skip the question). Then, from the project folder:
+
+```sh
+docker compose --profile m7 stop   # stops the containers, keeps everything for next time
+docker compose --profile m7 down   # or: removes the containers; the next up recreates what it needs
+```
+
+**Next:** the last step.
+
+### Step 8. Next
+
+This is the last milestone. Next: [the comparison page](https://vijaysngrajput.github.io/Live_Transactions/kinesis_swap/kafka_and_kinesis.html), the same pipeline on Kinesis, side by side with Kafka. Its folder is [kinesis_swap/](../../kinesis_swap/).
+
+## Every command, for later
+
+From the project folder, once:
+
+```sh
+uv sync                             # the virtual environment; seconds once installed
+docker compose --profile m7 up -d   # the m7 containers; about a minute, several the first time
+```
+
+Then from this milestone's folder, `src/milestone_7_live`:
+
+```sh
+uv run --with jupyterlab jupyter lab                                        # the lab; runs until Ctrl+C
+uv run python -m marigold_pipeline play                                     # a quiet day: the spend alert, the serving store
+uv run python -m marigold_pipeline play --drill the-job-falls-behind        # stopped twenty seconds: the alert fires, then clears
+uv run python -m marigold_pipeline play --drill sale-day                    # ten times the traffic, one hot merchant
+uv run python -m marigold_pipeline play --drill add-partitions              # three partitions become six while it runs
+uv run python -m marigold_pipeline play --drill a-bug-that-doubles-refunds  # the bug, then the replay that repairs it
+uv run python -m marigold_pipeline batch                                    # the nightly batch total, from the log
+uv run python -m marigold_pipeline alerts                                   # the spend alerts, against the answer key
+uv run python -m marigold_pipeline compare                                  # Postgres and ClickHouse, against the answer key
+uv run pytest                                                               # the tests; needs the m7 containers; about forty minutes
+uv run python -m scorecard measure --milestone 7                            # the scorecard row, about an hour and a half
+```
+
+The boards are at `http://localhost:3050`: *money moving*, which reads Postgres, and *pipeline health*, with its two alerts. ClickHouse holds the same totals: `compare` holds both against the answer key. The Flink screen is at `http://localhost:8081`.
 
 ## The answer to the payments lead
 
@@ -107,34 +297,6 @@ Milestone 6 next to milestone 7.
 | What must the person on call check? | 12 things | 15 things | worse: the price |
 | How much code of our own? | 945 lines | 1382 lines | worse: the price |
 
-## Run it
-
-From the project folder, once: `uv sync` and `docker compose --profile m7 up -d`. Then from this milestone's folder:
-
-```sh
-uv run python -m marigold_pipeline play                                     # a quiet day: the spend alert, the serving store
-uv run python -m marigold_pipeline play --drill the-job-falls-behind        # stopped twenty seconds: the alert fires, then clears
-uv run python -m marigold_pipeline play --drill sale-day                    # ten times the traffic, one hot merchant
-uv run python -m marigold_pipeline play --drill add-partitions              # three partitions become six while it runs
-uv run python -m marigold_pipeline play --drill a-bug-that-doubles-refunds  # the bug, then the replay that repairs it
-uv run python -m marigold_pipeline batch                                    # the nightly batch total, from the log
-uv run python -m marigold_pipeline alerts                                   # the spend alerts, against the answer key
-uv run python -m scorecard measure --milestone 7                            # the scorecard row, about an hour and a half
-```
-
-The boards are at `http://localhost:3050`: *money moving*, which reads Postgres, and *pipeline health*, with its two alerts. ClickHouse holds the same totals: `uv run python -m marigold_pipeline compare` holds both against the answer key. The Flink screen is at `http://localhost:8081`.
-
-## The lab
-
-| Notebook | What you do | Words |
-|---|---|---|
-| `01_serve` | The same question on raw events and on a pre-added table, in Postgres and in ClickHouse | Serving store, pre-added table |
-| `02_watch` | A monitor, a health board, and the alert: the job stopped, then a sale day with one hot merchant | Lag, freshness promise, alert, hot key, skew, capacity |
-| `03_more_partitions` | Three partitions become six while the stream runs: what happens to order | |
-| `04_replay` | Our own bug doubles refunds. Fix it, replay the log, prove it, and check with a nightly batch | Replay, backfill, Lambda and Kappa |
-| `05_the_spend_alert` | One wallet over the limit in five minutes, and one just under | |
-| `06_the_whole_scorecard` | Seven milestones on one page, and the answer to the payments lead | |
-
 ## New words
 
 | Word | Meaning |
@@ -152,12 +314,6 @@ The boards are at `http://localhost:3050`: *money moving*, which reads Postgres,
 | **Capacity** | How much the pipeline can take before it falls behind, measured, and what more of it would cost |
 
 Each word has an interview line in the project's [glossary](../../GLOSSARY.md).
-
-## Run the tests
-
-```sh
-uv run pytest      # needs the m7 containers; about forty minutes: each run plays the stream on the cluster
-```
 
 ## What is still wrong
 

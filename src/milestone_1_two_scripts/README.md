@@ -6,6 +6,8 @@ This folder is self-contained. Nothing in it imports from another milestone. **I
 
 **[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html)**. Nothing to install. It shows the business, then the two scripts running, then each fault and its fix. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html).
 
+**New here?** Follow [Do this milestone, step by step](#do-this-milestone-step-by-step): set up once, then the notebooks guide you.
+
 [![The flow page of milestone 1: the reader is stopped, and four messages wait in the file. Click to open the live page](../../images/m1_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html)
 
 ## Why this milestone exists
@@ -19,6 +21,189 @@ There is no earlier milestone, so nothing is "still wrong" yet. This milestone m
 **What you build:** two plain Python scripts. A sender plays the phones. A reader adds up each transaction as it arrives, and writes two small tables. Then you stop the reader for ten seconds. Then you repair it with a file between the two scripts, and a reader that remembers its place.
 
 **The outcome:** with nothing between the two scripts, ten seconds without a reader lose **4** transactions, and a customer who added $50.00 sees **-$49.91**. With a file between them, the same ten seconds lose **0**. But the reader now does two things for every transaction, and a crash between the two costs something in either order: **3** transactions counted twice, or **3** lost. You have invented the log, the offset, at-least-once and at-most-once, with no tool.
+
+## Do this milestone, step by step
+
+> 1. Check your tools (2 minutes) · 2. Get the project ready (once) · 3. No containers in this milestone · 4. Work through the eight notebooks · 5. Run the tests · 6. Open the pages · 7. Stop everything · 8. Next milestone
+
+The notebooks are the guided part. These steps get you to notebook 01, and pick up again after notebook 08.
+
+### Step 1. Check your tools
+
+This milestone needs only uv, so check it before anything else.
+
+From any folder:
+
+```sh
+uv --version
+```
+
+**Wait until:** it prints at once.
+**You should see:**
+
+```
+uv 0.8.12 (36151df0e 2025-08-18)
+```
+
+Your version number can be newer.
+**If it goes wrong:** `uv: command not found` means uv is not installed, or the terminal is older than the install. See [Set up](#set-up) to install it, and [If something goes wrong](#1-uv-command-not-found). Docker (from milestone 2) and Java 17 (from milestone 5) are not needed yet: the root README's [Set up](../../README.md#set-up) and [milestone 2's Set up](../milestone_2_kafka/README.md#set-up) install them when you get there.
+**Next:** get the project's packages.
+
+### Step 2. Get the project ready, once
+
+The notebooks, the tests and the commands all run in the project's own virtual environment, so make it first.
+
+From the project folder, `Live_Transactions`:
+
+```sh
+uv sync
+```
+
+**Wait until:** it returns. The first time it installs about 150 MB into `.venv`: about a minute. After that it takes well under a second.
+**You should see**, on a run after the first:
+
+```
+Resolved 75 packages in 3ms
+Audited 72 packages in 0.08ms
+```
+
+**If it goes wrong:** if you are not in the project folder, uv cannot find the project. `cd` into `Live_Transactions` and run it again.
+**Next:** step 4. Step 3 is for the milestones that use Docker.
+
+### Step 3. No containers in this milestone
+
+This milestone needs no Docker: the two scripts, the file and the SQLite store all run as plain Python on your computer. Docker arrives in milestone 2, with Kafka. Go straight to step 4.
+
+### Step 4. Work through the notebooks, in order
+
+The notebooks are the lab: they build the two scripts with you, stop the reader, and repair it, one idea at a time.
+
+From this milestone's folder, `src/milestone_1_two_scripts`:
+
+```sh
+uv run --with jupyterlab jupyter lab
+```
+
+It installs JupyterLab for this run only, and opens your browser at the lab. The terminal keeps running: leave it open, and stop it with Ctrl+C when you finish the lab. Or, in VS Code: open a `.ipynb` file, choose **Select Kernel**, and pick the project's `.venv`.
+
+**Wait until:** the browser opens the lab. It was ready about 3 seconds after the command, with JupyterLab already in uv's cache. The first time, uv downloads JupyterLab, which takes longer.
+**You should see:**
+
+```
+[I 2026-11-30 21:00:39.973 ServerApp] http://localhost:8888/lab?token=...
+[I 2026-11-30 21:00:39.973 ServerApp]     http://127.0.0.1:8888/lab?token=...
+[I 2026-11-30 21:00:39.973 ServerApp] Use Control-C to stop this server and shut down all kernels (twice to skip confirmation).
+```
+
+**If it goes wrong:** if the browser does not open, copy the `http://localhost:8888/lab?token=...` line into it.
+
+Then open `notebooks/01_one_payment_one_event.ipynb`. Run the cells from top to bottom with Shift+Enter, and read as you go. When its last cell is done, go on to `02`. Each notebook starts with "Where we are" and ends with "What you now know". Each takes about ten minutes. No notebook needs a second terminal or any container: it starts what it needs, and stops it.
+
+Notebook 08 is the production version: it runs the whole milestone as one command, with its drills and its scorecard row.
+
+| Notebook | What you do | New words |
+|---|---|---|
+| `01_one_payment_one_event` | Meet Marigold Pay and the question. Read one message. See why the stream has no end | Event, stream |
+| `02_add_it_up_at_the_end` | Work the numbers out by hand, after the last event. See how old that answer is | Batch and streaming |
+| `03_two_scripts` | Count each event as it arrives. Hold the dashboard against the answer key | Producer, consumer |
+| `04_stop_the_reader` | Run the reader as a real program. Stop it for ten seconds, and count what is lost | Long-running process |
+| `05_a_file_between_them` | Write every event to a file first. Stop the reader again, and lose nothing | Buffer, log |
+| `06_remember_the_place` | Restart a reader that forgot where it was. Then give it a saved place | Offset |
+| `07_the_crash_between_two_lines` | Crash the reader between its two lines, in both orders | At-least-once, at-most-once |
+| `08_the_production_version` | The same logic as a tested program. The scorecard. What is still wrong | |
+
+Notebooks 2 and 7 save what you worked out by hand in `notebooks/results/`. A test holds the production code against it, so run the notebooks in order the first time.
+
+**Next:** when notebook 08 is done, run the tests.
+
+### Step 5. Run the tests
+
+The tests hold the production code of notebook 08 against what the lab showed.
+
+From this milestone's folder, `src/milestone_1_two_scripts`:
+
+```sh
+uv run pytest
+```
+
+**Wait until:** about twenty seconds. The tests use their own folders, never yours.
+**You should see**, as the last line:
+
+```
+65 passed
+```
+
+**If it goes wrong:** a test marked "skipped" says "Run notebook 2 first" or "Run notebook 7 first": those two tests need the results the notebooks save. Run those notebooks, then the tests again.
+**Next:** open the pages.
+
+**Every planted case has two tests:** one where the fault is played and the number is wrong, and one that proves what this milestone claims about it. For case 1: with the file, nothing is lost. For case 2: moving the line does not fix it.
+
+Three tests use two real programs and a real crash between the two lines.
+
+### Step 6. Open the pages
+
+The pages show what you just built, with the real numbers of this milestone.
+
+- [The flow page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html): watch the reader stop for ten seconds, and the 4 lost transactions, then the file that loses 0.
+- [The recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html): the scorecard row, and three questions to check yourself.
+
+To measure the scorecard row again on your own computer, see [The scorecard](#the-scorecard): about six minutes.
+
+**Next:** stop what is running.
+
+### Step 7. Stop everything
+
+Press Ctrl+C in the JupyterLab terminal (twice to skip the question). There are no containers to stop. If you started a reader from a terminal, press Ctrl+C in its terminal too. See [Shut it down](#shut-it-down) for the rest.
+
+**Next:** the next milestone.
+
+### Step 8. Next
+
+[Milestone 2](../milestone_2_kafka/README.md) replaces the file with Kafka: one log that a second team can read, and that does not die with one disk. See [Still wrong](#still-wrong).
+
+## Every command, for later
+
+All of these run from this milestone's folder, `src/milestone_1_two_scripts`. `play` runs the whole day on the stream's own clock: about a second, and the same numbers every time.
+
+```sh
+uv run python -m marigold_pipeline play --pipeline direct                           # a quiet day: about a second
+uv run python -m marigold_pipeline play --pipeline direct --drill stop-the-reader   # stop the reader, nothing between the scripts: lost 4, about a second
+uv run python -m marigold_pipeline play --pipeline file --drill stop-the-reader     # the same, with the file: lost 0, about a second
+```
+
+The last one prints:
+
+```
+pipeline: sender -> file -> reader, place saved after counting
+drill:    The reader is stopped for ten seconds, from 12:20:00 to 12:20:10
+
+  sent by the phones            1561
+  counted by the reader         1561
+  reader started                   2   crashed 0
+
+compare: the dashboard against the answer key
+
+  lost               0   transactions the dashboard never counted
+  counted twice      0   transactions counted more than once
+  wrong minute       5   payments counted in a minute that is not their own
+```
+
+**Wrong minute is 5 on every run of this milestone.** Two phones had no signal, and the reader uses the minute a message reached us. Milestone 5 explains and fixes it.
+
+The same code as two real, long-running programs, on your computer's clock. Use two terminals:
+
+```sh
+uv run python -m marigold_pipeline read --from file            # terminal 1: runs until Ctrl+C
+uv run python -m marigold_pipeline send --to file --speed 60   # terminal 2: one minute of the stream each second, so the 90 minutes take about a minute and a half
+```
+
+And three commands that only look:
+
+```sh
+uv run python -m marigold_pipeline dashboard --minute 12:20   # only looks: the tables, and how far behind the reader is
+uv run python -m marigold_pipeline compare                    # only looks: lost, counted twice, wrong minute
+uv run python -m marigold_pipeline reset                      # deletes what the runs made, to start from nothing
+```
 
 ## The numbers
 
@@ -204,67 +389,6 @@ Only the two real programs keep running. Everything else ends by itself.
 | Everything the runs made | Delete the `data` folder in the project | Nothing. It is made again |
 | The virtual environment | Delete the `.venv` folder | Nothing. `uv sync` makes it again |
 
-## The lab
-
-Open the notebooks in VS Code, choose the project's `.venv` as the kernel, and run them in order. Each takes about ten minutes. No notebook needs a second terminal: it starts what it needs, and stops it.
-
-| Notebook | What you do | New words |
-|---|---|---|
-| `01_one_payment_one_event` | Meet Marigold Pay and the question. Read one message. See why the stream has no end | Event, stream |
-| `02_add_it_up_at_the_end` | Work the numbers out by hand, after the last event. See how old that answer is | Batch and streaming |
-| `03_two_scripts` | Count each event as it arrives. Hold the dashboard against the answer key | Producer, consumer |
-| `04_stop_the_reader` | Run the reader as a real program. Stop it for ten seconds, and count what is lost | Long-running process |
-| `05_a_file_between_them` | Write every event to a file first. Stop the reader again, and lose nothing | Buffer, log |
-| `06_remember_the_place` | Restart a reader that forgot where it was. Then give it a saved place | Offset |
-| `07_the_crash_between_two_lines` | Crash the reader between its two lines, in both orders | At-least-once, at-most-once |
-| `08_the_production_version` | The same logic as a tested program. The scorecard. What is still wrong | |
-
-Notebooks 2 and 7 save what you worked out by hand in `notebooks/results/`. A test holds the production code against it, so run the notebooks in order the first time.
-
-## Run it from a terminal
-
-From this folder. `play` runs the whole day on the stream's own clock: about a second, and the same numbers every time.
-
-```sh
-uv run python -m marigold_pipeline play --pipeline direct                           # a quiet day
-uv run python -m marigold_pipeline play --pipeline direct --drill stop-the-reader   # lost 4
-uv run python -m marigold_pipeline play --pipeline file --drill stop-the-reader     # lost 0
-```
-
-The last one prints:
-
-```
-pipeline: sender -> file -> reader, place saved after counting
-drill:    The reader is stopped for ten seconds, from 12:20:00 to 12:20:10
-
-  sent by the phones            1561
-  counted by the reader         1561
-  reader started                   2   crashed 0
-
-compare: the dashboard against the answer key
-
-  lost               0   transactions the dashboard never counted
-  counted twice      0   transactions counted more than once
-  wrong minute       5   payments counted in a minute that is not their own
-```
-
-**Wrong minute is 5 on every run of this milestone.** Two phones had no signal, and the reader uses the minute a message reached us. Milestone 5 explains and fixes it.
-
-The same code as two real, long-running programs, on your computer's clock. Use two terminals:
-
-```sh
-uv run python -m marigold_pipeline read --from file            # terminal 1: runs until Ctrl+C
-uv run python -m marigold_pipeline send --to file --speed 60   # terminal 2: one minute of the stream each second
-```
-
-And three commands that only look:
-
-```sh
-uv run python -m marigold_pipeline dashboard --minute 12:20   # the tables, and how far behind the reader is
-uv run python -m marigold_pipeline compare                    # the three counts
-uv run python -m marigold_pipeline reset                      # start from nothing
-```
-
 ## The drills
 
 A drill is one command. It stops a part at a fixed moment of the stream, so everybody gets the same numbers. The notebooks call these same commands.
@@ -307,18 +431,6 @@ Every row, with its note and the command that measured it, is in [scorecard/scor
 ```sh
 uv run python -m scorecard measure --milestone 1   # about six minutes: it plays five minutes of the stream at real speed
 ```
-
-## Run the tests
-
-```sh
-uv run pytest
-```
-
-About twenty seconds. The tests use their own folders, never yours.
-
-**Every planted case has two tests:** one where the fault is played and the number is wrong, and one that proves what this milestone claims about it. For case 1: with the file, nothing is lost. For case 2: moving the line does not fix it.
-
-Three tests use two real programs and a real crash between the two lines.
 
 ## The pages show real numbers
 
