@@ -163,11 +163,11 @@ Seven milestones. Each one opens with what is **still wrong** in the one before 
 | [4. The message changes shape](src/milestone_4_schemas/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html) | A schema and a schema registry. Which changes are safe. A contract between two teams | A phone that was offline lands its money in the wrong minute | **Done** |
 | [5. Time, with PySpark Structured Streaming](src/milestone_5_spark/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html) | Event time, windows, the watermark, state and checkpoints. One Spark job in place of three readers | A very late event is dropped in silence. A slow partition loses its late messages. The answer is a micro-batch old | **Done** |
 | [6. The same job in Flink](src/milestone_6_flink/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_flow.html) | One event at a time. A watermark per partition, late events kept, keyed state and timers, savepoints. Spark and Flink side by side | It has only run on one laptop, on a quiet day. Nobody is told when it falls behind | **Done** |
-| [7. Run it live](src/milestone_7_live/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html) | A serving store, ClickHouse, for questions that scan the raw events. Watch the job: a monitor, a health board, two alerts. A sale day with hot keys, partitions added while it runs, our own bug repaired by replaying the log, and a nightly batch total | Nothing, within this project. A warehouse, batch-side quality gates and Kinesis belong elsewhere: see *What this project is not* | **Done** |
+| [7. Run it live](src/milestone_7_live/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html) | A serving store, ClickHouse, for questions that scan the raw events. Watch the job: a monitor, a health board, two alerts. A sale day with hot keys, partitions added while it runs, our own bug repaired by replaying the log, and a nightly batch total | Nothing, within this project. A warehouse and its models, and data quality gates on the batch side, belong to other projects: see *What this project is not* | **Done** |
 
 You practise the five things this category is made of: **event streams, windows, late events, exactly-once output and state**.
 
-After milestone 7 a comparison page sets Kafka and Kinesis side by side, on a local emulator. A first test of that emulator is written up in [docs/spike_emulator.md](docs/spike_emulator.md).
+After milestone 7, [the comparison page](https://vijaysngrajput.github.io/Live_Transactions/kinesis_swap/kafka_and_kinesis.html) sets Kafka and Kinesis side by side: the same pipeline on a local Kinesis emulator, the same drills, the words, the limits and the bill. Its runnable folder is [kinesis_swap/](kinesis_swap/). The first test of that emulator is written up in [docs/spike_emulator.md](docs/spike_emulator.md).
 
 ## The scorecard
 
@@ -220,6 +220,7 @@ The pages ending in `.html` are animated. GitHub shows only their source, so ope
 | Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html) · [5](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html) · [6](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_flow.html) · [7](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
 | Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_recap.html) · [5](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_recap.html) · [6](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_recap.html) · [7](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
 | [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | All seven milestones in one table, growing as the project goes on |
+| [The comparison page: Kafka and Kinesis](https://vijaysngrajput.github.io/Live_Transactions/kinesis_swap/kafka_and_kinesis.html) | The same pipeline on a Kinesis emulator, the same drills on both, the words side by side, and the limits and prices from the AWS documentation |
 | [The live page](pipeline_live/) | The stream playing, the dashboard beside the answer key, and a button that stops the reader. It needs a small local server, so it is not online |
 
 No number on these pages is typed by hand. A script runs the real code and writes what happened into the page, and a test fails when a page is out of date.
@@ -227,6 +228,8 @@ No number on these pages is typed by hand. A script runs the real code and write
 | [![The recap page of milestone 1. Click to open it](images/m1_recap.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) | [![The scorecard. Click to open it](images/scorecard.png)](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) |
 |---|---|
 | *The recap page of milestone 1. Click to open it.* | *The scorecard: six factors, measured. Click to open it.* |
+
+[![The comparison page: the fixed stream going into three Kinesis shards, read by three readers that keep their place in a lease table. Click to open it](images/comparison.png)](https://vijaysngrajput.github.io/Live_Transactions/kinesis_swap/kafka_and_kinesis.html)
 
 ## What you are given, and what you build
 
@@ -265,7 +268,7 @@ The opening question is almost always the same: *"Design a pipeline that takes t
 | How fresh is the dashboard, and how do you know when it falls behind? | 7 |
 | Traffic is ten times higher on sale day. What do you change? | 7 |
 | You shipped a bug yesterday. How do you fix yesterday's numbers? | 7 |
-| Kafka or Kinesis, and why? | The comparison page |
+| Kafka or Kinesis, and why? | [The comparison page](https://vijaysngrajput.github.io/Live_Transactions/kinesis_swap/kafka_and_kinesis.html) |
 
 ## How every milestone is built
 
@@ -293,7 +296,8 @@ Shared by every milestone:
 | [understand_business/](understand_business/) | The business page |
 | [docs/source_data_proposal.md](docs/source_data_proposal.md) | The design of the event, the fixed stream, the planted cases and the answer key |
 | `docker-compose.yml`, [dashboard/](dashboard/) | The containers, one profile per milestone, and the Grafana board with its panels already drawn |
-| [docs/spike_emulator.md](docs/spike_emulator.md) | A test of the local emulator for Kinesis and S3, used from milestone 5 on |
+| [docs/spike_emulator.md](docs/spike_emulator.md) | A test of the local emulator for Kinesis and S3, used from milestone 5 on, and by the comparison page |
+| [kinesis_swap/](kinesis_swap/) | The comparison page, and the pipeline on Kinesis it is built from |
 | `try_it.py` | The two-minute run |
 | [pipeline_live/](pipeline_live/) | The live page |
 
@@ -318,7 +322,7 @@ docker compose --profile m7 up -d   # milestone 7: the same, and ClickHouse, the
 | 5460 | The store: Postgres |
 | 3050 | The board: Grafana, at http://localhost:3050 , no login |
 | 8091 | The schema registry, from milestone 4 |
-| 4566 | The object store: an emulated S3, from milestone 5 |
+| 4566 | The object store: an emulated S3, from milestone 5. On the comparison page, also an emulated Kinesis and DynamoDB |
 | 8081 | The Flink screen, from milestone 6 |
 | 8124 | ClickHouse, the serving store of milestone 7 (HTTP) |
 
@@ -345,6 +349,8 @@ cd src/milestone_3_counted_once && uv run pytest        # milestone 3: about fiv
 cd src/milestone_4_schemas && uv run pytest            # milestone 4: about five minutes. The m4 containers
 cd src/milestone_5_spark && uv run pytest              # milestone 5: about ten minutes. The m5 containers and Java 17
 cd src/milestone_6_flink && uv run pytest              # milestone 6: about thirty-five minutes. The m6 containers
+cd src/milestone_7_live && uv run pytest               # milestone 7: about forty minutes. The m7 containers
+cd kinesis_swap && uv run pytest                       # the comparison page: about fifteen seconds. The m5 containers; -m engines adds Spark and Flink
 uv run pytest pipeline_live                            # the live page, from the project folder
 ```
 
@@ -363,11 +369,11 @@ Python 3.12, [uv](https://docs.astral.sh/uv/), SQLite, pandas in the notebooks, 
 | psycopg | 3.3 | In the project's virtual environment |
 | Confluent Schema Registry (from milestone 4) | 8.4.1 | The real software, in Docker. Free to run under the Confluent Community License |
 | PySpark (from milestone 5) | 4.3.0, with Java 17 | The real software, on your computer: `local[3]`, three workers |
-| Floci (from milestone 5) | 2.5.0 | **An emulator** of S3, in Docker, for Spark's and Flink's checkpoints. A copy of S3's interface, not S3 |
+| Floci (from milestone 5) | 2.5.0 | **An emulator** of S3, in Docker, for Spark's and Flink's checkpoints. On the comparison page, also of Kinesis and DynamoDB. A copy of their interfaces, not the services |
 | Apache Flink, with PyFlink (from milestone 6) | 2.3.0 | The real software, in Docker: a JobManager and a TaskManager, built from `docker/flink/Dockerfile` |
 | ClickHouse (milestone 7) | 26.10.17.2 | The real software, in Docker. Apache 2.0 licence |
 
-The object store is the only part that is emulated.
+The object store is the only part that is emulated, and on the comparison page, Kinesis and DynamoDB.
 
 ## What this project is not
 
@@ -380,7 +386,6 @@ The object store is the only part that is emulated.
 | Batch pipelines, dbt and Airflow | Daily Orders, and Quality Gates |
 | A warehouse and its models | Daily Orders: API to Warehouse |
 | Data quality gates on the batch side | Quality Gates on a Running Pipeline |
-| The same pipeline on Kinesis | The comparison page, after the seven milestones |
 | AI | Retail Profit Stack |
 
 ## About the data

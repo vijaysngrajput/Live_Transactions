@@ -163,4 +163,4 @@ uv run pytest      # needs the m7 containers; about forty minutes: each run play
 
 > Nothing, within this project. A warehouse and its models, and data quality gates on the batch side, belong to other projects, named in the README.
 
-Next: the comparison page: the same pipeline on Kinesis, on a local emulator, side by side with Kafka.
+Next: [the comparison page](https://vijaysngrajput.github.io/Live_Transactions/kinesis_swap/kafka_and_kinesis.html): the same pipeline on Kinesis, on a local emulator, side by side with Kafka. Its folder is [kinesis_swap/](../../kinesis_swap/).

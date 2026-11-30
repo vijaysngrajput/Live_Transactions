@@ -1,0 +1,616 @@
+{
+ "measured_on": "2026-11-30, arm64, macOS 26.5.1, Docker 28.3.0 with 7.65 GiB, emulator floci/floci:2.5.0",
+ "date": "2026-11-30",
+ "machine": "arm64, macOS 26.5.1, Docker 28.3.0 with 7.65 GiB, emulator floci/floci:2.5.0",
+ "emulator_image": "floci/floci:2.5.0",
+ "space": "k_pages",
+ "transactions": 1561,
+ "shards": [
+  {
+   "id": "shardId-000000000000",
+   "from": 0.0,
+   "to": 0.3333,
+   "records": 464,
+   "open": true,
+   "parent": ""
+  },
+  {
+   "id": "shardId-000000000001",
+   "from": 0.3333,
+   "to": 0.6667,
+   "records": 585,
+   "open": true,
+   "parent": ""
+  },
+  {
+   "id": "shardId-000000000002",
+   "from": 0.6667,
+   "to": 1.0,
+   "records": 513,
+   "open": true,
+   "parent": ""
+  }
+ ],
+ "split_shards": [
+  {
+   "id": "shardId-000000000000",
+   "from": 0.0,
+   "to": 0.3333,
+   "records": 464,
+   "open": true,
+   "parent": ""
+  },
+  {
+   "id": "shardId-000000000001",
+   "from": 0.3333,
+   "to": 0.6667,
+   "records": 271,
+   "open": false,
+   "parent": ""
+  },
+  {
+   "id": "shardId-000000000002",
+   "from": 0.6667,
+   "to": 1.0,
+   "records": 513,
+   "open": true,
+   "parent": ""
+  },
+  {
+   "id": "shardId-000000000003",
+   "from": 0.3333,
+   "to": 0.5,
+   "records": 144,
+   "open": true,
+   "parent": "shardId-000000000001"
+  },
+  {
+   "id": "shardId-000000000004",
+   "from": 0.5,
+   "to": 0.6667,
+   "records": 170,
+   "open": true,
+   "parent": "shardId-000000000001"
+  }
+ ],
+ "excerpt": [
+  {
+   "transaction_id": "W038-0001",
+   "wallet": "W038",
+   "kind": "top_up",
+   "amount": "50.00",
+   "shard": "shardId-000000000000",
+   "sequence": "1796046899641"
+  },
+  {
+   "transaction_id": "W032-0001",
+   "wallet": "W032",
+   "kind": "top_up",
+   "amount": "40.00",
+   "shard": "shardId-000000000000",
+   "sequence": "1796046899642"
+  },
+  {
+   "transaction_id": "W012-0001",
+   "wallet": "W012",
+   "kind": "top_up",
+   "amount": "100.00",
+   "shard": "shardId-000000000002",
+   "sequence": "1796046899643"
+  },
+  {
+   "transaction_id": "W022-0001",
+   "wallet": "W022",
+   "kind": "top_up",
+   "amount": "50.00",
+   "shard": "shardId-000000000002",
+   "sequence": "1796046899644"
+  },
+  {
+   "transaction_id": "W032-0002",
+   "wallet": "W032",
+   "kind": "payment",
+   "amount": "31.93",
+   "shard": "shardId-000000000000",
+   "sequence": "1796046899729"
+  },
+  {
+   "transaction_id": "W092-0001",
+   "wallet": "W092",
+   "kind": "top_up",
+   "amount": "50.00",
+   "shard": "shardId-000000000000",
+   "sequence": "1796046899645"
+  },
+  {
+   "transaction_id": "W038-0002",
+   "wallet": "W038",
+   "kind": "payment",
+   "amount": "12.47",
+   "shard": "shardId-000000000000",
+   "sequence": "1796046899730"
+  },
+  {
+   "transaction_id": "W022-0002",
+   "wallet": "W022",
+   "kind": "payment",
+   "amount": "10.56",
+   "shard": "shardId-000000000002",
+   "sequence": "1796046899731"
+  },
+  {
+   "transaction_id": "W092-0002",
+   "wallet": "W092",
+   "kind": "payment",
+   "amount": "8.29",
+   "shard": "shardId-000000000000",
+   "sequence": "1796046899732"
+  },
+  {
+   "transaction_id": "W072-0001",
+   "wallet": "W072",
+   "kind": "top_up",
+   "amount": "60.00",
+   "shard": "shardId-000000000000",
+   "sequence": "1796046899646"
+  },
+  {
+   "transaction_id": "W022-0003",
+   "wallet": "W022",
+   "kind": "payment",
+   "amount": "10.91",
+   "shard": "shardId-000000000002",
+   "sequence": "1796046899807"
+  },
+  {
+   "transaction_id": "W032-0003",
+   "wallet": "W032",
+   "kind": "payment",
+   "amount": "5.71",
+   "shard": "shardId-000000000000",
+   "sequence": "1796046899808"
+  }
+ ],
+ "leases": [
+  {
+   "shard": "shardId-000000000000",
+   "owner": "reader-1",
+   "checkpoint": "1796046901194"
+  },
+  {
+   "shard": "shardId-000000000001",
+   "owner": "reader-2",
+   "checkpoint": "1796046901202"
+  },
+  {
+   "shard": "shardId-000000000002",
+   "owner": "reader-3",
+   "checkpoint": "1796046901201"
+  }
+ ],
+ "runs": [
+  {
+   "id": "quiet",
+   "label": "A quiet day",
+   "drill": "none",
+   "guarantee": "exactly-once",
+   "lost": 0,
+   "doubled": 0,
+   "wrong_minute": 5,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1561,
+   "seen_again": 1,
+   "never_counted": 0,
+   "counted_again": 0,
+   "crashes": 0,
+   "replayed": 0,
+   "moved": [],
+   "split": {},
+   "order_breaks": 0,
+   "seconds": 1.2
+  },
+  {
+   "id": "crash",
+   "label": "The reader crashes three times",
+   "drill": "crash-the-reader",
+   "guarantee": "exactly-once",
+   "lost": 0,
+   "doubled": 0,
+   "wrong_minute": 5,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1561,
+   "seen_again": 26,
+   "never_counted": 0,
+   "counted_again": 0,
+   "crashes": 3,
+   "replayed": 0,
+   "moved": [],
+   "split": {},
+   "order_breaks": 0,
+   "seconds": 1.3
+  },
+  {
+   "id": "crash_without_id_check",
+   "label": "The reader crashes three times, without the id check",
+   "drill": "crash-the-reader",
+   "guarantee": "at-least-once",
+   "lost": 0,
+   "doubled": 26,
+   "wrong_minute": 4,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1587,
+   "seen_again": 0,
+   "never_counted": 0,
+   "counted_again": 26,
+   "crashes": 3,
+   "replayed": 0,
+   "moved": [],
+   "split": {},
+   "order_breaks": 0,
+   "seconds": 1.3
+  },
+  {
+   "id": "crash_checkpoint_first",
+   "label": "The reader crashes three times, checkpoint first",
+   "drill": "crash-the-reader",
+   "guarantee": "at-most-once",
+   "lost": 3,
+   "doubled": 1,
+   "wrong_minute": 6,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1559,
+   "seen_again": 0,
+   "never_counted": 3,
+   "counted_again": 1,
+   "crashes": 3,
+   "replayed": 0,
+   "moved": [],
+   "split": {},
+   "order_breaks": 0,
+   "seconds": 3.0
+  },
+  {
+   "id": "a_reader_joins",
+   "label": "A second reader joins and steals a lease",
+   "drill": "a-reader-joins",
+   "guarantee": "exactly-once",
+   "lost": 0,
+   "doubled": 0,
+   "wrong_minute": 5,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1561,
+   "seen_again": 13,
+   "never_counted": 0,
+   "counted_again": 0,
+   "crashes": 0,
+   "replayed": 0,
+   "moved": [
+    "shardId-000000000002"
+   ],
+   "split": {},
+   "order_breaks": 0,
+   "seconds": 1.3
+  },
+  {
+   "id": "a_reader_joins_without_id_check",
+   "label": "A second reader joins, without the id check",
+   "drill": "a-reader-joins",
+   "guarantee": "at-least-once",
+   "lost": 0,
+   "doubled": 13,
+   "wrong_minute": 4,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1574,
+   "seen_again": 0,
+   "never_counted": 0,
+   "counted_again": 13,
+   "crashes": 0,
+   "replayed": 0,
+   "moved": [
+    "shardId-000000000002"
+   ],
+   "split": {},
+   "order_breaks": 6,
+   "seconds": 1.4
+  },
+  {
+   "id": "a_broken_message",
+   "label": "One broken message, set aside and put back",
+   "drill": "a-broken-message",
+   "guarantee": "exactly-once",
+   "lost": 0,
+   "doubled": 0,
+   "wrong_minute": 5,
+   "set_aside": 1,
+   "sent": 1562,
+   "counted": 1561,
+   "seen_again": 1,
+   "never_counted": 0,
+   "counted_again": 0,
+   "crashes": 0,
+   "replayed": 1,
+   "moved": [],
+   "split": {},
+   "order_breaks": 1,
+   "seconds": 1.2
+  },
+  {
+   "id": "stop_the_reader",
+   "label": "The readers stop for ten seconds",
+   "drill": "stop-the-reader",
+   "guarantee": "exactly-once",
+   "lost": 0,
+   "doubled": 0,
+   "wrong_minute": 5,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1561,
+   "seen_again": 1,
+   "never_counted": 0,
+   "counted_again": 0,
+   "crashes": 0,
+   "replayed": 0,
+   "moved": [],
+   "split": {},
+   "order_breaks": 0,
+   "seconds": 1.2
+  },
+  {
+   "id": "stop_one_reader",
+   "label": "One reader of three stops for ten seconds",
+   "drill": "stop-one-reader",
+   "guarantee": "exactly-once",
+   "lost": 0,
+   "doubled": 0,
+   "wrong_minute": 5,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1561,
+   "seen_again": 1,
+   "never_counted": 0,
+   "counted_again": 0,
+   "crashes": 0,
+   "replayed": 0,
+   "moved": [],
+   "split": {},
+   "order_breaks": 0,
+   "seconds": 1.2
+  },
+  {
+   "id": "split_a_shard",
+   "label": "A shard is split while it is read",
+   "drill": "split-a-shard",
+   "guarantee": "exactly-once",
+   "lost": 0,
+   "doubled": 0,
+   "wrong_minute": 5,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1561,
+   "seen_again": 1,
+   "never_counted": 0,
+   "counted_again": 0,
+   "crashes": 0,
+   "replayed": 0,
+   "moved": [],
+   "split": {
+    "parent": "shardId-000000000001",
+    "children": [
+     "shardId-000000000003",
+     "shardId-000000000004"
+    ],
+    "records_in_parent": 271
+   },
+   "order_breaks": 0,
+   "seconds": 1.2
+  },
+  {
+   "id": "split_children_first",
+   "label": "A shard is split, and its children are read at once",
+   "drill": "split-a-shard",
+   "guarantee": "exactly-once",
+   "lost": 0,
+   "doubled": 0,
+   "wrong_minute": 5,
+   "set_aside": 0,
+   "sent": 1562,
+   "counted": 1561,
+   "seen_again": 1,
+   "never_counted": 0,
+   "counted_again": 0,
+   "crashes": 0,
+   "replayed": 0,
+   "moved": [],
+   "split": {
+    "parent": "shardId-000000000001",
+    "children": [
+     "shardId-000000000003",
+     "shardId-000000000004"
+    ],
+    "records_in_parent": 271
+   },
+   "order_breaks": 67,
+   "seconds": 1.4
+  },
+  {
+   "id": "stop_the_store",
+   "label": "The store is down for 20 seconds",
+   "drill": "stop-the-store",
+   "guarantee": "exactly-once",
+   "container": "marigold-store",
+   "down_seconds": 23.3,
+   "sent": 1561,
+   "reader_restarts": 0,
+   "store_retries": 24,
+   "leases_taken_after_the_start": 4,
+   "lost": 0,
+   "doubled": 0,
+   "wrong_minute": 5,
+   "set_aside": 0,
+   "seconds": 32.8
+  }
+ ],
+ "emulator": {
+  "one_shard_records_per_s": 59175,
+  "one_shard_mb_per_s": 28.5,
+  "failed": 0,
+  "throttled": 0,
+  "get_records_calls_per_s": 307,
+  "get_records_errors": 0,
+  "small_records": {
+   "seconds": 5.0,
+   "calls": 592,
+   "records": 296000,
+   "record_bytes": 222,
+   "records_per_s": 59175,
+   "mb_per_s": 13.1,
+   "failed_records": 0,
+   "throttled_calls": 0
+  },
+  "big_records": {
+   "seconds": 5.12,
+   "calls": 73,
+   "records": 1460,
+   "record_bytes": 100000,
+   "records_per_s": 285,
+   "mb_per_s": 28.5,
+   "failed_records": 0,
+   "throttled_calls": 0
+  },
+  "refused": [
+   {
+    "what": "a record over 1 MiB",
+    "refused": true,
+    "error": "InvalidArgumentException"
+   },
+   {
+    "what": "501 records in one call",
+    "refused": true,
+    "error": "InvalidArgumentException"
+   },
+   {
+    "what": "a partition key of 257 characters",
+    "refused": true,
+    "error": "InvalidArgumentException"
+   }
+  ]
+ },
+ "engines": {
+  "spark": {
+   "id": "spark",
+   "label": "Milestone 5's Spark job",
+   "milestone": 5,
+   "kinesis": {
+    "lost": 4,
+    "doubled": 0,
+    "wrong_minute": 0,
+    "set_aside": 2,
+    "in_dead_letter_stream": 2,
+    "equal_to_the_answer_key": false,
+    "wallets_that_differ": {
+     "W077": -2,
+     "W102": -2
+    },
+    "seconds": 315.8,
+    "space": "k_spark",
+    "shards": 3,
+    "split": false,
+    "date": "2026-11-30",
+    "sent": 1562,
+    "set_aside_reasons": {
+     "contract: an event cannot happen after it was sent: the phone's clock is wrong": 2
+    },
+    "last_watermark": "2026-11-27T12:54:49.036Z",
+    "batches_seen": 36
+   },
+   "kafka": {
+    "lost": 4,
+    "doubled": 0,
+    "wrong_minute": 0
+   },
+   "swapped": [
+    "format(\"kafka\") became format(\"aws-kinesis\"): the awslabs connector 2.1.0-SNAPSHOT, built from source at commit 3383b8d for Spark 4, given to Spark with spark.jars. There is no released jar for Spark 4.",
+    "The columns data and partitionKey are renamed value and key, so the rest of the job is milestone 5's, line for line.",
+    "startingOffsets earliest became kinesis.startingposition TRIM_HORIZON. The connector also needs kinesis.kinesisRegion with an endpoint of our own.",
+    "The dead-letter queue is a Kinesis stream. The connector's sink works only as a streaming query of its own, not inside foreachBatch, so the few dead letters are put with put_records from the driver. A Kinesis record has no headers, so the reason and the sequence number go inside the message; the connector gives no shard id column."
+   ],
+   "not_carried": [
+    "maxOffsetsPerTrigger, the most messages in one micro-batch, has no exact twin. The connector's nearest option, kinesis.maxFetchRecordsPerShard, caps each shard, not the whole batch. It is set to milestone 5's number, which caps nothing on this stream; it was not tried as a real cap.",
+    "The quiet-partition drill and the freshness measurement were not run: both read Kafka's partitions and offsets.",
+    "A split or merged stream: Spark 4 with this connector read 24 of 40 records, then stopped with a StackOverflowError (the spike, row 9c). Spark 3.5.9 with the released connector 1.4.2 read all 40."
+   ],
+   "same_as_kafka": true,
+   "note": "On a stream of 3 shards, never split. The same numbers as on Kafka."
+  },
+  "flink": {
+   "id": "flink",
+   "label": "Milestone 6's Flink job",
+   "milestone": 6,
+   "kinesis": {
+    "lost": 0,
+    "doubled": 0,
+    "wrong_minute": 0,
+    "set_aside": 0,
+    "in_dead_letter_stream": 0,
+    "equal_to_the_answer_key": true,
+    "wallets_that_differ": {},
+    "seconds": 198.0,
+    "space": "k_flink",
+    "shards": 3,
+    "split": false,
+    "date": "2026-11-30",
+    "sent": 1562,
+    "sending_seconds": 179.3,
+    "checkpoints": {
+     "completed": 37,
+     "failed": 1
+    },
+    "restarts": 0,
+    "late": [
+     "W077-0002",
+     "W077-0003"
+    ],
+    "corrected": [
+     "W102-0001",
+     "W102-0002"
+    ]
+   },
+   "kafka": {
+    "lost": 0,
+    "doubled": 0,
+    "wrong_minute": 0
+   },
+   "swapped": [
+    "KafkaSource became a Kinesis table in the Table API, turned into a DataStream of the same bytes. PyFlink 2.3 has no Python wrapper for the new KinesisStreamsSource; its Kinesis module wraps only the old FlinkKinesisConsumer, which the 2.x connector no longer has.",
+    "The connector jar (flink-sql-connector-aws-kinesis-streams 6.0.1-2.0) is added by the job itself (env.add_jars), from this folder, which the two Flink containers mount read-only. The cluster's image is not rebuilt. Passed only as -Dpipeline.jars, the Table API could not find the connector.",
+    "The dead-letter KafkaSink became a second Kinesis table, written by the same job.",
+    "Everything after the source is milestone 6's code, unchanged."
+   ],
+   "not_carried": [
+    "A watermark per partition became a watermark per source task. The connector hands shards to tasks by a hash of the shard id, so with three shards one task can get two and another none.",
+    "The Kafka source's uid is gone. A savepoint taken on Kafka cannot be restored here; savepoints on Kinesis were not tried.",
+    "The quiet-partition, payment-before-its-top-up, savepoint and kill-the-taskmanager drills were not run. Seen while this was built: when a task failed, the connector refused to take its shards back (\"Partial recovery is not supported\"), so Flink restarted the whole job, not one task.",
+    "The job ships this whole folder to its Python workers (-pyfs), the connector jars too: shipping only the code folder left the workers unable to import it.",
+    "A split or merged stream: Flink read the closed shards again every ten seconds, 56 rows for 40 records and growing, because the emulator ignores the ListShards filter (the spike, rows 4b and 8b)."
+   ],
+   "same_as_kafka": true,
+   "note": "On a stream of 3 shards, never split. The same numbers as on Kafka."
+  }
+ },
+ "notes": [
+  "stop-the-broker is not run on Kinesis. There is one emulator and it keeps no copies; stopping it would also stop the S3 the engines checkpoint to. On AWS, Kinesis keeps the copies itself, and there is no broker to stop.",
+  "The idempotent producer of milestone 3 has no Kinesis twin. A put_records call that is sent again writes the records again. Only the reader's id check catches them.",
+  "The lease table is our own, made the way the Kinesis Client Library makes its table in DynamoDB. The Kinesis Client Library itself is a Java library and is not used here.",
+  "stop-one-reader finds the reader's shard before sending: the MD5 of the wallet, inside a shard's range of hash keys. Milestone 3 sent a probe message to learn the partition.",
+  "crash-the-reader restarts the reader under the same name, so it takes its own lease back at once. A reader under another name would wait for the lease to expire, 10 seconds.",
+  "A sequence number from the emulator is 13 digits long, such as 1796046899641. Inside a shard they only went up.",
+  "The engines (milestones 5 and 6 on Kinesis) read a stream that is never split: on this emulator both engines go wrong on a split stream (the spike, rows 8b and 9c)."
+ ],
+ "seconds": 62.1
+}

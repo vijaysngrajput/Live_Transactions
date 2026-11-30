@@ -147,7 +147,8 @@ services:
   # Apache Flink 2.3.0: one JobManager (it plans the job, and serves the Flink screen on port 8081) and
   # one TaskManager with three task slots (it runs the job: one slot per partition). The image adds
   # Python and PyFlink to the official one: docker/flink/Dockerfile. The milestone's code is mounted
-  # read-only, so the cluster always runs the code in this folder.
+  # read-only, so the cluster always runs the code in this folder. kinesis_swap/ is mounted too: its
+  # job reads Kinesis, with the connector jar from kinesis_swap/jars/, passed with the job.
   flink-jobmanager:
     build: ./docker/flink
     image: marigold-flink:2.3.0
@@ -170,7 +171,7 @@ services:
         s3.path.style.access: true
         s3.access-key: test
         s3.secret-key: test
-    volumes: ["./src/milestone_6_flink:/opt/marigold:ro", "./src/milestone_7_live:/opt/marigold_live:ro"]
+    volumes: ["./src/milestone_6_flink:/opt/marigold:ro", "./src/milestone_7_live:/opt/marigold_live:ro", "./kinesis_swap:/opt/kinesis_swap:ro"]
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8081/overview > /dev/null"]
       interval: 5s
@@ -185,7 +186,7 @@ services:
     command: taskmanager
     depends_on: [flink-jobmanager]
     environment: *flink-env
-    volumes: ["./src/milestone_6_flink:/opt/marigold:ro", "./src/milestone_7_live:/opt/marigold_live:ro"]
+    volumes: ["./src/milestone_6_flink:/opt/marigold:ro", "./src/milestone_7_live:/opt/marigold_live:ro", "./kinesis_swap:/opt/kinesis_swap:ro"]
 
   # ClickHouse: the serving store of milestone 7. A database built to scan many rows at once.
   # Apache 2.0 licence. HTTP on port 8124 of this computer.

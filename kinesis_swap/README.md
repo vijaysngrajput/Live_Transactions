@@ -1,0 +1,126 @@
+# Kafka and Kinesis: the comparison page
+
+**[▶ Open the comparison page](https://vijaysngrajput.github.io/Live_Transactions/kinesis_swap/kafka_and_kinesis.html)**. Nothing to install. It answers the last question of the interview table: *Kafka or Kinesis, and why?*
+
+[![The comparison page: the fixed stream going into three Kinesis shards by the MD5 of each wallet, read by three readers that keep their place in a lease table. Click to open it](../images/comparison.png)](https://vijaysngrajput.github.io/Live_Transactions/kinesis_swap/kafka_and_kinesis.html)
+
+Milestone 3's pipeline, with Kafka swapped for Amazon Kinesis. The store, the id check, the compare script and the drills are the same. Only the transport changed: a stream with shards in place of a topic with partitions, a lease table in DynamoDB in place of a consumer group, and a checkpoint in place of a committed offset. Then the Spark job of milestone 5 and the Flink job of milestone 6 read the same stream, with only their source swapped.
+
+The page has four parts:
+
+1. **The same pipeline on Kinesis.** What changed in the code, what was kept, and every drill on both: the Kafka numbers from the scorecard, the Kinesis numbers measured here.
+2. **The words, side by side.** Twelve ideas, each name linked to the page of the Kafka or AWS documentation that says it.
+3. **What the emulator cannot show.** It runs the code, but it never throttles and it charges nothing. So the limits and the prices come from the AWS documentation, each with its link, beside what the emulator did when it was pushed.
+4. **Other carriers.** Redpanda, Apache Pulsar, Google Cloud Pub/Sub, Azure Event Hubs and Amazon MSK, in words: what each calls the stream, the unit of order and a message's place.
+
+This folder is self-contained, like a milestone folder. Nothing in it imports from `src/`. Kinesis and DynamoDB come from an emulator, Floci, in the container `marigold-s3`. No AWS account is needed, and nothing costs money.
+
+## Real, and emulated
+
+| Part | Here |
+|---|---|
+| Kinesis Data Streams, and DynamoDB for the lease table | **Emulated**, by Floci `floci/floci:2.5.0`. It keeps one wallet in one shard and in order, and splits shards. It does not throttle, so no limit per shard is measured here |
+| The Kinesis Client Library | **Not used.** It is a Java library. The lease table is our own, made the way the library makes its table: one row per shard, a checkpoint written only by the lease's owner |
+| Postgres, the schema registry, Spark and Flink | Real, as in milestones 3 to 6 |
+
+## Versions
+
+| Part | Version |
+|---|---|
+| Emulator | `floci/floci:2.5.0` |
+| Python client | boto3, from the project's `pyproject.toml` |
+| Flink connector | `flink-sql-connector-aws-kinesis-streams` 6.0.1-2.0, from Maven Central. Declared for Flink 2.0.x; it runs here on Flink 2.3.0 |
+| Spark connector | `spark-streaming-sql-kinesis-connector_2.13` 2.1.0-SNAPSHOT, built from `awslabs/spark-sql-kinesis-connector` at commit `3383b8d`. There is no released jar for Spark 4 |
+| Documentation | Read on 2026-11-30. Each row of the page carries its link |
+
+## Run it
+
+From the project folder, start Postgres, the schema registry and the emulator:
+
+```bash
+docker compose --profile m5 up -d
+```
+
+Then, from this folder:
+
+```bash
+cd kinesis_swap
+```
+
+**On the stream's own clock.** The whole stream in a few seconds, the same numbers every time:
+
+```bash
+uv run python -m marigold_pipeline play
+uv run python -m marigold_pipeline play --drill crash-the-reader
+uv run python -m marigold_pipeline play --drill crash-the-reader --guarantee at-least-once
+uv run python -m marigold_pipeline play --drill a-reader-joins
+uv run python -m marigold_pipeline play --drill a-broken-message --replay-fixed
+uv run python -m marigold_pipeline play --drill stop-the-reader
+uv run python -m marigold_pipeline play --drill split-a-shard
+uv run python -m marigold_pipeline play --drill split-a-shard --children-first
+```
+
+Each run prints what was sent, counted, seen again and set aside, and then holds the dashboard against the answer key. `--guarantee at-least-once` turns the id check off: the same drill then counts some transactions twice, on Kinesis as on Kafka. `split-a-shard` is the one drill only Kinesis has: at 12:20 the busiest shard is split in two while it is read. The reader finishes the parent, then reads the two children, so each wallet is still counted in order. `--children-first` reads the children at once, to show the order break.
+
+**Look inside.** The lease table (which reader holds which shard, and its checkpoint) and the dead-letter stream:
+
+```bash
+uv run python -m marigold_pipeline leases
+uv run python -m marigold_pipeline dlq
+uv run python -m marigold_pipeline compare
+```
+
+**As real programs, on your computer's clock.** Use three or four terminals:
+
+```bash
+uv run python -m marigold_pipeline read --name reader-1
+uv run python -m marigold_pipeline read --name reader-2
+uv run python -m marigold_pipeline send --speed 60
+```
+
+The second reader steals a lease from the first. Stop one with Ctrl+C: it gives its leases back, and the other takes them. Kill one hard, and the other takes its leases when they expire.
+
+**Measure everything for the page.** About a minute. It plays every drill, stops the store for twenty seconds on real time, and puts as much as it can into one shard of the emulator:
+
+```bash
+uv run python -m marigold_pipeline measure
+```
+
+It writes `results.json`. The page reads its numbers from there and from `scorecard/scorecard.json`; no number on the page is typed by hand.
+
+**Milestones 5 and 6 on Kinesis.** The Spark job and the Flink job, with only their source swapped, read the fixed stream in Avro from a stream of three shards that is never split, and are held against the answer key. First get the two connector jars (once; they are big, and git ignores `jars/`):
+
+```bash
+./download_jars.sh
+uv run python -m marigold_pipeline engines spark    # about 5 minutes. Stops ClickHouse and Grafana while it runs, and starts them again
+uv run python -m marigold_pipeline engines flink    # about 3.5 minutes. Needs: docker compose --profile m6 up -d
+```
+
+Spark runs on your computer and reads the stream `transactions.k_spark`. Flink runs in its cluster, which sees this folder at `/opt/kinesis_swap` (read-only), and reads `transactions.k_flink`. Each writes its numbers into `results.json`, under `engines`, with what was swapped and what could not carry over. Neither is run on a split stream: on this emulator both go wrong there (`docs/spike_emulator.md`, rows 8b and 9c).
+
+Every run uses the space `k_pages`: the streams `transactions.k_pages` and `transactions.k_pages.dlq`, the lease table `dashboard.k_pages` and the Postgres schema `k_pages`. Give `--space <name>` to use another.
+
+## Run the tests
+
+From this folder:
+
+```bash
+uv run pytest
+```
+
+The two engine tests are slow, so a plain run leaves them out. Run them with:
+
+```bash
+uv run pytest -m engines
+```
+
+They need what `engines spark` and `engines flink` need. The tests need the emulator and Postgres; if either is down, they are skipped with one line that says what to start. The Avro test also needs the schema registry. Each test makes its own space, `k_t_` and ten letters, and removes it at the end.
+
+## How the page is made
+
+```bash
+uv run python -m marigold_pipeline page           # writes the page's data block
+uv run python -m marigold_pipeline page --check   # fails if the page is out of date
+```
+
+`marigold_pipeline/page_data.py` writes it from `results.json` (the runs here), `scorecard/scorecard.json` (the same drills on Kafka) and `marigold_pipeline/facts.py` (the documentation, with links and the day each page was read). `tests/test_page.py` fails when the page and those files disagree, and when a new word is missing from the [glossary](../GLOSSARY.md).

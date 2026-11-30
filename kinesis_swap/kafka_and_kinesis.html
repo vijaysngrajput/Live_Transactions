@@ -1,0 +1,1640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kafka and Kinesis</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f4ef; --surface: #fffdf9; --ink: #1d2327; --muted: #5c6670; --line: #d9d4c8;
+    --accent: #0f6b5c; --accent-ink: #ffffff; --accent-soft: #dcefe9;
+    --neg: #a23b2a; --neg-soft: #f6e1dc; --pos: #1f6f43; --pos-soft: #dff0e5;
+    --warn: #8a5a00; --warn-soft: #f7ebcf; --tag-bg: #ecebe4;
+    --s0: #0f6b5c; --s1: #8a5a00; --s2: #3d5a9e; --s3: #8a3f7a;
+    --shadow: 0 1px 2px rgba(29, 35, 39, .06), 0 6px 18px rgba(29, 35, 39, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #14181a; --surface: #1c2226; --ink: #e8e6e1; --muted: #9aa4ab; --line: #2e373c;
+      --accent: #5fc5b0; --accent-ink: #0d1f1c; --accent-soft: #1d3a35;
+      --neg: #e58a78; --neg-soft: #3a2420; --pos: #7fd0a0; --pos-soft: #1d3527;
+      --warn: #e2b85c; --warn-soft: #3a3019; --tag-bg: #262e33;
+      --s0: #5fc5b0; --s1: #e2b85c; --s2: #93b2ee; --s3: #dc9ccb;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .page { max-width: 980px; margin: 0 auto; padding: 36px 24px 64px; }
+  .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0 0 8px; font: 600 38px/1.12 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
+  h2 { margin: 0 0 6px; font: 600 26px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
+  h3 { margin: 22px 0 6px; font-size: 16px; }
+  p { margin: 0 0 12px; }
+  .lede { max-width: 62ch; color: var(--muted); font-size: 17px; }
+  .num { font-variant-numeric: tabular-nums; }
+  a { color: var(--accent); }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code { font-size: 13px; }
+
+  /* Jump links */
+  .nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; margin: 22px -8px 0; padding: 10px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .nav a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 500; text-decoration: none; }
+  .nav a:hover, .nav a.on { border-color: var(--accent); }
+  .nav a.on { background: var(--accent); color: var(--accent-ink); }
+  a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  section { padding: 44px 0 6px; scroll-margin-top: 56px; }
+  .kicker { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .meta { margin: 14px 0 0; color: var(--muted); font-size: 13.5px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .made { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
+  .made b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* The pipeline on Kinesis, drawn and moving */
+  .scene { margin: 16px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .scene .draw { padding: 6px 10px 0; overflow-x: auto; }
+  .scene svg { display: block; width: 100%; height: auto; font-family: inherit; }
+  .scene svg .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .scene .bar { display: flex; gap: 14px; align-items: flex-start; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+  .scene .buttons { display: flex; gap: 6px; flex: none; }
+  .scene .caption { margin: 0; font-size: 14px; min-height: 3em; }
+  .scene .caption b { font-weight: 600; }
+  .scene .caption .step { display: block; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .btn { padding: 6px 13px; font: inherit; font-size: 14px; font-weight: 500; color: var(--bg); background: var(--ink); border: 1px solid var(--ink); border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .btn.quiet { color: var(--ink); background: var(--surface); border-color: var(--line); }
+  .btn.quiet:hover { border-color: var(--ink); }
+  .later { margin: 10px 0 0; color: var(--muted); font-size: 13.5px; }
+  .phone-only { display: none; margin: 8px 16px 0; color: var(--muted); font-size: 13px; }
+
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  thead tr.group th { padding-bottom: 0; border-bottom: 0; color: var(--ink); }
+  th.group { text-align: center; border-left: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td.r, th.r { text-align: right; white-space: nowrap; }
+  td.r.first, th.r.first { border-left: 1px solid var(--line); }
+  td.flag { font-weight: 600; }
+  td.note, small.note-line { color: var(--muted); font-size: 13px; }
+  small.note-line { display: block; margin-top: 3px; font-weight: 400; line-height: 1.4; }
+  td code { white-space: normal; overflow-wrap: anywhere; }
+  td.n { font-weight: 600; }
+  table.versus th.r { white-space: normal; width: 64px; line-height: 1.25; vertical-align: bottom; }
+  table.versus td.r, table.versus th.r { padding-left: 8px; padding-right: 10px; }
+  table.versus td.run { min-width: 220px; }
+  .n-good { color: var(--pos); } .n-bad { color: var(--neg); } .n-warn { color: var(--warn); }
+  td.none { color: var(--muted); font-style: italic; text-align: center; border-left: 1px solid var(--line); }
+  td.idea { font-weight: 600; }
+  td.side a { font-weight: 500; }
+  .tag { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .tag.yes { background: var(--pos-soft); color: var(--pos); }
+  .tag.no { background: var(--neg-soft); color: var(--neg); }
+  .source { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  .est { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+  ul.kept { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+  ul.kept li { padding: 3px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13.5px; }
+  ul.kept li::before { content: "✓ "; color: var(--pos); font-weight: 700; }
+
+  /* The emulator against the documentation */
+  .against { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; margin-top: 16px; align-items: stretch; }
+  .results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .results b { display: block; font: 600 42px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .results .warn b { color: var(--warn); } .results .bad b { color: var(--neg); }
+  .results > div > span { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .results .who { grid-column: 1 / -1; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .limit { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; }
+  .limit .who { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .limit b { font: 600 30px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .limit span { color: var(--muted); font-size: 14px; }
+
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .cards > div { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .cards b { display: block; }
+  .cards span { display: block; color: var(--muted); font-size: 14px; }
+
+  ol.answer { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 10px; }
+  ol.answer li { counter-increment: n; position: relative; padding: 12px 16px 12px 56px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font: 500 17px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  ol.answer li::before { content: counter(n); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font: 600 14px/1 system-ui, sans-serif; }
+
+  .words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .word { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .word b { color: var(--accent); }
+  .word span { display: block; font-size: 14px; }
+
+  .foot { margin: 40px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 760px) {
+    .page { padding: 24px 16px 48px; }
+    h1 { font-size: 29px; } h2 { font-size: 22px; }
+    .against, .cards, .words { grid-template-columns: minmax(0, 1fr); }
+    .results b { font-size: 34px; }
+    .scene svg { min-width: 700px; }
+    .scene .bar { flex-direction: column; gap: 10px; }
+    .phone-only { display: block; }
+    .nav { flex-wrap: nowrap; overflow-x: auto; margin: 18px -16px 0; padding: 10px 16px; scrollbar-width: none; }
+    .nav a { flex: none; }
+    table.versus td.run, table.versus thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line); }
+    table.versus td.run { min-width: 150px; }
+    th, td { padding: 7px 10px; }
+  }
+  @media (max-width: 600px) {
+    table.stack thead { display: none; }
+    table.stack tr { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    table.stack tr:last-child { border-bottom: 0; }
+    table.stack td { display: block; padding: 2px 0; border: 0; text-align: left; }
+    table.stack td.r { text-align: left; }
+    table.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="eyebrow">After milestone 7 · the comparison page</p>
+    <h1 data-k="title"></h1>
+    <p class="lede" data-k="intro"></p>
+    <p class="meta">Measured: <b data-k="measured_on"></b> · Documentation read on <b data-k="read_on"></b></p>
+    <p class="made" id="made"></p>
+  </header>
+
+  <nav class="nav" aria-label="Sections">
+    <a href="#kinesis">1. On Kinesis</a>
+    <a href="#words">2. The words</a>
+    <a href="#emulator">3. What it cannot show</a>
+    <a href="#carriers">4. Other carriers</a>
+    <a href="#answer">Kafka or Kinesis?</a>
+    <a href="#new-words">New words</a>
+  </nav>
+
+  <section id="kinesis">
+    <p class="kicker">1 · The same pipeline on Kinesis</p>
+    <h2>Only the transport box changes</h2>
+    <p>The phones, the reader's checks, the store and its id check, the compare script and the drills are the ones from milestone 3. The log in the middle is now a Kinesis stream on a local emulator. Each wallet is hashed with MD5. The hash falls in one shard's range, and that shard keeps the wallet's transactions in order.</p>
+    <figure class="scene" id="scene">
+      <p class="phone-only">Scroll the drawing sideways to see the readers and the lease table.</p>
+      <div class="draw" id="draw" tabindex="0" role="region" aria-label="The drawing; scroll sideways on a small screen"></div>
+      <div class="bar">
+        <div class="buttons">
+          <button type="button" class="btn" id="play" aria-pressed="false">Play</button>
+          <button type="button" class="btn quiet" id="next">Next one</button>
+        </div>
+        <p class="caption" id="caption" aria-live="polite"></p>
+      </div>
+    </figure>
+    <p class="later">Each lane is a shard. Its height is its share of the hash key range, from 0 at the top to 2<sup>128</sup> at the bottom. The transactions are the first of the stream, as the emulator stored them. The lease table is the one left after the quiet day.</p>
+
+    <h3>What changed, and what was kept</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="What changed"><table class="stack">
+      <thead><tr><th>The part</th><th>Kafka</th><th>Kinesis</th></tr></thead>
+      <tbody id="changed-rows"></tbody>
+    </table></div>
+    <p class="source" style="margin-top:12px"><b style="color:var(--ink)">Kept as it was:</b></p>
+    <ul class="kept" id="kept"></ul>
+
+    <h3>The same drills, on both</h3>
+    <p>Each row is the whole stream, played once. The Kafka numbers are the scorecard's; the Kinesis numbers were measured on the emulator.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="The drills on Kafka and on Kinesis"><table id="runs"></table></div>
+    <p class="source" style="margin-top:12px"><b style="color:var(--ink)">Said plainly about these runs:</b></p>
+    <ul class="source" id="run-notes"></ul>
+
+    <h3>The engines, on both</h3>
+    <p>Milestone 5's Spark job and milestone 6's Flink job, with only their source changed.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="The engines on Kafka and on Kinesis"><table id="engines"></table></div>
+  </section>
+
+  <section id="words">
+    <p class="kicker">2 · The words, side by side</p>
+    <h2>The same ideas, other names</h2>
+    <p>Each name links to the page of the documentation that says it.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="The words side by side"><table class="stack">
+      <thead><tr><th>The idea</th><th>Kafka</th><th>Kinesis</th></tr></thead>
+      <tbody id="word-rows"></tbody>
+    </table></div>
+    <p class="source">From the Kafka and AWS documentation, read on <span data-k="read_on"></span>.</p>
+  </section>
+
+  <section id="emulator">
+    <p class="kicker">3 · What the emulator cannot show</p>
+    <h2>The limits and the bill are not on the laptop</h2>
+    <p>The emulator runs the code. It does not say no to a fast writer, and it charges nothing. So the limits and the prices below come from the AWS documentation, not from a measurement.</p>
+    <div class="against">
+      <div class="results">
+        <p class="who">Measured on the emulator, one shard</p>
+        <div class="warn"><b class="num" id="e-rps"></b><span id="e-rps-label">records a second, put into one shard</span></div>
+        <div class="warn"><b class="num" id="e-mbps"></b><span id="e-mbps-label">MB a second, put into one shard</span></div>
+        <div><b class="num" id="e-failed"></b><span>records failed</span></div>
+        <div><b class="num" id="e-throttled"></b><span>calls throttled</span></div>
+      </div>
+      <div class="limit">
+        <p class="who">The AWS limit</p>
+        <span id="l-name"></span>
+        <b id="l-value"></b>
+        <span id="l-link"></span>
+      </div>
+    </div>
+
+    <h3>The size limits it does check</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Size limits on the emulator"><table>
+      <thead><tr><th>Sent on purpose, over an AWS limit</th><th>The emulator</th></tr></thead>
+      <tbody id="refused-rows"></tbody>
+    </table></div>
+
+    <h3>The limits</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Kinesis limits"><table class="stack">
+      <thead><tr><th>The limit</th><th>From the AWS documentation</th><th>On the emulator</th></tr></thead>
+      <tbody id="limit-rows"></tbody>
+    </table></div>
+    <p class="source">From the AWS documentation, read on <span data-k="read_on"></span>. Each value links to its page.</p>
+
+    <h3>The prices</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Kinesis prices"><table class="stack">
+      <thead><tr><th>What you pay for</th><th class="r">Price</th></tr></thead>
+      <tbody id="price-rows"></tbody>
+    </table></div>
+    <p class="source" id="price-label"></p>
+
+    <h3>Not shown here</h3>
+    <div class="cards" id="not-shown"></div>
+  </section>
+
+  <section id="carriers">
+    <p class="kicker">4 · Other carriers</p>
+    <h2>The same job, other names</h2>
+    <p>Other services carry a stream too. In words only: none of them was run for this page.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Other carriers"><table class="stack">
+      <thead><tr><th>The carrier</th><th>What it is</th><th>The stream</th><th>The unit of order</th><th>A message's place</th></tr></thead>
+      <tbody id="carrier-rows"></tbody>
+    </table></div>
+    <p class="source">From each carrier's documentation, read on <span data-k="read_on"></span>.</p>
+  </section>
+
+  <section id="answer">
+    <p class="kicker">The answer</p>
+    <h2 data-k="answer.question"></h2>
+    <ol class="answer" id="answer-lines"></ol>
+  </section>
+
+  <section id="new-words">
+    <p class="kicker">New words</p>
+    <h2>Words you can now explain</h2>
+    <div class="words" id="word-list"></div>
+    <p style="margin-top:12px">Each word has an interview line in the project's <a href="../GLOSSARY.md">glossary</a>.</p>
+  </section>
+
+  <p class="foot">Every number on this page is written by <code>marigold_pipeline/page_data.py</code>: the Kinesis numbers from <code>results.json</code>, the Kafka numbers from the scorecard, and the limits and prices from the documentation, each with its link. A test checks that they still match. How to run it is in this folder's <a href="README.md">README</a>. All data is fictional.</p>
+</div>
+
+<script type="application/json" id="page-data">
+{
+ "title": "Kafka and Kinesis",
+ "intro": "The same pipeline, with Kafka taken out and Kinesis put in, on a local emulator. The ideas are the same. The names, the limits and the bill are different.",
+ "read_on": "2026-11-30",
+ "measured_on": "2026-11-30, arm64, macOS 26.5.1, Docker 28.3.0 with 7.65 GiB, emulator floci/floci:2.5.0",
+ "answer": {
+  "question": "Kafka or Kinesis, and why?",
+  "lines": [
+   "Both carry the stream the same way: a key picks the unit, order is kept inside it, and a reader keeps its place.",
+   "With the id check in the store, 9 runs on Kinesis lost 0 and counted twice 0. The same drills on Kafka, in milestone 3, lost 0 and counted twice 0. Without the id check, one crash drill counted 26 twice: the guarantee is the reader's, not the carrier's.",
+   "Milestone 5's Spark job lost 4 and counted twice 0 on Kinesis, as on Kafka.",
+   "Milestone 6's Flink job lost 0 and counted twice 0 on Kinesis, as on Kafka.",
+   "Kinesis, when the team is on AWS, wants nobody to run brokers, and each key fits under one shard: 1 MB/s or 1,000 records/s.",
+   "Kafka, when it needs compaction, writing exactly once, keeping data with no time limit, or not depending on one cloud.",
+   "The emulator took 59,175 records a second on one shard and throttled none. So the limits and the bill on this page come from the AWS documentation, not from this laptop."
+  ]
+ },
+ "swap": {
+  "changed": [
+   {
+    "part": "Send",
+    "kafka": "produce(topic, value, key=wallet)",
+    "kinesis": "put_records(Records=[{Data, PartitionKey=wallet}]): at most 500 records a call, and one record per wallet a call"
+   },
+   {
+    "part": "Send again",
+    "kafka": "the producer retries, and its idempotence drops the copies",
+    "kinesis": "send again only the records that came back with an ErrorCode; nothing drops a copy"
+   },
+   {
+    "part": "Make the stream",
+    "kafka": "create_topics(3 partitions), with copies on the brokers",
+    "kinesis": "create_stream(ShardCount=3): AWS keeps the copies"
+   },
+   {
+    "part": "Read",
+    "kafka": "consume(200) from the partitions the group gives the reader",
+    "kinesis": "get_shard_iterator, then get_records(Limit=200), following NextShardIterator"
+   },
+   {
+    "part": "Keep the reader's place",
+    "kafka": "commit the next offset to __consumer_offsets, every 50",
+    "kinesis": "write the last sequence number to a lease table in DynamoDB, every 50, only while the lease is ours"
+   },
+   {
+    "part": "A reader joins or dies",
+    "kafka": "the group rebalances the partitions",
+    "kinesis": "a reader takes a lease that has expired, or steals one; the old owner's next renewal or checkpoint is refused"
+   },
+   {
+    "part": "Caught up",
+    "kafka": "the position equals the end offset",
+    "kinesis": "get_records comes back empty"
+   },
+   {
+    "part": "Set aside",
+    "kafka": "a dead-letter topic, with the reason in headers",
+    "kinesis": "a dead-letter stream; a record has no headers, so the reason goes inside it"
+   },
+   {
+    "part": "More parallel work",
+    "kafka": "add partitions: keys move to new partitions",
+    "kinesis": "split a shard: the parent closes, its two children take its range"
+   }
+  ],
+  "kept": [
+   "the fixed stream of 1,561 transactions and the answer key",
+   "the store, and its id check in one Postgres transaction",
+   "the drills, at the same moments of the stream",
+   "the compare script",
+   "the jobs of milestones 5 and 6, but for their source"
+  ],
+  "shards": [
+   {
+    "id": "shardId-000000000000",
+    "from": 0.0,
+    "to": 0.3333,
+    "records": 464
+   },
+   {
+    "id": "shardId-000000000001",
+    "from": 0.3333,
+    "to": 0.6667,
+    "records": 585
+   },
+   {
+    "id": "shardId-000000000002",
+    "from": 0.6667,
+    "to": 1.0,
+    "records": 513
+   }
+  ],
+  "excerpt": [
+   {
+    "transaction_id": "W038-0001",
+    "wallet": "W038",
+    "kind": "top_up",
+    "amount": "50.00",
+    "shard": "shardId-000000000000",
+    "sequence": "1796046899641"
+   },
+   {
+    "transaction_id": "W032-0001",
+    "wallet": "W032",
+    "kind": "top_up",
+    "amount": "40.00",
+    "shard": "shardId-000000000000",
+    "sequence": "1796046899642"
+   },
+   {
+    "transaction_id": "W012-0001",
+    "wallet": "W012",
+    "kind": "top_up",
+    "amount": "100.00",
+    "shard": "shardId-000000000002",
+    "sequence": "1796046899643"
+   },
+   {
+    "transaction_id": "W022-0001",
+    "wallet": "W022",
+    "kind": "top_up",
+    "amount": "50.00",
+    "shard": "shardId-000000000002",
+    "sequence": "1796046899644"
+   },
+   {
+    "transaction_id": "W032-0002",
+    "wallet": "W032",
+    "kind": "payment",
+    "amount": "31.93",
+    "shard": "shardId-000000000000",
+    "sequence": "1796046899729"
+   },
+   {
+    "transaction_id": "W092-0001",
+    "wallet": "W092",
+    "kind": "top_up",
+    "amount": "50.00",
+    "shard": "shardId-000000000000",
+    "sequence": "1796046899645"
+   },
+   {
+    "transaction_id": "W038-0002",
+    "wallet": "W038",
+    "kind": "payment",
+    "amount": "12.47",
+    "shard": "shardId-000000000000",
+    "sequence": "1796046899730"
+   },
+   {
+    "transaction_id": "W022-0002",
+    "wallet": "W022",
+    "kind": "payment",
+    "amount": "10.56",
+    "shard": "shardId-000000000002",
+    "sequence": "1796046899731"
+   },
+   {
+    "transaction_id": "W092-0002",
+    "wallet": "W092",
+    "kind": "payment",
+    "amount": "8.29",
+    "shard": "shardId-000000000000",
+    "sequence": "1796046899732"
+   },
+   {
+    "transaction_id": "W072-0001",
+    "wallet": "W072",
+    "kind": "top_up",
+    "amount": "60.00",
+    "shard": "shardId-000000000000",
+    "sequence": "1796046899646"
+   },
+   {
+    "transaction_id": "W022-0003",
+    "wallet": "W022",
+    "kind": "payment",
+    "amount": "10.91",
+    "shard": "shardId-000000000002",
+    "sequence": "1796046899807"
+   },
+   {
+    "transaction_id": "W032-0003",
+    "wallet": "W032",
+    "kind": "payment",
+    "amount": "5.71",
+    "shard": "shardId-000000000000",
+    "sequence": "1796046899808"
+   }
+  ],
+  "leases": [
+   {
+    "shard": "shardId-000000000000",
+    "owner": "reader-1",
+    "checkpoint": "1796046901194"
+   },
+   {
+    "shard": "shardId-000000000001",
+    "owner": "reader-2",
+    "checkpoint": "1796046901202"
+   },
+   {
+    "shard": "shardId-000000000002",
+    "owner": "reader-3",
+    "checkpoint": "1796046901201"
+   }
+  ],
+  "runs": [
+   {
+    "id": "quiet",
+    "label": "A quiet day",
+    "kafka": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "from": "milestone 3"
+    },
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "set_aside": 0
+    },
+    "note": "The 5 in the wrong minute are the late payments: this reader adds up by the minute a message arrives, as milestone 3 did."
+   },
+   {
+    "id": "crash",
+    "label": "The reader crashes three times",
+    "kafka": {
+     "lost": 0,
+     "doubled": 0,
+     "from": "milestone 3"
+    },
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "set_aside": 0
+    },
+    "note": "3 crashes. Each restart reads again from the lease's checkpoint: 26 seen again, and 0 counted twice."
+   },
+   {
+    "id": "crash_without_id_check",
+    "label": "The reader crashes three times, without the id check",
+    "kafka": {
+     "lost": 0,
+     "doubled": 63,
+     "from": "milestone 2"
+    },
+    "kinesis": {
+     "lost": 0,
+     "doubled": 26,
+     "wrong_minute": 4,
+     "set_aside": 0
+    },
+    "note": "The same crashes with the id check taken out. Doubles happen on Kinesis too: nothing in Kinesis drops a record read again."
+   },
+   {
+    "id": "crash_checkpoint_first",
+    "label": "The reader crashes three times, checkpoint first",
+    "kafka": null,
+    "kinesis": {
+     "lost": 3,
+     "doubled": 1,
+     "wrong_minute": 6,
+     "set_aside": 0
+    },
+    "note": "The place is written before the count. A crash then loses what it had not counted: at-most-once."
+   },
+   {
+    "id": "a_reader_joins",
+    "label": "A second reader joins and steals a lease",
+    "kafka": {
+     "lost": 0,
+     "doubled": 0,
+     "from": "milestone 3"
+    },
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "set_aside": 0
+    },
+    "note": "The new reader steals a lease (shardId-000000000002). The first reader's next renewal is refused; 13 read again, 0 counted twice."
+   },
+   {
+    "id": "a_reader_joins_without_id_check",
+    "label": "A second reader joins, without the id check",
+    "kafka": {
+     "lost": 0,
+     "doubled": 13,
+     "from": "milestone 2"
+    },
+    "kinesis": {
+     "lost": 0,
+     "doubled": 13,
+     "wrong_minute": 4,
+     "set_aside": 0
+    },
+    "note": "The same join with the id check taken out: the work in hand since the last checkpoint is counted again."
+   },
+   {
+    "id": "a_broken_message",
+    "label": "One broken message, set aside and put back",
+    "kafka": {
+     "lost": 0,
+     "doubled": 0,
+     "set_aside": 1,
+     "from": "milestone 3"
+    },
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "set_aside": 1
+    },
+    "note": "1 message set aside in the dead-letter stream, fixed by a person and put back, then counted once."
+   },
+   {
+    "id": "stop_the_reader",
+    "label": "The readers stop for ten seconds",
+    "kafka": {
+     "lost": 0,
+     "doubled": 0,
+     "from": "milestone 3"
+    },
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "set_aside": 0
+    },
+    "note": "Every reader stops, then starts again from its lease's checkpoint."
+   },
+   {
+    "id": "stop_one_reader",
+    "label": "One reader of three stops for ten seconds",
+    "kafka": null,
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "set_aside": 0
+    },
+    "note": "One reader stops; its shard waits for it. The others go on."
+   },
+   {
+    "id": "split_a_shard",
+    "label": "A shard is split while it is read",
+    "kafka": null,
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "set_aside": 0
+    },
+    "note": "shardId-000000000001 is split while the stream runs, with 271 records in it when it closed. The reader finishes the parent, then its children: wallets read out of order: 0."
+   },
+   {
+    "id": "split_children_first",
+    "label": "A shard is split, and its children are read at once",
+    "kafka": null,
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "set_aside": 0
+    },
+    "note": "The same split, with the children read at once: wallets read out of order: 67. Kinesis keeps the order only if the reader finishes the parent first."
+   },
+   {
+    "id": "stop_the_store",
+    "label": "The store is down for 20 seconds",
+    "kafka": {
+     "lost": 0,
+     "doubled": 0,
+     "from": "milestone 3"
+    },
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 5,
+     "set_aside": 0
+    },
+    "note": "Postgres is stopped for 23.3 s. The readers wait and try again (24 retries); readers started again: 0, leases that changed hands: 4."
+   },
+   {
+    "id": "stop_the_broker",
+    "label": "The broker is stopped",
+    "kafka": {
+     "lost": 0,
+     "doubled": 0,
+     "from": "milestone 3"
+    },
+    "kinesis": null,
+    "note": "stop-the-broker is not run on Kinesis. There is one emulator and it keeps no copies; stopping it would also stop the S3 the engines checkpoint to. On AWS, Kinesis keeps the copies itself, and there is no broker to stop."
+   }
+  ],
+  "engines": [
+   {
+    "id": "spark",
+    "label": "Milestone 5's Spark job",
+    "kafka": {
+     "lost": 4,
+     "doubled": 0,
+     "wrong_minute": 0,
+     "from": "milestone 5"
+    },
+    "kinesis": {
+     "lost": 4,
+     "doubled": 0,
+     "wrong_minute": 0,
+     "seconds": 315.8
+    },
+    "note": "On a stream of 3 shards, never split. The same numbers as on Kafka.",
+    "not_carried": [
+     "maxOffsetsPerTrigger, the most messages in one micro-batch, has no exact twin. The connector's nearest option, kinesis.maxFetchRecordsPerShard, caps each shard, not the whole batch. It is set to milestone 5's number, which caps nothing on this stream; it was not tried as a real cap.",
+     "The quiet-partition drill and the freshness measurement were not run: both read Kafka's partitions and offsets.",
+     "A split or merged stream: Spark 4 with this connector read 24 of 40 records, then stopped with a StackOverflowError (the spike, row 9c). Spark 3.5.9 with the released connector 1.4.2 read all 40."
+    ]
+   },
+   {
+    "id": "flink",
+    "label": "Milestone 6's Flink job",
+    "kafka": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 0,
+     "from": "milestone 6"
+    },
+    "kinesis": {
+     "lost": 0,
+     "doubled": 0,
+     "wrong_minute": 0,
+     "seconds": 198.0
+    },
+    "note": "On a stream of 3 shards, never split. The same numbers as on Kafka.",
+    "not_carried": [
+     "A watermark per partition became a watermark per source task. The connector hands shards to tasks by a hash of the shard id, so with three shards one task can get two and another none.",
+     "The Kafka source's uid is gone. A savepoint taken on Kafka cannot be restored here; savepoints on Kinesis were not tried.",
+     "The quiet-partition, payment-before-its-top-up, savepoint and kill-the-taskmanager drills were not run. Seen while this was built: when a task failed, the connector refused to take its shards back (\"Partial recovery is not supported\"), so Flink restarted the whole job, not one task.",
+     "The job ships this whole folder to its Python workers (-pyfs), the connector jars too: shipping only the code folder left the workers unable to import it.",
+     "A split or merged stream: Flink read the closed shards again every ten seconds, 56 rows for 40 records and growing, because the emulator ignores the ListShards filter (the spike, rows 4b and 8b)."
+    ]
+   }
+  ],
+  "notes": [
+   "stop-the-broker is not run on Kinesis. There is one emulator and it keeps no copies; stopping it would also stop the S3 the engines checkpoint to. On AWS, Kinesis keeps the copies itself, and there is no broker to stop.",
+   "The idempotent producer of milestone 3 has no Kinesis twin. A put_records call that is sent again writes the records again. Only the reader's id check catches them.",
+   "The lease table is our own, made the way the Kinesis Client Library makes its table in DynamoDB. The Kinesis Client Library itself is a Java library and is not used here.",
+   "stop-one-reader finds the reader's shard before sending: the MD5 of the wallet, inside a shard's range of hash keys. Milestone 3 sent a probe message to learn the partition.",
+   "crash-the-reader restarts the reader under the same name, so it takes its own lease back at once. A reader under another name would wait for the lease to expire, 10 seconds.",
+   "A sequence number from the emulator is 13 digits long, such as 1796046899641. Inside a shard they only went up.",
+   "The engines (milestones 5 and 6 on Kinesis) read a stream that is never split: on this emulator both engines go wrong on a split stream (the spike, rows 8b and 9c)."
+  ]
+ },
+ "words": [
+  {
+   "idea": "The stream",
+   "kafka": "Topic",
+   "kinesis": "Stream",
+   "kafka_url": "https://kafka.apache.org/44/getting-started/introduction/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+   "note": ""
+  },
+  {
+   "idea": "The unit of order and of parallel work",
+   "kafka": "Partition",
+   "kinesis": "Shard",
+   "kafka_url": "https://kafka.apache.org/44/getting-started/introduction/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+   "note": "One PutRecords call does not promise to keep the order of the records inside it. AWS says to use PutRecord, one record a call, when the order must hold."
+  },
+  {
+   "idea": "A message's place",
+   "kafka": "Offset",
+   "kinesis": "Sequence number",
+   "kafka_url": "https://kafka.apache.org/44/design/design/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+   "note": "Kinesis gives the number when the record is written, and it is unique within the shard. The numbers generally grow over time, and they are not one after another, so a reader never works out the next one."
+  },
+  {
+   "idea": "What picks the unit",
+   "kafka": "Key",
+   "kinesis": "Partition key",
+   "kafka_url": "https://kafka.apache.org/44/configuration/producer-configs/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+   "note": "The Kafka producer hashes the key. Kinesis takes the MD5 of the partition key, and each shard owns a range of the results. A sender can also give an explicit hash key, which overrides the partition key."
+  },
+  {
+   "idea": "Where a reader's place is kept",
+   "kafka": "A topic inside Kafka, __consumer_offsets",
+   "kinesis": "A lease table in DynamoDB, kept by the Kinesis Client Library",
+   "kafka_url": "https://kafka.apache.org/44/implementation/distribution/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/kcl-dynamoDB.html",
+   "note": "The lease table belongs to the reader's library, not to the Kinesis service. The library's version 3 keeps two more tables beside it. This page wrote a lease table of its own."
+  },
+  {
+   "idea": "More parallel work",
+   "kafka": "Add partitions",
+   "kinesis": "Split shards, or use on-demand mode",
+   "kafka_url": "https://kafka.apache.org/44/operations/basic-kafka-operations/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/kinesis-using-sdk-java-resharding.html",
+   "note": "Splitting, merging and changing the shard count are for provisioned streams only."
+  },
+  {
+   "idea": "Many readers",
+   "kafka": "Consumer groups",
+   "kinesis": "Shared reads, or enhanced fan-out",
+   "kafka_url": "https://kafka.apache.org/44/design/design/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html",
+   "note": "Both now also read like a queue: Kafka has share groups, and Kinesis has queues, for on-demand streams only. This page uses neither."
+  },
+  {
+   "idea": "How long data is kept",
+   "kafka": "Set per topic, with no time limit if set to -1",
+   "kinesis": "24 hours at first, up to 365 days",
+   "kafka_url": "https://kafka.apache.org/44/configuration/topic-configs/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html",
+   "note": ""
+  },
+  {
+   "idea": "Keep only the last value per key",
+   "kafka": "Compaction",
+   "kinesis": "Not offered",
+   "kafka_url": "https://kafka.apache.org/44/design/design/",
+   "kinesis_url": "https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecords.html",
+   "note": "No AWS page says this in one sentence. Kinesis has no keep-the-last-value-per-key feature: a record stays until the retention period ends."
+  },
+  {
+   "idea": "Write once, exactly",
+   "kafka": "Idempotent producer, on by default, and transactions",
+   "kinesis": "Not offered. The reader removes duplicates",
+   "kafka_url": "https://kafka.apache.org/44/configuration/producer-configs/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/kinesis-record-processor-duplicates.html",
+   "note": "AWS names two causes of duplicates: the sender's retries and the reader's retries."
+  },
+  {
+   "idea": "Who runs it",
+   "kafka": "You, or a managed service",
+   "kinesis": "AWS",
+   "kafka_url": "https://kafka.apache.org/44/getting-started/introduction/",
+   "kinesis_url": "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html",
+   "note": "The Kinesis quote is about on-demand mode. In provisioned mode you still choose the number of shards."
+  },
+  {
+   "idea": "What you pay for",
+   "kafka": "Machines and disks, or a managed service's fees",
+   "kinesis": "Shards per hour and data put in, or data in and out in on-demand mode",
+   "kafka_url": "https://kafka.apache.org/44/operations/hardware-and-os/",
+   "kinesis_url": "https://aws.amazon.com/kinesis/data-streams/pricing/",
+   "note": "Kinesis has three ways to pay: provisioned, On-demand Standard, which also charges per stream per hour, and On-demand Advantage, which has a minimum."
+  }
+ ],
+ "emulator": {
+  "one_shard_records_per_s": 59175,
+  "one_shard_mb_per_s": 28.5,
+  "failed": 0,
+  "throttled": 0,
+  "refused": [
+   {
+    "what": "a record over 1 MiB",
+    "refused": true,
+    "error": "InvalidArgumentException"
+   },
+   {
+    "what": "501 records in one call",
+    "refused": true,
+    "error": "InvalidArgumentException"
+   },
+   {
+    "what": "a partition key of 257 characters",
+    "refused": true,
+    "error": "InvalidArgumentException"
+   }
+  ],
+  "small_record_bytes": 222,
+  "big_record_bytes": 100000
+ },
+ "limits": [
+  {
+   "limit": "Write, per shard",
+   "value": "1 MB/s or 1,000 records/s",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+   "emulator": "not enforced: one shard took 59,175 records/s of 222-byte records, and in a second burst 28.5 MB/s of 100,000-byte records, with 0 calls throttled",
+   "note": ""
+  },
+  {
+   "limit": "Shared read, per shard",
+   "value": "2 MB/s, for all shared readers together",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/large-records.html",
+   "emulator": "not tested",
+   "note": ""
+  },
+  {
+   "limit": "GetRecords calls, per shard",
+   "value": "5 a second, each up to 10,000 records or 10 MB",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html",
+   "emulator": "not tested",
+   "note": ""
+  },
+  {
+   "limit": "After a 10 MB read",
+   "value": "calls in the next 5 seconds fail",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html",
+   "emulator": "not tested",
+   "note": ""
+  },
+  {
+   "limit": "Enhanced fan-out",
+   "value": "2 MB/s per consumer per shard; 20 registered consumers a stream, 50 on On-demand Advantage; queues count toward the same limit",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html",
+   "emulator": "not tested",
+   "note": "Another row of the same AWS page still says 20 consumers a stream. The 50 holds only in the Regions the enhanced fan-out page lists."
+  },
+  {
+   "limit": "One record",
+   "value": "1 MiB by default; can be raised to 10 MiB per stream",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/large-records.html",
+   "emulator": "enforced: refused with InvalidArgumentException",
+   "note": ""
+  },
+  {
+   "limit": "One PutRecords call",
+   "value": "500 records, and 10 MiB for the whole call",
+   "url": "https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecords.html",
+   "emulator": "enforced: refused with InvalidArgumentException",
+   "note": ""
+  },
+  {
+   "limit": "Partition key",
+   "value": "256 characters",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html",
+   "emulator": "enforced: refused with InvalidArgumentException",
+   "note": ""
+  },
+  {
+   "limit": "Over the limit",
+   "value": "the extra records fail with ProvisionedThroughputExceededException; in PutRecords the rest of the call still succeeds",
+   "url": "https://docs.aws.amazon.com/kinesis/latest/APIReference/API_PutRecords.html",
+   "emulator": "never seen: 0 calls throttled, 0 records failed",
+   "note": "A failed record in PutRecords carries an ErrorCode: ProvisionedThroughputExceededException or InternalFailure."
+  },
+  {
+   "limit": "On-demand, a new stream",
+   "value": "4 MB/s write and 8 MB/s read",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html",
+   "emulator": "not tested",
+   "note": ""
+  },
+  {
+   "limit": "On-demand, a sudden rise",
+   "value": "writes can be throttled above double the previous peak within 15 minutes",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html",
+   "emulator": "not tested",
+   "note": ""
+  },
+  {
+   "limit": "On-demand, one partition key",
+   "value": "still one shard's limit: 1 MB/s and 1,000 records/s",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/how-do-i-size-a-stream.html",
+   "emulator": "not tested",
+   "note": ""
+  },
+  {
+   "limit": "On-demand, the most a stream takes",
+   "value": "10 GB/s write and 20 GB/s read in US East (N. Virginia), US West (Oregon) and Europe (Ireland); 200 MB/s and 400 MB/s elsewhere unless raised",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html",
+   "emulator": "not tested",
+   "note": ""
+  },
+  {
+   "limit": "Changing the shard count",
+   "value": "by default at most 10 times in a rolling 24 hours, to at most double or at least half the shards",
+   "url": "https://docs.aws.amazon.com/kinesis/latest/APIReference/API_UpdateShardCount.html",
+   "emulator": "not tested",
+   "note": ""
+  },
+  {
+   "limit": "Splitting and merging",
+   "value": "one shard into two, or two into one, per call; provisioned streams only",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/kinesis-using-sdk-java-resharding.html",
+   "emulator": "works: a shard split while the stream runs, lost 0, counted twice 0. How often it may be done was not tested",
+   "note": ""
+  },
+  {
+   "limit": "Switching between on-demand and provisioned",
+   "value": "twice in 24 hours",
+   "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html",
+   "emulator": "not tested",
+   "note": ""
+  }
+ ],
+ "prices": [
+  {
+   "item": "Provisioned: one shard, per hour",
+   "price": "$0.015",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "Provisioned: a million PUT payload units of 25 KB",
+   "price": "$0.014",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "Provisioned: data kept up to seven days, per shard, per hour",
+   "price": "$0.020",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "Provisioned: data kept beyond seven days, per GB a month",
+   "price": "$0.023",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "Provisioned: enhanced fan-out, per consumer, per shard, per hour",
+   "price": "$0.015",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "Provisioned: enhanced fan-out, per GB read",
+   "price": "$0.013",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "On-demand Standard: per GB written",
+   "price": "$0.08",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "On-demand Standard: per GB read",
+   "price": "$0.040",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "On-demand Standard: one stream, per hour",
+   "price": "$0.040",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "On-demand Advantage: per GB written",
+   "price": "$0.032",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "On-demand Advantage: per GB read",
+   "price": "$0.016",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "On-demand Advantage: one stream, per hour",
+   "price": "none",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/"
+  },
+  {
+   "item": "On-demand Advantage: the least you pay for, across the account",
+   "price": "25 MB/s written and 25 MB/s read",
+   "url": "https://aws.amazon.com/kinesis/data-streams/pricing/",
+   "note": "The page on capacity modes writes 25 MiB/s for the same minimum."
+  }
+ ],
+ "prices_note": "The AWS pricing page has no table of prices and no date. It gives worked examples, and says their prices are for US-East; it does not name the Region code. Each price here is copied from one of those examples.",
+ "not_shown": [
+  {
+   "what": "Throttling and shard limits",
+   "why": "These are taught from the AWS documentation. What the emulator did when one shard was pushed hard is measured on this page, and it is not what AWS does."
+  },
+  {
+   "what": "Enhanced fan-out",
+   "why": "Not tested. Every reader here asks for records with GetRecords and shares the shard's read limit."
+  },
+  {
+   "what": "The Kinesis Client Library itself",
+   "why": "Not used. We wrote our own lease table in DynamoDB, the way the library keeps one. The library's other tables, and how it shares shards between readers, are not shown."
+  },
+  {
+   "what": "On-demand mode",
+   "why": "Not tested. Every stream here is provisioned, with a number of shards we chose."
+  },
+  {
+   "what": "Retention running out",
+   "why": "Not tested. A run lasts minutes, and a stream keeps its records for at least a day."
+  },
+  {
+   "what": "Who may read and write",
+   "why": "Not tested. The emulator accepts any access key and secret, so nothing here shows who may read or write a stream."
+  },
+  {
+   "what": "Real sequence numbers",
+   "why": "The emulator's are short and only went up inside a shard. Real ones are assigned by Kinesis, and AWS says only that they generally grow over time."
+  },
+  {
+   "what": "A split stream, read by Spark or Flink",
+   "why": "Not run. On this emulator both engines go wrong on a stream that was split or merged: Flink reads the closed shards again, and Spark 4's connector loses records. So the engines read a stream that was never split."
+  },
+  {
+   "what": "The bill",
+   "why": "An emulator sends no bill. The prices are read from the AWS pricing page; nothing on this page was paid for."
+  }
+ ],
+ "carriers": [
+  {
+   "name": "Redpanda",
+   "what": "A streaming platform that speaks Kafka's protocol, so Kafka's clients work with it. Its own page lists where it differs from Kafka.",
+   "stream": "topic",
+   "unit": "partition",
+   "place": "offset",
+   "url": "https://docs.redpanda.com/current/develop/kafka-clients/"
+  },
+  {
+   "name": "Apache Pulsar",
+   "what": "An Apache project with its own protocol. Brokers serve the messages and Apache BookKeeper stores them. The reader's kind of subscription decides whether order is kept.",
+   "stream": "topic; a partitioned topic is several topics inside",
+   "unit": "partition",
+   "place": "message ID, a position in a ledger",
+   "url": "https://pulsar.apache.org/docs/next/concepts-messaging/"
+  },
+  {
+   "name": "Google Cloud Pub/Sub",
+   "what": "A Google service. Its API shows no partitions or offsets: a message has an ID and a publish time given by the server, and the read position is what has been acknowledged. Order is off unless it is turned on.",
+   "stream": "topic, read through a subscription",
+   "unit": "ordering key",
+   "place": "message ID; the reader's place is its acknowledgements",
+   "url": "https://docs.cloud.google.com/pubsub/docs/subscription-overview"
+  },
+  {
+   "name": "Azure Event Hubs",
+   "what": "A Microsoft service with its own protocol, AMQP, and a Kafka endpoint on the Standard, Premium and Dedicated tiers. Every event has both an offset and a sequence number.",
+   "stream": "event hub",
+   "unit": "partition",
+   "place": "offset and sequence number",
+   "url": "https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features"
+  },
+  {
+   "name": "Amazon MSK",
+   "what": "AWS runs open-source Apache Kafka for you, beside Kinesis on the same cloud. It is Kafka, so the words are Kafka's. MSK Serverless also takes away choosing its size.",
+   "stream": "topic",
+   "unit": "partition",
+   "place": "offset",
+   "url": "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"
+  }
+ ],
+ "words_new": [
+  {
+   "word": "Shard",
+   "meaning": "Kinesis's word for a partition: one of the logs a stream is split into. Order is kept inside a shard, and nowhere else."
+  },
+  {
+   "word": "Sequence number",
+   "meaning": "Kinesis's word for an offset: the number a record is given when it is written. The numbers generally grow over time inside a shard, and they are not one after another."
+  },
+  {
+   "word": "Partition key",
+   "meaning": "Kinesis's word for the key: the value sent with a record that picks its shard. Kinesis turns it into a number with MD5, and each shard owns a range of those numbers."
+  },
+  {
+   "word": "Shard limits and throttling",
+   "meaning": "Each shard takes only so much a second, in records and in bytes. Past that, AWS refuses the extra, and the program must wait and try again. Kafka has no limit per partition, only quotas per client that the brokers can set."
+  },
+  {
+   "word": "Splitting and merging shards",
+   "meaning": "Splitting turns one shard into two, each with half its keys. Merging turns two neighbouring shards into one. The old shard is closed, and is read to its end before the new ones."
+  },
+  {
+   "word": "Shared reads and enhanced fan-out",
+   "meaning": "Shared reads: every reader of a shard asks for records, and they share one read limit. Enhanced fan-out: a registered reader gets its own read limit, and records are pushed to it."
+  },
+  {
+   "word": "Lease table",
+   "meaning": "A DynamoDB table with one row per shard: which reader owns the shard, and the sequence number it has checkpointed. The Kinesis Client Library keeps it, as Kafka keeps committed offsets."
+  },
+  {
+   "word": "On-demand and provisioned",
+   "meaning": "Two ways to run a Kinesis stream. Provisioned: you choose the shards and pay for each by the hour. On-demand: AWS sets the shards, and you pay for the data."
+  }
+ ]
+}
+</script>
+<script>
+(function () {
+  'use strict';
+  var DATA = JSON.parse(document.getElementById('page-data').textContent);
+  function get(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, DATA); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function $(id) { return document.getElementById(id); }
+  var fmt = function (n) { return typeof n === 'number' ? n.toLocaleString('en-US') : String(n); };
+  // A link to the documentation: same tab, its own words as the text, https only.
+  function link(text, url) {
+    if (typeof url !== 'string' || !/^https:\/\//.test(url)) return el('span', null, text);
+    var a = el('a', null, text);
+    a.href = url;
+    return a;
+  }
+  function td(cls, child, name) { var c = el('td', cls); if (typeof child === 'string') c.textContent = child; else if (child) c.appendChild(child); if (name) c.dataset.label = name; return c; }
+
+  document.querySelectorAll('[data-k]').forEach(function (node) { node.textContent = get(node.dataset.k); });
+  document.title = DATA.title;
+  var swap = DATA.swap;
+  $('made').textContent = [
+    [swap.runs.filter(function (r) { return r.kinesis; }).length, 'runs on Kinesis'], [swap.engines.length, 'engines'], [swap.shards.length, 'shards'],
+    [DATA.words.length, 'words side by side'], [DATA.limits.length, 'limits'], [DATA.carriers.length, 'other carriers']
+  ].map(function (p) { return p[0] + ' ' + p[1]; }).join(' · ');
+
+  // ---- What changed, what was kept ----
+  swap.changed.forEach(function (c) {
+    var tr = el('tr');
+    tr.appendChild(td('idea', c.part));
+    tr.appendChild(td(null, el('code', null, c.kafka), 'Kafka'));
+    tr.appendChild(td(null, el('code', null, c.kinesis), 'Kinesis'));
+    $('changed-rows').appendChild(tr);
+  });
+  swap.kept.forEach(function (k) { $('kept').appendChild(el('li', null, k)); });
+
+  // ---- Kafka against Kinesis, one row per run ----
+  var COLUMNS = [['lost', 'Lost'], ['doubled', 'Counted twice'], ['wrong_minute', 'Wrong minute'], ['set_aside', 'Set aside'], ['seconds', 'Seconds']];
+  function tone(key, v) {
+    if (typeof v !== 'number' || key === 'seconds' || key === 'set_aside') return '';
+    if (v === 0) return 'n-good';
+    return key === 'wrong_minute' ? 'n-warn' : 'n-bad';
+  }
+  function versus(table, rows) {
+    table.className = 'versus';
+    var cols = COLUMNS.filter(function (c) {
+      return rows.some(function (r) { return (r.kafka && r.kafka[c[0]] != null) || (r.kinesis && r.kinesis[c[0]] != null); });
+    });
+    var head = el('thead'), g = el('tr', 'group'), h = el('tr');
+    g.appendChild(el('th'));
+    ['Kafka', 'Kinesis'].forEach(function (side) { var th = el('th', 'group', side); th.colSpan = cols.length; g.appendChild(th); });
+    h.appendChild(el('th', null, 'The run'));
+    ['kafka', 'kinesis'].forEach(function () { cols.forEach(function (c, i) { h.appendChild(el('th', 'r' + (i === 0 ? ' first' : ''), c[1])); }); });
+    head.appendChild(g); head.appendChild(h); table.appendChild(head);
+    var body = el('tbody');
+    rows.forEach(function (r) {
+      var tr = el('tr'), name = td('run', r.label);
+      if (r.note) name.appendChild(el('small', 'note-line', r.note));
+      if (r.kafka && r.kafka.from) name.appendChild(el('small', 'note-line', 'Kafka: ' + r.kafka.from + '.'));
+      (r.not_carried || []).forEach(function (n) { name.appendChild(el('small', 'note-line', 'Not carried over: ' + n)); });
+      tr.appendChild(name);
+      [r.kafka, r.kinesis].forEach(function (side, s) {
+        if (!side) {
+          var none = td('none', s === 0 ? 'no Kafka row on the scorecard' : 'not run on Kinesis');
+          none.colSpan = cols.length;
+          tr.appendChild(none);
+          return;
+        }
+        cols.forEach(function (c, i) {
+          var v = side[c[0]];
+          tr.appendChild(td('r n ' + tone(c[0], v) + (i === 0 ? ' first' : ''), v == null ? '–' : fmt(v)));
+        });
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+  }
+  versus($('runs'), swap.runs);
+  versus($('engines'), swap.engines);
+  (swap.notes || []).forEach(function (n) { $('run-notes').appendChild(el('li', null, n)); });
+
+  // ---- The words side by side ----
+  DATA.words.forEach(function (w) {
+    var tr = el('tr'), idea = td('idea', w.idea);
+    if (w.note) idea.appendChild(el('small', 'note-line', w.note));
+    tr.appendChild(idea);
+    tr.appendChild(td('side', link(w.kafka, w.kafka_url), 'Kafka'));
+    tr.appendChild(td('side', link(w.kinesis, w.kinesis_url), 'Kinesis'));
+    $('word-rows').appendChild(tr);
+  });
+
+  // ---- The emulator against the documentation ----
+  var E = DATA.emulator;
+  $('e-rps').textContent = fmt(E.one_shard_records_per_s);
+  $('e-mbps').textContent = fmt(E.one_shard_mb_per_s);
+  $('e-rps-label').textContent = 'records a second into one shard, records of ' + fmt(E.small_record_bytes) + ' bytes';
+  $('e-mbps-label').textContent = 'MB a second into one shard, in a second burst, records of ' + fmt(E.big_record_bytes) + ' bytes';
+  $('e-failed').textContent = fmt(E.failed);
+  $('e-throttled').textContent = fmt(E.throttled);
+  var first = DATA.limits[0];   // page_data.py puts the write limit per shard first
+  $('l-name').textContent = first.limit;
+  $('l-value').textContent = first.value;
+  $('l-link').appendChild(link('From the AWS documentation, read on ' + DATA.read_on, first.url));
+  E.refused.forEach(function (r) {
+    var tr = el('tr');
+    tr.appendChild(td(null, r.what));
+    tr.appendChild(td(null, el('span', 'tag ' + (r.refused ? 'yes' : 'no'), r.refused ? 'refused' : 'accepted')));
+    $('refused-rows').appendChild(tr);
+  });
+  DATA.limits.forEach(function (l) {
+    var tr = el('tr');
+    tr.appendChild(td('idea', l.limit));
+    var aws = td('side', link(l.value, l.url), 'AWS');
+    if (l.note) aws.appendChild(el('small', 'note-line', l.note));
+    tr.appendChild(aws);
+    tr.appendChild(td('note', l.emulator, 'On the emulator'));
+    $('limit-rows').appendChild(tr);
+  });
+  DATA.prices.forEach(function (p) {
+    var tr = el('tr');
+    var item = td(null, p.item);
+    if (p.note) item.appendChild(el('small', 'note-line', p.note));
+    tr.appendChild(item);
+    var c = td('r n', link(p.price, p.url), 'Price');
+    c.appendChild(el('span', 'est', 'estimate'));
+    tr.appendChild(c);
+    $('price-rows').appendChild(tr);
+  });
+  $('price-label').textContent = DATA.prices_note + ' Read on ' + DATA.read_on + '. An estimate, not a bill.';
+  DATA.not_shown.forEach(function (n) {
+    var card = el('div');
+    card.appendChild(el('b', null, n.what));
+    card.appendChild(el('span', null, n.why));
+    $('not-shown').appendChild(card);
+  });
+
+  // ---- Other carriers ----
+  DATA.carriers.forEach(function (c) {
+    var tr = el('tr');
+    tr.appendChild(td('idea', link(c.name, c.url)));
+    tr.appendChild(td(null, c.what));
+    tr.appendChild(td(null, c.stream, 'The stream'));
+    tr.appendChild(td(null, c.unit, 'The unit of order'));
+    tr.appendChild(td(null, c.place, "A message's place"));
+    $('carrier-rows').appendChild(tr);
+  });
+
+  DATA.answer.lines.forEach(function (line) { $('answer-lines').appendChild(el('li', null, line)); });
+  DATA.words_new.forEach(function (w) {
+    var card = el('div', 'word');
+    card.appendChild(el('b', null, w.word));
+    card.appendChild(el('span', null, w.meaning));
+    $('word-list').appendChild(card);
+  });
+
+  // ---- MD5, the hash Kinesis puts on a partition key (RFC 1321) ----
+  function md5(text) {
+    var bytes = new TextEncoder().encode(text), n = bytes.length, i;
+    var words = new Array((((n + 8) >> 6) + 1) * 16).fill(0);
+    for (i = 0; i < n; i++) words[i >> 2] |= bytes[i] << ((i % 4) * 8);
+    words[n >> 2] |= 0x80 << ((n % 4) * 8);
+    words[words.length - 2] = n * 8;
+    var S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21], K = [];
+    for (i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+    var h = [0x67452301, 0xefcdab89 | 0, 0x98badcfe | 0, 0x10325476];
+    for (var off = 0; off < words.length; off += 16) {
+      var A = h[0], B = h[1], C = h[2], D = h[3];
+      for (i = 0; i < 64; i++) {
+        var F, g, r = i >> 4;
+        if (r === 0) { F = (B & C) | (~B & D); g = i; }
+        else if (r === 1) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+        else if (r === 2) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+        else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+        var s = S[r * 4 + (i % 4)], x = (A + F + K[i] + words[off + g]) | 0;
+        A = D; D = C; C = B;
+        B = (B + ((x << s) | (x >>> (32 - s)))) | 0;
+      }
+      h[0] = (h[0] + A) | 0; h[1] = (h[1] + B) | 0; h[2] = (h[2] + C) | 0; h[3] = (h[3] + D) | 0;
+    }
+    var out = [];
+    h.forEach(function (v) { for (var j = 0; j < 4; j++) out.push((v >>> (j * 8)) & 255); });
+    return out;
+  }
+  function hex(bytes) { return bytes.map(function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''); }
+  // Where the 128-bit hash falls between 0 and 2^128, as a fraction (the first six bytes are plenty to draw it).
+  function fraction(bytes) { var f = 0; for (var i = 5; i >= 0; i--) f = (f + bytes[i]) / 256; return f; }
+
+  // ---- The drawing ----
+  var NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs, text) {
+    var node = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function label(g, x, y, words, fill, more) {
+    var attrs = { x: x, y: y, fill: fill || 'var(--muted)', 'font-size': 12, 'text-anchor': 'middle' };
+    Object.keys(more || {}).forEach(function (k) { attrs[k] = more[k]; });
+    return g.appendChild(svg('text', attrs, words));
+  }
+  function line(g, d, colour, dash) { return g.appendChild(svg('path', { d: d, stroke: colour || 'var(--line)', 'stroke-width': dash ? 1.5 : 2, fill: 'none', 'stroke-dasharray': dash ? '5 4' : 'none' })); }
+  function tail(text, n) { return text.length > n ? '…' + text.slice(-n) : text; }
+
+  var W = 1000, H = 446, TOP = 66, SPAN = 320, RULER = 246, LANE_END = 600, CELLS = 18;
+  var MD5BOX = { x: 76, y: 168, w: 134, h: 86 }, READER = { cx: 698, w: 124 }, STORE = { cx: 910, top: 74 };
+  var LEASE = { x: 812, y: 252, w: 180 };
+  var shards = swap.shards.map(function (s, k) {
+    var y0 = TOP + s.from * SPAN, y1 = TOP + s.to * SPAN;
+    return { id: s.id, from: s.from, to: s.to, records: s.records, colour: 'var(--s' + (k % 4) + ')', y0: y0, y1: y1, mid: (y0 + y1) / 2, used: 0 };
+  });
+  var byShard = {};
+  shards.forEach(function (s) { byShard[s.id] = s; });
+  var owners = [], ownerOf = {};
+  swap.leases.forEach(function (l) { ownerOf[l.shard] = l.owner; if (owners.indexOf(l.owner) === -1) owners.push(l.owner); });
+  var readers = {};
+  owners.forEach(function (o, k) {
+    var mine = swap.leases.filter(function (l) { return l.owner === o; }).map(function (l) { return l.shard; });
+    readers[o] = { name: o, shards: mine, y: TOP + (k + 0.5) * SPAN / owners.length };
+  });
+
+  var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Phones send transactions; MD5 of the wallet picks a shard of the Kinesis stream; each reader holds a lease on its shards and writes its place in the lease table; the readers count into the store.' });
+  var mid = MD5BOX.y + MD5BOX.h / 2;
+  // Stage names along the top
+  label(root, 30, 22, 'PHONES', 'var(--muted)', { 'font-weight': 700, 'font-size': 11 });
+  label(root, MD5BOX.x + MD5BOX.w / 2, MD5BOX.y - 10, 'THE PARTITION KEY', 'var(--muted)', { 'font-weight': 700, 'font-size': 11 });
+  label(root, 414, 22, 'KINESIS · one stream, ' + shards.length + ' shards', 'var(--accent)', { 'font-weight': 700, 'font-size': 12 });
+  label(root, READER.cx, 22, 'READERS', 'var(--muted)', { 'font-weight': 700, 'font-size': 11 });
+  label(root, STORE.cx, 22, 'STORE', 'var(--muted)', { 'font-weight': 700, 'font-size': 11 });
+
+  // Phones, and their lines into the hash
+  [-60, -20, 20, 60].forEach(function (dy) {
+    line(root, 'M42 ' + (mid + dy) + 'L' + MD5BOX.x + ' ' + mid);
+    root.appendChild(svg('rect', { x: 22, y: mid + dy - 14, width: 16, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
+  });
+  // The MD5 box
+  root.appendChild(svg('rect', { x: MD5BOX.x, y: MD5BOX.y, width: MD5BOX.w, height: MD5BOX.h, rx: 8, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 }));
+  root.appendChild(svg('path', { d: 'M' + MD5BOX.x + ' ' + (MD5BOX.y + 20) + 'V' + (MD5BOX.y + 8) + 'a8 8 0 0 1 8 -8H' + (MD5BOX.x + MD5BOX.w - 8) + 'a8 8 0 0 1 8 8V' + (MD5BOX.y + 20) + 'Z', fill: 'var(--ink)' }));
+  label(root, MD5BOX.x + MD5BOX.w / 2, MD5BOX.y + 14, 'MD5(wallet)', 'var(--surface)', { 'class': 'mono', 'font-weight': 600, 'font-size': 11.5 });
+  var mdWallet = label(root, MD5BOX.x + MD5BOX.w / 2, MD5BOX.y + 40, '', 'var(--ink)', { 'class': 'mono', 'font-weight': 700, 'font-size': 13 });
+  var mdHex = label(root, MD5BOX.x + MD5BOX.w / 2, MD5BOX.y + 58, '', 'var(--muted)', { 'class': 'mono', 'font-size': 11 });
+  var mdFrac = label(root, MD5BOX.x + MD5BOX.w / 2, MD5BOX.y + 75, '', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+
+  // The stream: a dashed box, the hash key range on its left edge, one lane per shard
+  root.appendChild(svg('rect', { x: 228, y: 34, width: LANE_END - 228, height: SPAN + 56, rx: 12, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+  label(root, RULER + 9, TOP - 8, '0', 'var(--muted)', { 'font-size': 10.5 });
+  label(root, RULER + 9, TOP + SPAN + 16, '2¹²⁸', 'var(--muted)', { 'font-size': 10.5 });
+  label(root, 414, TOP + SPAN + 50, 'the hash key range runs down the left edge; each shard owns one slice of it', 'var(--muted)', { 'font-size': 11 });
+  var ticks = svg('g'), cellLayer = svg('g');
+  shards.forEach(function (s, k) {
+    var h = s.y1 - s.y0;
+    root.appendChild(svg('rect', { x: RULER + 22, y: s.y0 + 1, width: LANE_END - RULER - 30, height: Math.max(h - 2, 1), rx: 6, fill: s.colour, 'fill-opacity': 0.07, stroke: 'none' }));
+    root.appendChild(svg('rect', { x: RULER, y: s.y0 + 1, width: 18, height: Math.max(h - 2, 1), rx: 4, fill: s.colour, 'fill-opacity': 0.85 }));
+    if (k > 0) line(root, 'M' + RULER + ' ' + s.y0 + 'H' + (LANE_END - 8), 'var(--line)', true);
+    var roomy = h >= 46;
+    label(root, RULER + 30, s.y0 + (roomy ? 17 : h / 2 + 4), s.id, s.colour, { 'class': 'mono', 'text-anchor': 'start', 'font-weight': 700, 'font-size': 11 });
+    label(root, LANE_END - 12, s.y0 + (roomy ? 17 : h / 2 + 4), fmt(s.records) + ' records in the run', 'var(--muted)', { 'text-anchor': 'end', 'font-size': 10.5 });
+    var ch = Math.min(22, Math.max(8, h - (roomy ? 32 : 10))), cy = roomy ? s.y0 + 22 + (h - 22) / 2 : s.mid;
+    s.cy = cy;
+    s.cells = [];
+    if (!roomy) return;
+    for (var c = 0; c < CELLS; c++) {
+      var cell = svg('rect', { x: RULER + 30 + c * 16, y: cy - ch / 2, width: 13, height: ch, rx: 3, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.1 });
+      cellLayer.appendChild(cell);
+      s.cells.push(cell);
+    }
+  });
+  root.appendChild(cellLayer);
+  root.appendChild(ticks);
+
+  // The readers, each holding the leases of its shards
+  var leaseRows = {};
+  owners.forEach(function (o) {
+    var r = readers[o], h = 44, x = READER.cx - READER.w / 2, y = r.y - h / 2;
+    r.shards.forEach(function (sid) { if (byShard[sid]) line(root, 'M' + LANE_END + ' ' + byShard[sid].cy + 'L' + x + ' ' + r.y); });
+    line(root, 'M' + (x + READER.w) + ' ' + r.y + 'L' + (STORE.cx - 52) + ' ' + (STORE.top + 50));
+    root.appendChild(svg('rect', { x: x, y: y, width: READER.w, height: h, rx: 7, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 }));
+    root.appendChild(svg('path', { d: 'M' + x + ' ' + (y + 18) + 'V' + (y + 7) + 'a7 7 0 0 1 7 -7H' + (x + READER.w - 7) + 'a7 7 0 0 1 7 7V' + (y + 18) + 'Z', fill: 'var(--ink)' }));
+    label(root, READER.cx, y + 13, o, 'var(--surface)', { 'class': 'mono', 'font-weight': 600, 'font-size': 11 });
+    label(root, READER.cx, y + 34, 'leases ' + r.shards.length + (r.shards.length === 1 ? ' shard' : ' shards'), 'var(--muted)', { 'font-size': 11 });
+  });
+  // The store
+  var st = STORE.cx, sw = 104, sy = STORE.top, sh = 70;
+  root.appendChild(svg('path', { d: 'M' + (st - sw / 2) + ' ' + sy + 'V' + (sy + sh) + 'a' + (sw / 2) + ' 9 0 0 0 ' + sw + ' 0V' + sy, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 }));
+  root.appendChild(svg('ellipse', { cx: st, cy: sy, rx: sw / 2, ry: 9, fill: 'var(--bg)', stroke: 'var(--ink)', 'stroke-width': 2 }));
+  label(root, st, sy + 34, 'Postgres', 'var(--ink)', { 'font-weight': 700, 'font-size': 12 });
+  label(root, st, sy + 52, 'ids counted once', 'var(--muted)', { 'font-size': 11 });
+  var storeCount = label(root, st, sy + sh + 28, '', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+
+  // The lease table beside the readers
+  var rowH = 19, lh = 44 + swap.leases.length * rowH;
+  root.appendChild(svg('rect', { x: LEASE.x, y: LEASE.y, width: LEASE.w, height: lh, rx: 8, fill: 'var(--surface)', stroke: 'var(--warn)', 'stroke-width': 2 }));
+  root.appendChild(svg('path', { d: 'M' + LEASE.x + ' ' + (LEASE.y + 20) + 'V' + (LEASE.y + 8) + 'a8 8 0 0 1 8 -8H' + (LEASE.x + LEASE.w - 8) + 'a8 8 0 0 1 8 8V' + (LEASE.y + 20) + 'Z', fill: 'var(--warn)' }));
+  label(root, LEASE.x + LEASE.w / 2, LEASE.y + 14, 'LEASE TABLE · DynamoDB', 'var(--surface)', { 'font-weight': 700, 'font-size': 11 });
+  var colX = [LEASE.x + 8, LEASE.x + 50, LEASE.x + 112];
+  ['shard', 'owner', 'checkpoint'].forEach(function (t, i) { label(root, colX[i], LEASE.y + 36, t, 'var(--muted)', { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 10 }); });
+  swap.leases.forEach(function (l, i) {
+    var y = LEASE.y + 44 + i * rowH, r = readers[l.owner];
+    var hl = svg('rect', { x: LEASE.x + 3, y: y, width: LEASE.w - 6, height: rowH - 2, rx: 3, fill: 'var(--warn)', 'fill-opacity': 0 });
+    root.appendChild(hl);
+    var colour = byShard[l.shard] ? byShard[l.shard].colour : 'var(--ink)';
+    label(root, colX[0], y + 13, tail(l.shard, 4), colour, { 'class': 'mono', 'text-anchor': 'start', 'font-weight': 700, 'font-size': 10.5 });
+    label(root, colX[1], y + 13, l.owner, 'var(--ink)', { 'class': 'mono', 'text-anchor': 'start', 'font-size': 10.5 });
+    label(root, colX[2], y + 13, tail(l.checkpoint, 8), 'var(--muted)', { 'class': 'mono', 'text-anchor': 'start', 'font-size': 10.5 });
+    if (r) line(root, 'M' + (READER.cx + READER.w / 2) + ' ' + (r.y + 8) + 'L' + LEASE.x + ' ' + (y + rowH / 2), 'var(--warn)', true);
+    leaseRows[l.shard] = hl;
+  });
+  label(root, LEASE.x + LEASE.w / 2, LEASE.y + lh + 16, 'each reader writes its place here', 'var(--muted)', { 'font-size': 10.5 });
+
+  // The moving transaction
+  var dot = svg('g', { opacity: 0 });
+  var dotC = svg('circle', { r: 7, cx: 0, cy: 0, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 2 });
+  var dotT = svg('text', { x: 0, y: -12, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 700, fill: 'var(--ink)', 'class': 'mono' });
+  dot.appendChild(dotC); dot.appendChild(dotT);
+  root.appendChild(dot);
+  $('draw').appendChild(root);
+
+  // Each transaction of the excerpt: where its hash falls, which cell it fills, which reader takes it.
+  var trips = [];
+  swap.excerpt.forEach(function (t) {
+    var s = byShard[t.shard];
+    if (!s) return;
+    var bytes = md5(t.wallet), f = fraction(bytes);
+    var inside = f >= s.from && f <= s.to;
+    var y = TOP + (inside ? f : (s.from + s.to) / 2) * SPAN;
+    var cellIndex = s.used++;
+    var cell = s.cells[cellIndex] || null;
+    var cx = cell ? RULER + 30 + cellIndex * 16 + 6.5 : RULER + 40, owner = ownerOf[t.shard], r = readers[owner];
+    var phone = mid + [-60, -20, 20, 60][trips.length % 4];
+    var path = [
+      [[30, phone], [MD5BOX.x, mid]],                                            // A: the phone sends it
+      [[MD5BOX.x + MD5BOX.w, mid], [RULER - 4, y]],                               // B: the hash points into the range
+      [[RULER + 9, y], [cx, s.cy]],                                               // C: it lands in its shard
+      [[cx, s.cy], [LANE_END, s.cy]].concat(r ? [[READER.cx - READER.w / 2, r.y], [READER.cx + READER.w / 2, r.y]] : []).concat([[STORE.cx - 52, STORE.top + 50]])  // D: read and counted
+    ];
+    var tick = svg('path', { d: 'M' + (RULER - 3) + ' ' + y + 'h24', stroke: 'var(--ink)', 'stroke-width': 1.6, opacity: 0 });
+    ticks.appendChild(tick);
+    trips.push({ t: t, s: s, hex: hex(bytes), f: f, inside: inside, cell: cell, owner: owner, path: path, tick: tick });
+  });
+
+  var DUR = [700, 650, 650, 950], REST = 350, TRIP = DUR.reduce(function (a, b) { return a + b; }, 0) + REST;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var state = { i: 0, t: TRIP }, playing = false, visible = true, last = null;
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function along(points, k) {
+    var lens = [], total = 0;
+    for (var i = 1; i < points.length; i++) { var d = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]); lens.push(d); total += d; }
+    var want = k * total;
+    for (var j = 0; j < lens.length; j++) {
+      if (want <= lens[j] || j === lens.length - 1) { var q = lens[j] ? Math.min(1, want / lens[j]) : 1; return [lerp(points[j][0], points[j + 1][0], q), lerp(points[j][1], points[j + 1][1], q)]; }
+      want -= lens[j];
+    }
+  }
+  function ease(k) { return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  function landed(j) { return j < state.i || (j === state.i && state.t >= DUR[0] + DUR[1] + DUR[2]); }
+  function words(x) { return String(x).replace(/_/g, ' '); }
+
+  function render() {
+    var trip = trips[state.i];
+    if (!trip) return;
+    var counted = 0;
+    trips.forEach(function (p, j) {
+      var on = landed(j), now = j === state.i;
+      if (p.cell) {
+        p.cell.setAttribute('fill', on ? p.s.colour : 'var(--bg)');
+        p.cell.setAttribute('fill-opacity', on ? (now ? 1 : 0.55) : 1);
+        p.cell.setAttribute('stroke', on ? p.s.colour : 'var(--muted)');
+        p.cell.setAttribute('stroke-width', on && now ? 2.4 : 1.1);
+      }
+      var hashed = j < state.i || (now && state.t >= DUR[0] + DUR[1] * 0.9);
+      p.tick.setAttribute('opacity', hashed ? (now ? 1 : 0.4) : 0);
+      if (j < state.i || (now && state.t >= TRIP - REST)) counted++;
+    });
+    Object.keys(leaseRows).forEach(function (sid) {
+      var on = sid === trip.t.shard && state.t >= DUR[0] + DUR[1] + DUR[2] + DUR[3] * 0.4;
+      leaseRows[sid].setAttribute('fill-opacity', on ? 0.22 : 0);
+    });
+    storeCount.textContent = counted ? counted + ' of ' + trips.length + ' counted' : '';
+    // The box shows the hash once the transaction reaches it.
+    var hashedNow = state.t >= DUR[0];
+    mdWallet.textContent = trip.t.wallet;
+    mdHex.textContent = hashedNow ? trip.hex.slice(0, 10) + '…' : '';
+    mdFrac.textContent = hashedNow ? Math.round(trip.f * 1000) / 10 + '% of the range' : '';
+    // The dot
+    var t = state.t, leg = 0;
+    while (leg < 3 && t > DUR[leg]) { t -= DUR[leg]; leg++; }
+    if (state.t >= TRIP - REST) { dot.setAttribute('opacity', 0); }
+    else {
+      var at = along(trip.path[leg], ease(Math.min(1, t / DUR[leg])));
+      dot.setAttribute('opacity', 1);
+      dotC.setAttribute('cx', at[0]); dotC.setAttribute('cy', at[1]);
+      dotC.setAttribute('fill', leg >= 2 ? trip.s.colour : 'var(--ink)');
+      dotT.setAttribute('x', at[0]); dotT.setAttribute('y', at[1] - 12);
+      dotT.textContent = trip.t.wallet;
+    }
+  }
+  var shownCaption = -1;
+  function caption() {
+    if (shownCaption === state.i) return;
+    shownCaption = state.i;
+    var p = trips[state.i], c = $('caption');
+    c.textContent = '';
+    c.appendChild(el('span', 'step', 'Transaction ' + (state.i + 1) + ' of ' + trips.length));
+    c.appendChild(el('b', null, p.t.transaction_id));
+    c.appendChild(document.createTextNode(': wallet ' + p.t.wallet + ', ' + words(p.t.kind) + ' ' + p.t.amount + '. MD5 of “' + p.t.wallet + '” starts ' + p.hex.slice(0, 8) + ', ' + Math.round(p.f * 1000) / 10 + '% down the hash key range, so it goes to '));
+    c.appendChild(el('b', 'mono', p.t.shard));
+    c.appendChild(document.createTextNode(' with sequence number ' + tail(p.t.sequence, 10) + (p.owner ? '. ' + p.owner + ' holds that shard\'s lease and counts it.' : '.')));
+  }
+  function setPlaying(on) {
+    playing = on;
+    $('play').textContent = on ? 'Pause' : 'Play';
+    $('play').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('caption').setAttribute('aria-live', on ? 'off' : 'polite');
+    if (on) { last = null; requestAnimationFrame(frame); }
+  }
+  function advance() {
+    state.i++;
+    if (state.i >= trips.length) state.i = 0;
+  }
+  function frame(now) {
+    if (!playing) return;
+    if (visible) {
+      if (last != null) state.t += Math.min(now - last, 100);
+      last = now;
+      if (state.t >= TRIP) { advance(); state.t = 0; }
+      render(); caption();
+    } else last = null;
+    requestAnimationFrame(frame);
+  }
+  $('play').addEventListener('click', function () {
+    if (!playing && state.t >= TRIP) { advance(); state.t = 0; }
+    setPlaying(!playing);
+  });
+  $('next').addEventListener('click', function () {
+    setPlaying(false);
+    if (state.t < TRIP) state.t = TRIP; else { advance(); state.t = TRIP; }
+    render(); caption();
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; }).observe($('scene'));
+  }
+  if (trips.length) {
+    render(); caption();
+    if (!reduce.matches) { state.t = 0; setPlaying(true); }
+  } else {
+    $('play').disabled = true; $('next').disabled = true;
+  }
+
+  if ('IntersectionObserver' in window) {
+    // Mark the section you are reading in the jump links.
+    var links = document.querySelectorAll('.nav a');
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) {
+          var on = a.getAttribute('href') === '#' + entry.target.id;
+          a.classList.toggle('on', on);
+          if (on && a.parentNode.scrollWidth > a.parentNode.clientWidth) a.parentNode.scrollLeft = a.offsetLeft - 16;   // keep the pill in view on a phone
+        });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('section[id]').forEach(function (s) { spy.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>

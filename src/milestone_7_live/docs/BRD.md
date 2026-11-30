@@ -64,7 +64,7 @@ At the end of this milestone the learner answers all three, with evidence, on a 
 
 ## 7. Scope
 
-This is the last milestone. Work outside the seven milestones is named, not built: data quality gates on the batch side and a warehouse and its models belong to other projects; the comparison with Kinesis is this project's page after this milestone.
+This is the last milestone. Work outside the seven milestones is named, not built: data quality gates on the batch side and a warehouse and its models belong to other projects; the comparison with Kinesis is this project's page after this milestone, [kinesis_swap/kafka_and_kinesis.html](../../../kinesis_swap/kafka_and_kinesis.html).
 
 ## 8. Success criteria
 
