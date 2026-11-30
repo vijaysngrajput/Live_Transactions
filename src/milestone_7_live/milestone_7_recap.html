@@ -1061,11 +1061,11 @@ uv run pytest                                                               # th
    "answer": "Fix the code. Start the fixed job with no checkpoint, so it reads the whole log again from the start. Each write sets a total, so every wrong row is written again with the right value. Then hold the result against the answer key, and against the nightly batch total, which never had the bug."
   }
  ],
- "still_wrong": "Nothing, within this project. A warehouse and its models, data quality gates on the batch side, and belong to other projects, named in the README; the same pipeline on Kinesis is this project's comparison page, after milestone 7.",
+ "still_wrong": "Nothing, within this project. A warehouse and its models, and data quality gates on the batch side, belong to other projects, named in the README.",
  "next": "the comparison page: the same pipeline on Kinesis, on a local emulator, side by side with Kafka.",
  "numbers": {
   "notebooks": 6,
-  "tests": 20,
+  "tests": 21,
   "drills": 5,
   "planted_cases_fixed": 3,
   "words": 11

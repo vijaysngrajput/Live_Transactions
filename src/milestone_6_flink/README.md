@@ -6,6 +6,8 @@ This folder is self-contained. Nothing in it imports from another milestone. **I
 
 **[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_flow.html)**. Nothing to install. It plays a lunchtime on milestone 5's Spark job, breaks it four ways (a late payment dropped in silence, a slow partition that loses its data, a wrong clock, a number a batch old), then the Flink job, the proof, a payment that arrives before its top-up, a savepoint, and the price. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_recap.html), with **when to choose Spark, and when Flink**.
 
+[![The flow page of milestone 6: partition 0 is quiet for ten minutes, and the messages it sends late are dropped. Click to open the live page](../../images/m6_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_flow.html)
+
 ## What was still wrong
 
 Milestone 5 ended with this line:
@@ -32,6 +34,8 @@ Each problem below is a row of milestone 5's scorecard:
 | 6 | 21 | 7 | 3 | 11 | 8 |
 
 Cases 11 (forty minutes late), 12 (a quiet partition) and 13 (a clock two hours ahead) are fixed here.
+
+[![The recap page of milestone 6. Click to open it](../../images/m6_recap.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_recap.html)
 
 ## The pipeline diagram
 

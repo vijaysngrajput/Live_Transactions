@@ -27,11 +27,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Wrote {build.PAGE.name}.")
     elif args.command == "page":
         if args.check:
-            if build.page_data() != build.load_json():
+            if build.load_json().get("milestones") != build.milestones() or build.page_data() != build.load_json():
                 print("scorecard.html is out of date. Run: uv run python -m scorecard page")
                 return 1
             print("scorecard.html is up to date.")
         else:
+            if build.refresh_words():
+                print(f"Wrote {build.JSON_FILE.name}: the words of each milestone.")
             build.write_page()
             print(f"Wrote {build.PAGE.name}.")
     if args.command in ("measure", "show"):

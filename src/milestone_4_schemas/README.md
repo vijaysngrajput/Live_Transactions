@@ -6,6 +6,8 @@ This folder is self-contained. Nothing in it imports from another milestone. **I
 
 **[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html)**. Nothing to install. It plays the app team's releases on milestone 3's pipeline (a new field, a rename, cents where dollars were meant), then the schema, the registry and the contract, the proof, and the price. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_recap.html).
 
+[![The flow page of milestone 4: the app renames a field, and every message after the release is set aside. Click to open the live page](../../images/m4_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html)
+
 ## What was still wrong
 
 Milestone 3 ended with this line:
@@ -33,6 +35,8 @@ The shape of a message is a promise between two teams. This milestone writes it 
 | 6 | 32 | 4 | 2 | 9 | 5 |
 
 Cases 8 (the app adds a field) and 9 (the app renames `amount` and sends cents) are fixed here.
+
+[![The recap page of milestone 4. Click to open it](../../images/m4_recap.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_recap.html)
 
 ## The pipeline diagram
 

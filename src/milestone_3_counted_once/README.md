@@ -6,6 +6,8 @@ This folder is self-contained. Nothing in it imports from another milestone. **I
 
 **[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html)**. Nothing to install. It first breaks milestone 2's pipeline four ways (a restart, a payment sent twice, a store that goes down, a broken message), then shows the fix, the proof, and what it costs. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html).
 
+[![The flow page of milestone 3: a reader crashes and starts again, and everything since its last commit is counted twice. Click to open the live page](../../images/m3_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html)
+
 ## What was still wrong
 
 Milestone 2 ended with this line:
@@ -36,6 +38,8 @@ All four are one problem: the reader could not tell a transaction it had already
 | 8 | 40 | 6 | 5 | 10 | 4 |
 
 Cases 2, 4, 5, 6 and 7 are fixed here: the crash between the two writes, the payment sent twice, the reader that joins, the broken message, and the store that is down for twenty seconds.
+
+[![The recap page of milestone 3. Click to open it](../../images/m3_recap.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html)
 
 ## The pipeline diagram
 

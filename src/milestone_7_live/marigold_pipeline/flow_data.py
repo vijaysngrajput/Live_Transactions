@@ -74,7 +74,7 @@ SAY_TIMES = {1: "once", 2: "twice", 3: "three times"}
 
 QUESTION = "How much money moved in the last minute, how old is that number, and can I trust it?"
 WAS_WRONG = "It has only run on one laptop, on a quiet day and its drills. Nobody is told when it falls behind, and nobody has seen ten times the traffic or one merchant that takes most of it."
-STILL_WRONG = "Nothing, within this project. A warehouse and its models, data quality gates on the batch side, and belong to other projects, named in the README; the same pipeline on Kinesis is this project's comparison page, after milestone 7."
+STILL_WRONG = "Nothing, within this project. A warehouse and its models, and data quality gates on the batch side, belong to other projects, named in the README."
 NEXT = "the comparison page: the same pipeline on Kinesis, on a local emulator, side by side with Kafka."
 
 WORDS = {

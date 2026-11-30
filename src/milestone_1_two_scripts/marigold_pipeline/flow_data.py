@@ -177,7 +177,7 @@ def facts() -> dict:
 PEOPLE = [
     {"who": "The payments lead on call", "reads": "Money per minute", "hurt": "A drop means shops cannot take payments. A number that is wrong sends them chasing a fault that is not there."},
     {"who": "Customers", "reads": "Their wallet balance", "hurt": "A payment counted twice is money that seems to vanish."},
-    {"who": "The risk team", "reads": "An alert when a wallet spends a lot", "hurt": "An alert that is late is too late. It arrives in milestone 5."},
+    {"who": "The risk team", "reads": "An alert when a wallet spends a lot", "hurt": "An alert that is late is too late. It arrives in milestone 7."},
 ]
 
 

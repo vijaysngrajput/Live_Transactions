@@ -6,6 +6,8 @@ This folder is self-contained. Nothing in it imports from another milestone. **I
 
 **[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html)**. Nothing to install. It plays a lunchtime on milestone 4's pipeline, breaks it three ways (a late payment in the wrong minute, one call to the store per transaction, a memory that only grows), then the Spark job, the proof, what the watermark costs, and the price. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_recap.html).
 
+[![The flow page of milestone 5: two phones were offline, and their payments land in the minute they arrive, not the minute they happened. Click to open the live page](../../images/m5_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html)
+
 ## What was still wrong
 
 Milestone 4 ended with this line:
@@ -31,6 +33,8 @@ Each problem below is a row of milestone 4's scorecard:
 | 8 | 25 | 5 | 1 | 11 | 6 |
 
 Case 10 (a phone four minutes offline) is fixed here. Cases 11, 12 and 13 are **seen** here, and measured: they are what the watermark costs, and milestone 6 fixes them.
+
+[![The recap page of milestone 5. Click to open it](../../images/m5_recap.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_recap.html)
 
 ## The pipeline diagram
 

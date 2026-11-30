@@ -181,6 +181,8 @@ def restart_steps() -> list[dict]:
     seen = facts()["crash_before"]
     crash = max(seen["crashes"], key=lambda c: c["read_again"])
     total = sum(c["read_again"] for c in seen["crashes"])
+    on_card = measured(2, "crash_reader")["doubled"]  # the scorecard's run of the same drill; where a crash lands differs per run
+    scored = "" if on_card == total else f" (the scorecard's run of the same drill: {on_card})"
     victim, partition, again = by_id(crash["on"]), crash["partition"], crash["read_again"]
     states, tapes = one_lane(partition)
     did = {"top_up": "adds", "payment": "pays", "refund": "gets back"}[victim.kind]
@@ -199,7 +201,7 @@ def restart_steps() -> list[dict]:
              "it has no way to know that it has counted them already.",
              tapes({**done, **{s: "bad" for s in since}}, 8, {7: f"{again} counted twice"}), states("running"),
              shows("Counted twice", str(again), "in this one crash", "bad"), [{"lane": partition, "bad": True}]),
-        step(f"Three crashes in the drill: {total} transactions counted twice. A rebalance does the same. What is missing: "
+        step(f"Three crashes in this run: {total} transactions counted twice{scored}. A rebalance does the same. What is missing: "
              "a way for the store to know that a transaction was counted already.",
              tapes({**done, **{s: "bad" for s in since}}, 8, {7: f"{again} counted twice"}), states("running"),
              shows("Counted twice in the drill", str(total), "in three crashes", "bad"),

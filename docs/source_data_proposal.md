@@ -161,7 +161,7 @@ Each of these was a choice. Say so if you want one changed.
 | 6 | The crash drill crashes the reader **three times**: a top-up, a payment, a refund | One crash is one transaction. Three show what each kind does to a balance |
 | 7 | Milestone 1's store is **SQLite** | The plan says Postgres for milestones 1 to 6, and also "milestone 1: Python only". SQLite keeps milestone 1 free of Docker. Postgres arrives in milestone 2 |
 | 8 | **No Grafana board yet** | It needs Docker and Postgres. In milestone 1 the dashboard is a printed table, the compare script and the live page. The board is built with milestone 2 |
-| 9 | `spend_alerts` is built in **milestone 5** | It needs a sliding window. The answer key has the true alert already |
+| 9 | `spend_alerts` is built in **milestone 7** (first planned for milestone 5) | It needs a sliding window. The answer key has the true alert already |
 | 10 | A fourth "looks wrong, is not" case: the wallet at $149.50 | It tests the alert limit from the safe side |
 | 11 | `try_it.py --finished` runs the finished **logic** in plain Python, not the finished pipeline | The finished pipeline needs Docker. The first two minutes must not |
 | 12 | The alert rule: more than $150.00 inside five minutes | The plan says "a set amount" |

@@ -75,3 +75,15 @@ def test_the_recap_and_the_readme_count_the_tests_there_are():
     containers = flow_data.measured(7, "containers")["value"]
     wanted = [numbers[k] for k in ("notebooks", "tests", "drills", "planted_cases_fixed", "words")]
     assert cells == [str(n) for n in wanted + [containers]]
+
+
+@pytest.mark.needs_nothing
+def test_the_readme_the_pages_and_the_scorecard_say_the_same_thing_is_still_wrong():
+    import json
+
+    said = flow_data.STILL_WRONG
+    card = json.loads(flow_data.SCORECARD.read_text())
+    assert [m["still_wrong"] for m in card["milestones"] if m["milestone"] == 7] == [said]
+    assert flow_data.recap_page_data()["still_wrong"] == said
+    assert f'"still_wrong": {json.dumps(said)}' in flow_data.PAGE.read_text(encoding="utf-8")
+    assert f"> {said}\n" in (flow_data.MILESTONE_DIR / "README.md").read_text()

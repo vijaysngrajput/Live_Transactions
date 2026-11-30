@@ -666,7 +666,7 @@ SUMMARY = {
     7: {
         "better": "Watched: a monitor, a health board and two alerts that fire when the job falls behind or the board goes stale, and clear when it catches up. A serving store that scans the raw events far faster than Postgres. A sale day and partitions added while it runs, with nothing lost. Our own bug repaired by replaying the log, proved in both stores, and a nightly batch total as a second check.",
         "worse": "One more container, every payment written to two stores, and a monitor and two alert rules to keep. The most to run of the seven.",
-        "still_wrong": "Nothing, within this project. It has run on one laptop; the cloud price is an estimate.",
+        "still_wrong": "Nothing, within this project. A warehouse and its models, and data quality gates on the batch side, belong to other projects, named in the README.",
     },
     6: {
         "better": "Nothing lost on a quiet day: late payments are kept and their minute corrected, a wrong clock is counted at the time it was sent, a quiet partition loses nothing. One event at a time. A payment before its top-up waits for it.",
@@ -722,14 +722,27 @@ def measure(milestone: int, quick: bool = False) -> dict:
     card = {
         "about": "One row per milestone and factor. `kind` says if a value was measured on a laptop or is an estimate. Run `command` to measure it again.",
         "factors": FACTORS,
-        "milestones": [
-            {**ms, "built": ms["milestone"] in MEASURERS, **SUMMARY.get(ms["milestone"], {})} for ms in MILESTONES
-        ],
+        "milestones": milestones(),
         "measured": {**card.get("measured", {}), str(milestone): {"on": machine(), "date": date.today().isoformat()}},
         "rows": sorted(rows, key=lambda r: r["milestone"]),
     }
     JSON_FILE.write_text(json.dumps(card, indent=1) + "\n")
     return card
+
+
+def milestones() -> list[dict]:
+    """Each milestone, with what got better, what got worse and what is still wrong: words kept in this file."""
+    return [{**ms, "built": ms["milestone"] in MEASURERS, **SUMMARY.get(ms["milestone"], {})} for ms in MILESTONES]
+
+
+def refresh_words() -> bool:
+    """Put this file's words into scorecard.json without measuring again. True if anything changed."""
+    card = load_json()
+    if card.get("milestones") == milestones():
+        return False
+    card["milestones"] = milestones()
+    JSON_FILE.write_text(json.dumps(card, indent=1) + "\n")
+    return True
 
 
 def page_data() -> dict:

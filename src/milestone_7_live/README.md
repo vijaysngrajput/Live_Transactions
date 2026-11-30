@@ -6,6 +6,8 @@ This folder is self-contained. Nothing in it imports from another milestone. **I
 
 **[▶ Open the live page of this milestone](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html)**. Nothing to install. It plays a lunchtime on milestone 6's Flink job, then asks four things of it: serve new questions, be watched, take a sale day, and be repaired after our own bug. Then the live system, its proof, the price, and the answer to the payments lead. Afterwards: [the recap page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_recap.html), with **the whole scorecard**.
 
+[![The flow page of milestone 7: on sale day one key takes nearly all of a minute's payments, and one copy does that work. Click to open the live page](../../images/m7_flow.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html)
+
 ## What was still wrong
 
 Milestone 6 ended with this line:
@@ -39,7 +41,9 @@ Each problem below is shown on the live job before its fix, then after it:
 
 | Notebooks | Tests | Drills | Planted cases fixed | New words | Docker containers |
 |---|---|---|---|---|---|
-| 6 | 20 | 5 | 3 | 11 | 9 |
+| 6 | 21 | 5 | 3 | 11 | 9 |
+
+[![The recap page of milestone 7. Click to open it](../../images/m7_recap.png)](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_recap.html)
 
 ## The pipeline diagram
 
@@ -157,6 +161,6 @@ uv run pytest      # needs the m7 containers; about forty minutes: each run play
 
 ## What is still wrong
 
-> Nothing, within this project. A warehouse and its models, data quality gates on the batch side, and belong to other projects, named in the README; the same pipeline on Kinesis is this project's comparison page, after milestone 7.
+> Nothing, within this project. A warehouse and its models, and data quality gates on the batch side, belong to other projects, named in the README.
 
 Next: the comparison page: the same pipeline on Kinesis, on a local emulator, side by side with Kafka.

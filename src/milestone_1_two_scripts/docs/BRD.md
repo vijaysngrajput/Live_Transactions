@@ -60,7 +60,7 @@ The business wants two tables, kept up to date as the transactions arrive:
 | Money per minute | One minute and one kind of shop: how many payments, and how much money | The payments lead |
 | Wallet balance | One wallet: its balance, and how many transactions made it | Customers |
 
-A third output, the spend alert for the risk team, arrives in milestone 5.
+A third output, the spend alert for the risk team, arrives in milestone 7.
 
 ## 5. Business rules
 
