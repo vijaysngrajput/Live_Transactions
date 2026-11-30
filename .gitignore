@@ -30,3 +30,6 @@ src/*/data/
 # A learner's own lab results (the answer key is kept)
 src/*/notebooks/results/*
 !src/*/notebooks/results/answer_key*.json
+
+# The private project plan, kept on this laptop only
+Live_Transactions_Event_to_Dashboard.md

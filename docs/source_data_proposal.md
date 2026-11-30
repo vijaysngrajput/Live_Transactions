@@ -2,7 +2,7 @@
 
 **Status:** built, and waiting for the owner's review. On 2026-11-28 the owner asked for milestone 1 to be completed in one go. So the three things this proposal covers were built without a stop for approval. Section 7 lists every decision that was made for the owner, so each can still be changed. Section 8 lists where the project document and reality disagree.
 
-`Live_Transactions_Event_to_Dashboard.md` asks for three proposals before milestone 1:
+The project plan asks for three proposals before milestone 1:
 
 1. The exact fields of the event.
 2. The fixed stream: how many wallets, merchants and transactions, over how many minutes.

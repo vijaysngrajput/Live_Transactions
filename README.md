@@ -296,7 +296,6 @@ Shared by every milestone:
 | [docs/spike_emulator.md](docs/spike_emulator.md) | A test of the local emulator for Kinesis and S3, used from milestone 5 on |
 | `try_it.py` | The two-minute run |
 | [pipeline_live/](pipeline_live/) | The live page |
-| `Live_Transactions_Event_to_Dashboard.md` | The plan this project is built from |
 
 ## Set up
 
