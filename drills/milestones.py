@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
-FOLDERS = {1: "milestone_1_two_scripts", 2: "milestone_2_kafka", 3: "milestone_3_counted_once", 4: "milestone_4_schemas", 5: "milestone_5_spark", 6: "milestone_6_flink"}
+FOLDERS = {1: "milestone_1_two_scripts", 2: "milestone_2_kafka", 3: "milestone_3_counted_once", 4: "milestone_4_schemas", 5: "milestone_5_spark", 6: "milestone_6_flink", 7: "milestone_7_live"}
 
 
 def folder(milestone: int) -> Path:

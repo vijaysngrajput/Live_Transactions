@@ -1,6 +1,6 @@
 # HLD: Milestone 6, the same job in Apache Flink
 
-**Status:** Draft; being built
+**Status:** Final; built
 **Satisfies:** [BRD](BRD.md)
 
 > **What this document is.** A high-level design (HLD) names the parts and how data moves between them. Read it after the [BRD](BRD.md). The [LLD](LLD.md) gives the exact detail.

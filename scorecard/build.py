@@ -543,9 +543,131 @@ def measure_milestone_6(quick: bool = False) -> list[dict]:
     return rows
 
 
-MEASURERS = {1: measure_milestone_1, 2: measure_milestone_2, 3: measure_milestone_3, 4: measure_milestone_4, 5: measure_milestone_5, 6: measure_milestone_6}  # 7 is added when it is measured
+LIVE_SERVERS = {
+    "what": "Three small cloud servers (AWS EC2 t4g.small: two brokers, and one for the store, the board and the registry) and three larger (t4g.large, 8 GiB: a Flink JobManager, a TaskManager, and ClickHouse), running all month",
+    "dollars_per_hour": 3 * 0.0168 + 3 * 0.0672,
+    "hours_per_month": 730,
+    "link": "https://instances.vantage.sh/aws/ec2/t4g.large",
+    "date": "2026-11-29",
+    "note": "The prices are from a third-party page that lists AWS prices: 0.0168 dollars an hour for t4g.small and 0.0672 for t4g.large. "
+    "The page does not name the region. Disks, network and the object store are not in the sum.",
+}
+
+
+def measure_milestone_7(quick: bool = False) -> list[dict]:
+    """Every row of milestone 7. It needs: docker compose --profile m7 up -d"""
+    code = milestones.load(7)
+    measure = milestones.load(7, "marigold_pipeline.measure")
+    alerts = milestones.load(7, "marigold_pipeline.alerts")
+    batch = milestones.load(7, "marigold_pipeline.batch_total")
+    m, rows, space = 7, [], "m7_scorecard"
+    play = "uv run python -m marigold_pipeline play"
+
+    quiet = code.play(where=space)
+    raised = alerts.against_key(quiet.alerts)
+    for name, label in (("lost", "Lost"), ("doubled", "Counted twice"), ("wrong_minute", "Wrong minute")):
+        rows.append(_row(m, "correct", name, label, quiet.result[name], "transactions", command=play,
+                         note=f"In Postgres, and in the serving store ClickHouse: lost {quiet.served['lost']}, counted twice {quiet.served['doubled']}, wrong minute {quiet.served['wrong_minute']}.",
+                         served=quiet.served[name]))  # fmt: skip
+    rows.append(_row(m, "correct", "spend_alerts", "Spend alerts raised", len(raised["made"]), "alerts", command=play,
+                     note=f"{raised['text'].splitlines()[0]} " + " ".join(line.strip() for line in raised["text"].splitlines()[1:]) + " W059, just under the limit, raised " + (str(len([a for a in quiet.alerts if a["wallet_id"] == "W059"])) if any(a["wallet_id"] == "W059" for a in quiet.alerts) else "none") + ".",
+                     equal=raised["equal"], raised_at_ms=[a["raised_at_ms"] for a in quiet.alerts]))  # fmt: skip
+    found = batch.run(milestones.load(7, "marigold_pipeline.config").Space(space))
+    rows.append(_row(m, "correct", "batch_total", "The nightly batch total, against the answer key", f"lost {found['against_key']['lost']}, counted twice {found['against_key']['doubled']}", "transactions",
+                     command="uv run python -m marigold_pipeline batch", note=f"The whole log, read again in {found['seconds']} seconds and added up with its own code. Against the stream: {len(found['wallets_differ_from_stream'])} wallets differ.",
+                     seconds=found["seconds"], equal=found["against_key"]["equal"]))  # fmt: skip
+
+    serve = measure.serve(64 if quick else 640)
+    command = "uv run python -m scorecard measure --milestone 7"
+    rows.append(_row(m, "fresh", "serve_raw", "Money per category in one minute, from the raw events (Postgres)", serve["postgres_raw_ms"], "milliseconds", command=command,
+                     note=f"{serve['raw_rows']:,} raw events, the stream copied one day per copy. The same question on ClickHouse: {serve['clickhouse_raw_ms']} ms.", clickhouse=serve["clickhouse_raw_ms"], raw_rows=serve["raw_rows"]))  # fmt: skip
+    rows.append(_row(m, "fresh", "serve_added", "The same, from the pre-added table (Postgres)", serve["postgres_added_ms"], "milliseconds", command=command,
+                     note=f"{serve['added_rows']} rows, written by the job. On ClickHouse, the serving store: {serve['clickhouse_added_ms']} ms. The middle of 21 asks.", clickhouse=serve["clickhouse_added_ms"], added_rows=serve["added_rows"]))  # fmt: skip
+    fresh = measure.freshness(speed=20.0 if quick else 1.0)
+    rows.append(_row(m, "fresh", "middle", "The middle value", fresh["middle_seconds"], "seconds", command="uv run python -m drills.freshness --milestone 7",
+                     note=f"Minutes {fresh['from']} to {fresh['to']} of the stream, played at real speed: {fresh['transactions']} payments. Each is now written to two stores."))  # fmt: skip
+    rows.append(_row(m, "fresh", "slowest_1_in_100", "The slowest 1 in 100", fresh["slowest_1_in_100_seconds"], "seconds", command="uv run python -m drills.freshness --milestone 7", note="A phone that was offline."))
+
+    sale = measure.sale_day()
+    run = sale["run"]
+    busiest = max(run.busiest.values()) if run.busiest else 0
+    worst = max((s[3] or 0) for s in run.samples) if run.samples else None
+    quiet_share = round(100 * max(quiet.busiest.values()) / sum(quiet.busiest.values())) if quiet.busiest else 0
+    peak_lag = max((s[1] or 0) for s in run.samples) if run.samples else None
+    peak_stale = max((s[2] or 0) for s in run.samples) if run.samples else None
+    hot = sorted({minute[-5:] for minute in run.sale["minutes"].values()})
+    hot_work = run.hot_work  # each hot key's payments, of its minute's: from the store
+    share = round(100 * busiest / sum(run.busiest.values())) if run.busiest else 0
+    rule = milestones.load(7, "marigold_pipeline.config").BEHIND_ALERT_SECONDS
+    HOT = milestones.load(7, "marigold_pipeline.config").HOT_MERCHANT  # noqa: N806
+    if sale["alert_fired"]:
+        heard = "The alert fired, and cleared while the run was live." if sale["cleared"] else "The alert fired, and had not cleared when the run ended."
+    elif worst is not None and worst > rule:
+        heard = f"The alert did not fire, though the job was past its {rule} seconds."
+    else:
+        heard = f"The alert stayed quiet: the job never fell {rule} seconds of the stream behind."
+    rows.append(_row(m, "fast", "sale_day", "Sale day: ten times the traffic, one hot merchant", f"lost {run.result['lost']}, counted twice {run.result['doubled']}", "transactions", command=play + " --drill sale-day",
+                     note=f"{len(run.sale['ids']):,} extra payments from 12:50 to 12:52, all at {HOT[0]}. The hot keys are {' and '.join(hot)}, {HOT[1]}: one minute and category each, each on one copy of money per minute. "
+                     + " ".join(f"In {w['minute']}, {w['key']} of the minute's {w['minute_payments']} payments were that one key, on one copy." for w in hot_work)
+                     + f" Over the whole day the busiest copy took {busiest:,} of {sum(run.busiest.values()):,} records, {share}%; on a quiet day {quiet_share}%. "
+                     f"At the worst moment the job was {worst:.0f} seconds of the stream behind. " + heard,
+                     busiest=busiest, records=sum(run.busiest.values()), share=share, quiet_share=quiet_share, quiet_busiest=dict(quiet.busiest), hot_keys=hot, hot_work=hot_work, most_behind=worst, peak_lag=peak_lag, peak_stale_seconds=peak_stale,
+                     alert_fired=sale["alert_fired"], alert_cleared=sale["cleared"]))  # fmt: skip
+    if run.sale_alerts:
+        rows[-1]["note"] += f" The sale's made-up wallets, each paying again and again, raised {len(run.sale_alerts)} spend alerts of their own."
+    behind = measure.falls_behind()
+    BEHIND_RULE = milestones.load(7, "marigold_pipeline.config").BEHIND_ALERT_SECONDS  # noqa: N806
+    late = behind["run"]
+    worst = max((s[3] or 0) for s in late.samples) if late.samples else None
+    fired = f"Grafana fired the alert {behind['fired_at_seconds'][0]} seconds into the run" if behind["alert_fired"] else "Grafana did not fire the alert"
+    cleared = (f", and it cleared {behind['cleared_at_seconds'][0]} seconds in, while the monitor still wrote, once the job, started from its savepoint, had caught up" if behind["cleared"] else ", and it had not cleared when the run ended") if behind["alert_fired"] else ""
+    stale = f" The freshness alert fired too, {behind['stale_fired_at_seconds'][0]} seconds in: nothing new was written while the job was stopped." if behind["stale_fired_at_seconds"] else ""
+    rows.append(_row(m, "survives", "falls_behind", "The job stopped twenty seconds while the phones send: the alert", ("fired, then cleared" if behind["alert_fired"] and behind["cleared"] else "fired, not cleared" if behind["alert_fired"] else "did not fire"), "", command=play + " --drill the-job-falls-behind",
+                     note=f"At the worst moment it was {worst:.0f} seconds of the stream behind; the rule is {BEHIND_RULE} seconds. {fired}{cleared}.{stale} Lost {late.result['lost']}, counted twice {late.result['doubled']}.",
+                     alert_fired=behind["alert_fired"], alert_cleared=behind["cleared"], stale_fired=bool(behind["stale_fired_at_seconds"]), most_behind=worst, lost=late.result["lost"], doubled=late.result["doubled"]))  # fmt: skip
+    grown = code.play(where=space, drill="add-partitions")
+    rows.append(_row(m, "fast", "add_partitions", "Three partitions become six, while it runs: wallets moved", len(grown.moved), "wallets", command=play + " --drill add-partitions",
+                     note=f"A wallet's next messages went to a new partition: its order is kept within each partition only. Lost {grown.result['lost']}, counted twice {grown.result['doubled']}.", lost=grown.result["lost"], doubled=grown.result["doubled"]))  # fmt: skip
+    backlog = measure.drain(3000 if quick else 30000)
+    rows.append(_row(m, "fast", "backlog", "With a backlog waiting, the job counts", backlog["per_second"], "transactions per second", command="uv run python -m drills.load --milestone 7 --drain",
+                     note=f"{backlog['messages']:,} messages were in the topic before the job started. It needed {backlog['seconds']} seconds: each payment is now written to Postgres and to ClickHouse."))  # fmt: skip
+
+    bug = code.play(where=space, drill="a-bug-that-doubles-refunds")
+    wrong = bug.result["wallet_balance"]["differ"]
+    after = bug.repair["result"]["wallet_balance"]["differ"]
+    both = bug.repair["result"]["equal"] and bug.repair["served"]["equal"]
+    rows.append(_row(m, "survives", "refund_bug", "Our own bug doubles refunds; replay the log through the fix", f"wrong wallets {wrong}, then {after}", "wallets", command=play + " --drill a-bug-that-doubles-refunds",
+                     note=f"With the bug, {wrong} wallets were wrong, and the nightly batch total, with its own code, differed from the stream in {bug.repair['batch_differs'][0]}. Both stores were emptied, and the fixed job read the whole log again: {bug.repair['seconds']} seconds from its start to its last total; each write set a total. After it: lost {bug.repair['result']['lost']}, counted twice {bug.repair['result']['doubled']}; "
+                     f"equal to the answer key in Postgres: {bug.repair['result']['equal']}, in ClickHouse: {bug.repair['served']['equal']}; the batch total differs in {bug.repair['batch_differs'][1]}.",
+                     wrong_before=wrong, wrong_after=after, seconds=bug.repair["seconds"], equal_after=both, batch_differs=list(bug.repair["batch_differs"])))  # fmt: skip
+    killed = code.play(where=space, drill="kill-the-taskmanager")
+    rows.append(_row(m, "survives", "kill_taskmanager", "Kill the TaskManager at 12:20", f"lost {killed.result['lost']}, counted twice {killed.result['doubled']}", "transactions", command=play + " --drill kill-the-taskmanager",
+                     note=f"Restored from its last checkpoint ({killed.restarts} restart). The serving store too: lost {killed.served['lost']}, counted twice {killed.served['doubled']}.", lost=killed.result["lost"], doubled=killed.result["doubled"]))  # fmt: skip
+
+    cost = measure.cost()
+    parts = ", ".join(f"{name.replace('marigold-', '')} {mb} MB" for name, mb in cost["container_memory_mb"].items())
+    rows.append(_row(m, "cost", "containers", "Containers", cost["containers"], "containers", command=command, note="Milestone 6's eight, and ClickHouse."))
+    rows.append(_row(m, "cost", "memory", "Memory", cost["memory_mb"], "MB", command=command, note=f"{parts}."))
+    disk = cost["topic_kb_on_both_brokers"] + cost["tables_kb"] + cost["checkpoint_kb"] + cost["clickhouse_kb"]
+    rows.append(_row(m, "cost", "disk", "Disk, for the 90 minutes", disk, "kB", command=command, note=f"The topic is {cost['topic_kb_on_both_brokers']} kB, the Postgres tables {cost['tables_kb']} kB, the ClickHouse tables {cost['clickhouse_kb']} kB, the newest checkpoint {cost['checkpoint_kb']} kB, as Flink reported it while the job ran.", clickhouse_kb=cost["clickhouse_kb"]))
+    monthly = round(LIVE_SERVERS["dollars_per_hour"] * LIVE_SERVERS["hours_per_month"], 2)
+    rows.append(_row(m, "cost", "cloud", "In a cloud, per month", monthly, "US dollars", kind="estimate", note=f"{LIVE_SERVERS['what']}: {LIVE_SERVERS['dollars_per_hour']:.4f} dollars an hour x {LIVE_SERVERS['hours_per_month']} hours. {LIVE_SERVERS['note']}", link=LIVE_SERVERS["link"], date=LIVE_SERVERS["date"]))
+
+    effort = measure.effort()
+    rows.append(_row(m, "effort", "moving_parts", "Moving parts", effort["moving_parts"], "parts", command=command, note=", ".join(effort["the_parts"]).capitalize() + "."))
+    rows.append(_row(m, "effort", "lines", "Lines of our own code", effort["lines_of_our_own_code"], "lines", command=command, note="Counted in " + ", ".join(effort["files_counted"]) + ". Comments, docstrings and empty lines are left out; SQL in a string counts."))
+    rows.append(_row(m, "effort", "on_call", "Things on-call must check", effort["on_call_checks"], "checks", command=command, note=" ".join(effort["the_checks"])))
+    return rows
+
+
+MEASURERS = {1: measure_milestone_1, 2: measure_milestone_2, 3: measure_milestone_3, 4: measure_milestone_4, 5: measure_milestone_5, 6: measure_milestone_6, 7: measure_milestone_7}
 
 SUMMARY = {
+    7: {
+        "better": "Watched: a monitor, a health board and two alerts that fire when the job falls behind or the board goes stale, and clear when it catches up. A serving store that scans the raw events far faster than Postgres. A sale day and partitions added while it runs, with nothing lost. Our own bug repaired by replaying the log, proved in both stores, and a nightly batch total as a second check.",
+        "worse": "One more container, every payment written to two stores, and a monitor and two alert rules to keep. The most to run of the seven.",
+        "still_wrong": "Nothing, within this project. It has run on one laptop; the cloud price is an estimate.",
+    },
     6: {
         "better": "Nothing lost on a quiet day: late payments are kept and their minute corrected, a wrong clock is counted at the time it was sent, a quiet partition loses nothing. One event at a time. A payment before its top-up waits for it.",
         "worse": "Two more containers, and the hardest tool of the project to run. Python functions written one record at a time count a backlog far slower than Spark's batches.",

@@ -1,6 +1,6 @@
 # LLD: Milestone 5, time, with PySpark Structured Streaming
 
-**Status:** Draft; being built
+**Status:** Final; built
 **Satisfies:** [HLD](HLD.md)
 
 ## 1. Files

@@ -194,7 +194,10 @@
    "milestone": 7,
    "name": "Live",
    "tools": "ClickHouse, Grafana, alerts",
-   "built": false
+   "built": true,
+   "better": "Watched: a monitor, a health board and two alerts that fire when the job falls behind or the board goes stale, and clear when it catches up. A serving store that scans the raw events far faster than Postgres. A sale day and partitions added while it runs, with nothing lost. Our own bug repaired by replaying the log, proved in both stores, and a nightly batch total as a second check.",
+   "worse": "One more container, every payment written to two stores, and a monitor and two alert rules to keep. The most to run of the seven.",
+   "still_wrong": "Nothing, within this project. It has run on one laptop; the cloud price is an estimate."
   }
  ],
  "measured": {
@@ -219,6 +222,10 @@
    "date": "2026-11-29"
   },
   "6": {
+   "on": "macOS 26.5.1, arm64, Python 3.12.11",
+   "date": "2026-11-30"
+  },
+  "7": {
    "on": "macOS 26.5.1, arm64, Python 3.12.11",
    "date": "2026-11-30"
   }
@@ -1872,6 +1879,312 @@
    "kind": "measured",
    "command": "uv run python -m scorecard measure --milestone 6",
    "note": "Is every broker up? Does every partition have a leader, and two copies in sync? Is the Flink job RUNNING, and has it restarted? Is a checkpoint completed every five seconds, or are they failing? Is any task backpressured, on the Flink screen? How far behind the newest event is the watermark, and is a partition idle? How many late events and corrected clocks today, and why? Is the store up? Is a broker's disk full? How many messages are in the dead-letter queue, and why? Is the schema registry up? Is the object store up, and is there a savepoint before a deployment?"
+  },
+  {
+   "milestone": 7,
+   "factor": "correct",
+   "name": "lost",
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "In Postgres, and in the serving store ClickHouse: lost 0, counted twice 0, wrong minute 0.",
+   "served": 0
+  },
+  {
+   "milestone": 7,
+   "factor": "correct",
+   "name": "doubled",
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "In Postgres, and in the serving store ClickHouse: lost 0, counted twice 0, wrong minute 0.",
+   "served": 0
+  },
+  {
+   "milestone": 7,
+   "factor": "correct",
+   "name": "wrong_minute",
+   "label": "Wrong minute",
+   "value": 0,
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "In Postgres, and in the serving store ClickHouse: lost 0, counted twice 0, wrong minute 0.",
+   "served": 0
+  },
+  {
+   "milestone": 7,
+   "factor": "correct",
+   "name": "spend_alerts",
+   "label": "Spend alerts raised",
+   "value": 1,
+   "unit": "alerts",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play",
+   "note": "spend alerts: 1 raised, 1 in the answer key: equal. raised    W058 at 12:39:20: 154.50 dollars since 12:36:10 W059, just under the limit, raised none.",
+   "equal": true,
+   "raised_at_ms": [
+    1795998257496
+   ]
+  },
+  {
+   "milestone": 7,
+   "factor": "correct",
+   "name": "batch_total",
+   "label": "The nightly batch total, against the answer key",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline batch",
+   "note": "The whole log, read again in 0.1 seconds and added up with its own code. Against the stream: 0 wallets differ.",
+   "seconds": 0.1,
+   "equal": true
+  },
+  {
+   "milestone": 7,
+   "factor": "fresh",
+   "name": "serve_raw",
+   "label": "Money per category in one minute, from the raw events (Postgres)",
+   "value": 15.48,
+   "unit": "milliseconds",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 7",
+   "note": "737,280 raw events, the stream copied one day per copy. The same question on ClickHouse: 2.44 ms.",
+   "clickhouse": 2.44,
+   "raw_rows": 737280
+  },
+  {
+   "milestone": 7,
+   "factor": "fresh",
+   "name": "serve_added",
+   "label": "The same, from the pre-added table (Postgres)",
+   "value": 0.23,
+   "unit": "milliseconds",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 7",
+   "note": "394 rows, written by the job. On ClickHouse, the serving store: 1.72 ms. The middle of 21 asks.",
+   "clickhouse": 1.72,
+   "added_rows": 394
+  },
+  {
+   "milestone": 7,
+   "factor": "fresh",
+   "name": "middle",
+   "label": "The middle value",
+   "value": 0.74,
+   "unit": "seconds",
+   "kind": "measured",
+   "command": "uv run python -m drills.freshness --milestone 7",
+   "note": "Minutes 12:14 to 12:19 of the stream, played at real speed: 93 payments. Each is now written to two stores."
+  },
+  {
+   "milestone": 7,
+   "factor": "fresh",
+   "name": "slowest_1_in_100",
+   "label": "The slowest 1 in 100",
+   "value": 221.49,
+   "unit": "seconds",
+   "kind": "measured",
+   "command": "uv run python -m drills.freshness --milestone 7",
+   "note": "A phone that was offline."
+  },
+  {
+   "milestone": 7,
+   "factor": "fast",
+   "name": "sale_day",
+   "label": "Sale day: ten times the traffic, one hot merchant",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill sale-day",
+   "note": "279 extra payments from 12:50 to 12:52, all at M18. The hot keys are 12:50 and 12:51, restaurant: one minute and category each, each on one copy of money per minute. In 12:50, 146 of the minute's 155 payments were that one key, on one copy. In 12:51, 139 of the minute's 148 payments were that one key, on one copy. Over the whole day the busiest copy took 544 of 1,431 records, 38%; on a quiet day 36%. At the worst moment the job was 84 seconds of the stream behind. The alert fired, and cleared while the run was live. The sale's made-up wallets, each paying again and again, raised 5 spend alerts of their own.",
+   "busiest": 544,
+   "records": 1431,
+   "share": 38,
+   "quiet_share": 36,
+   "quiet_busiest": {
+    "0": 360,
+    "1": 409,
+    "2": 383
+   },
+   "hot_keys": [
+    "12:50",
+    "12:51"
+   ],
+   "hot_work": [
+    {
+     "minute": "12:50",
+     "key": 146,
+     "minute_payments": 155
+    },
+    {
+     "minute": "12:51",
+     "key": 139,
+     "minute_payments": 148
+    }
+   ],
+   "most_behind": 83.55,
+   "peak_lag": 248,
+   "peak_stale_seconds": 10.078,
+   "alert_fired": true,
+   "alert_cleared": true
+  },
+  {
+   "milestone": 7,
+   "factor": "survives",
+   "name": "falls_behind",
+   "label": "The job stopped twenty seconds while the phones send: the alert",
+   "value": "fired, then cleared",
+   "unit": "",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill the-job-falls-behind",
+   "note": "At the worst moment it was 625 seconds of the stream behind; the rule is 60 seconds. Grafana fired the alert 114.6 seconds into the run, and it cleared 154.8 seconds in, while the monitor still wrote, once the job, started from its savepoint, had caught up. The freshness alert fired too, 128.7 seconds in: nothing new was written while the job was stopped. Lost 0, counted twice 0.",
+   "alert_fired": true,
+   "alert_cleared": true,
+   "stale_fired": true,
+   "most_behind": 625.042,
+   "lost": 0,
+   "doubled": 0
+  },
+  {
+   "milestone": 7,
+   "factor": "fast",
+   "name": "add_partitions",
+   "label": "Three partitions become six, while it runs: wallets moved",
+   "value": 47,
+   "unit": "wallets",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill add-partitions",
+   "note": "A wallet's next messages went to a new partition: its order is kept within each partition only. Lost 0, counted twice 0.",
+   "lost": 0,
+   "doubled": 0
+  },
+  {
+   "milestone": 7,
+   "factor": "fast",
+   "name": "backlog",
+   "label": "With a backlog waiting, the job counts",
+   "value": 143,
+   "unit": "transactions per second",
+   "kind": "measured",
+   "command": "uv run python -m drills.load --milestone 7 --drain",
+   "note": "30,000 messages were in the topic before the job started. It needed 209.9 seconds: each payment is now written to Postgres and to ClickHouse."
+  },
+  {
+   "milestone": 7,
+   "factor": "survives",
+   "name": "refund_bug",
+   "label": "Our own bug doubles refunds; replay the log through the fix",
+   "value": "wrong wallets 36, then 0",
+   "unit": "wallets",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill a-bug-that-doubles-refunds",
+   "note": "With the bug, 36 wallets were wrong, and the nightly batch total, with its own code, differed from the stream in 36. Both stores were emptied, and the fixed job read the whole log again: 13.6 seconds from its start to its last total; each write set a total. After it: lost 0, counted twice 0; equal to the answer key in Postgres: True, in ClickHouse: True; the batch total differs in 0.",
+   "wrong_before": 36,
+   "wrong_after": 0,
+   "seconds": 13.6,
+   "equal_after": true,
+   "batch_differs": [
+    36,
+    0
+   ]
+  },
+  {
+   "milestone": 7,
+   "factor": "survives",
+   "name": "kill_taskmanager",
+   "label": "Kill the TaskManager at 12:20",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions",
+   "kind": "measured",
+   "command": "uv run python -m marigold_pipeline play --drill kill-the-taskmanager",
+   "note": "Restored from its last checkpoint (1 restart). The serving store too: lost 0, counted twice 0.",
+   "lost": 0,
+   "doubled": 0
+  },
+  {
+   "milestone": 7,
+   "factor": "cost",
+   "name": "containers",
+   "label": "Containers",
+   "value": 9,
+   "unit": "containers",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 7",
+   "note": "Milestone 6's eight, and ClickHouse."
+  },
+  {
+   "milestone": 7,
+   "factor": "cost",
+   "name": "memory",
+   "label": "Memory",
+   "value": 4849,
+   "unit": "MB",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 7",
+   "note": "kafka-1 407 MB, kafka-2 545 MB, store 117 MB, dashboard 330 MB, schemas 321 MB, s3 63 MB, flink-jm 999 MB, flink-tm 1069 MB, clickhouse 998 MB."
+  },
+  {
+   "milestone": 7,
+   "factor": "cost",
+   "name": "disk",
+   "label": "Disk, for the 90 minutes",
+   "value": 1179,
+   "unit": "kB",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 7",
+   "note": "The topic is 680 kB, the Postgres tables 311 kB, the ClickHouse tables 20 kB, the newest checkpoint 168 kB, as Flink reported it while the job ran.",
+   "clickhouse_kb": 20
+  },
+  {
+   "milestone": 7,
+   "factor": "cost",
+   "name": "cloud",
+   "label": "In a cloud, per month",
+   "value": 183.96,
+   "unit": "US dollars",
+   "kind": "estimate",
+   "command": "",
+   "note": "Three small cloud servers (AWS EC2 t4g.small: two brokers, and one for the store, the board and the registry) and three larger (t4g.large, 8 GiB: a Flink JobManager, a TaskManager, and ClickHouse), running all month: 0.2520 dollars an hour x 730 hours. The prices are from a third-party page that lists AWS prices: 0.0168 dollars an hour for t4g.small and 0.0672 for t4g.large. The page does not name the region. Disks, network and the object store are not in the sum.",
+   "link": "https://instances.vantage.sh/aws/ec2/t4g.large",
+   "date": "2026-11-29"
+  },
+  {
+   "milestone": 7,
+   "factor": "effort",
+   "name": "moving_parts",
+   "label": "Moving parts",
+   "value": 11,
+   "unit": "parts",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 7",
+   "note": "The sender, kafka broker 1, which is also the controller, kafka broker 2, the flink jobmanager, which plans the job and keeps its checkpoints' list, the flink taskmanager, with three task slots and a python process per slot, the store, postgres, the dashboard, grafana, the schema registry, the object store, for checkpoints and savepoints, the serving store, clickhouse, the monitor, and the health board with its alert."
+  },
+  {
+   "milestone": 7,
+   "factor": "effort",
+   "name": "lines",
+   "label": "Lines of our own code",
+   "value": 1382,
+   "unit": "lines",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 7",
+   "note": "Counted in serving.py, monitor.py, batch_total.py, job.py, flink.py, store.py, kafka_tools.py, sender.py, schemas.py, registry.py, objectstore.py. Comments, docstrings and empty lines are left out; SQL in a string counts."
+  },
+  {
+   "milestone": 7,
+   "factor": "effort",
+   "name": "on_call",
+   "label": "Things on-call must check",
+   "value": 15,
+   "unit": "checks",
+   "kind": "measured",
+   "command": "uv run python -m scorecard measure --milestone 7",
+   "note": "Is every broker up? Does every partition have a leader, and two copies in sync? Is the Flink job RUNNING, and has it restarted? Is a checkpoint completed every five seconds, or are they failing? Is any task backpressured, on the Flink screen? How far behind the newest event is the watermark, and is a partition idle? How many late events and corrected clocks today, and why? Is the store up? Is a broker's disk full? How many messages are in the dead-letter queue, and why? Is the schema registry up? Is the object store up, and is there a savepoint before a deployment? Is the serving store up, and does it equal the store? Is the health board green? If the alert fired: what fell behind, and why? Does the nightly batch total equal the stream?"
   }
  ]
 }

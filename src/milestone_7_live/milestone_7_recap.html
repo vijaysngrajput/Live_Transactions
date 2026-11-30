@@ -1,0 +1,1357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milestone 7 recap: run it live</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f4ef; --surface: #fffdf9; --ink: #1d2327; --muted: #5c6670; --line: #d9d4c8;
+    --accent: #0f6b5c; --accent-ink: #ffffff; --accent-soft: #dcefe9;
+    --neg: #a23b2a; --neg-soft: #f6e1dc; --pos: #1f6f43; --pos-soft: #dff0e5;
+    --warn: #8a5a00; --warn-soft: #f7ebcf; --tag-bg: #ecebe4;
+    --shadow: 0 1px 2px rgba(29, 35, 39, .06), 0 6px 18px rgba(29, 35, 39, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #14181a; --surface: #1c2226; --ink: #e8e6e1; --muted: #9aa4ab; --line: #2e373c;
+      --accent: #5fc5b0; --accent-ink: #0d1f1c; --accent-soft: #1d3a35;
+      --neg: #e58a78; --neg-soft: #3a2420; --pos: #7fd0a0; --pos-soft: #1d3527;
+      --warn: #e2b85c; --warn-soft: #3a3019; --tag-bg: #262e33;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .page { max-width: 980px; margin: 0 auto; padding: 36px 24px 64px; }
+  .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0 0 8px; font: 600 38px/1.12 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
+  h2 { margin: 0 0 6px; font: 600 26px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; }
+  h3 { margin: 0 0 4px; font-size: 16px; }
+  p { margin: 0 0 12px; }
+  .lede { max-width: 62ch; color: var(--muted); font-size: 17px; }
+  .num { font-variant-numeric: tabular-nums; }
+  a { color: var(--accent); }
+  code { font: 13.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* Jump links */
+  .nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; margin: 22px -8px 0; padding: 10px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .nav a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 500; text-decoration: none; }
+  .nav a:hover, .nav a.on { border-color: var(--accent); }
+  .nav a.on { background: var(--accent); color: var(--accent-ink); }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  section { padding: 44px 0 6px; scroll-margin-top: 56px; }
+  .kicker { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+  /* Things slide up as they come into view. They are never hidden, so the page reads without JavaScript. */
+
+  /* The result of the milestone, in three numbers. No boxes: the numbers carry it. */
+  .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 28px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .results b { display: block; font: 600 46px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-variant-numeric: tabular-nums; }
+  .results .bad b { color: var(--neg); } .results .good b { color: var(--pos); }
+  .results > div > span { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .made { margin: 16px 0 0; color: var(--muted); font-size: 13.5px; }
+  .made b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  blockquote { margin: 14px 0 18px; padding: 14px 18px; border-left: 4px solid var(--accent); background: var(--surface); border-radius: 0 12px 12px 0; font: 500 18px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .card { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .card .a { display: block; margin: 4px 0 2px; font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card small { color: var(--muted); }
+
+  table.all th, table.all td { padding: 7px 9px; }
+  table.all td.r, table.all th.r { white-space: nowrap; }
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td.r, th.r { text-align: right; white-space: nowrap; }
+  tr.bad td { background: var(--neg-soft); }
+  tr.good td { background: var(--pos-soft); }
+  td.flag { font-weight: 600; }
+  tr.bad td.flag { color: var(--neg); }
+  td.factor, td.value { font-weight: 600; white-space: nowrap; }
+  td.note { color: var(--muted); font-size: 13.5px; }
+  .est { margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 11px; font-weight: 600; }
+
+  /* The pipeline, drawn twice: the same picture as the flow page, standing still */
+  .scene-title { margin: 18px 0 2px; font-size: 14px; font-weight: 600; }
+  .scene-title span { font-weight: 400; color: var(--muted); }
+  .scene { margin: 0; padding: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .scene.fault { border-color: var(--neg); } .scene.fixed { border-color: var(--pos); }
+  .scene svg { display: block; width: 100%; height: auto; font-family: inherit; }
+  .scene svg .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .later { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+  .orders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .orders figure { margin: 0; }
+  .orders figcaption { margin-top: 6px; font-size: 14px; }
+  .orders figcaption b { display: block; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  ul.plain { margin: 6px 0 0; padding-left: 18px; }
+
+  .versus { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .versus .bad { border-color: var(--neg); background: var(--neg-soft); }
+  .versus .good { border-color: var(--pos); background: var(--pos-soft); }
+  .versus .bad h3 { color: var(--neg); }
+  .versus .good h3 { color: var(--pos); }
+  .three { grid-template-columns: 1fr 1fr 1fr; }
+
+  pre { margin: 8px 0 0; padding: 12px 14px; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  ol.learned { margin: 12px 0 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 10px; }
+  ol.learned li { counter-increment: n; position: relative; padding: 12px 16px 12px 56px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  ol.learned li::before { content: counter(n); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  ol.learned b { display: block; }
+  ol.learned span { color: var(--muted); }
+
+  .words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .word { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .word b { color: var(--accent); }
+  .word span { display: block; font-size: 14px; }
+
+  details.quiz { margin-top: 10px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  details.quiz summary { cursor: pointer; font-weight: 600; }
+  details.quiz p { margin: 8px 0 0; color: var(--muted); }
+  details.quiz[open] { border-color: var(--accent); }
+
+  .wrong { margin-top: 14px; padding: 16px 20px; border: 1px solid var(--neg); border-radius: 12px; background: var(--neg-soft); }
+  .wrong b { display: block; color: var(--neg); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  .wrong span { font: 600 20px/1.35 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .btn { margin-top: 6px; padding: 7px 14px; font: inherit; font-weight: 500; color: var(--bg); background: var(--ink); border: 1px solid var(--ink); border-radius: 8px; cursor: pointer; }
+  .next { margin-top: 14px; padding: 18px 20px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; }
+  .foot { margin: 40px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 760px) {
+    .page { padding: 24px 16px 48px; }
+    h1 { font-size: 29px; } h2 { font-size: 22px; }
+    .results, .orders { grid-template-columns: minmax(0, 1fr); }
+    .versus, .words, .two, .three { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  small.note-line { display: block; margin-top: 3px; font-weight: 400; font-size: 12.5px; color: var(--muted); white-space: normal; }
+  td.word { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  td.word.good { color: var(--pos); } td.word.same { color: var(--muted); } td.word.bad { color: var(--neg); }
+  td.bad-text { color: var(--neg); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="eyebrow"><span data-k="headings.eyebrow">Milestone 7 of 7</span> · recap</p>
+    <h1>Run it live</h1>
+    <p class="lede">Milestone 6 counted every transaction, late or not, one event at a time, on a laptop, on a quiet day. You made it live: the spend alert, a serving store that scans many rows, a health board and an alert, a sale day, more partitions while it runs, and our own bug repaired by replaying the log. Then the whole scorecard, and the answer to the payments lead.</p>
+    <div class="results">
+      <div class="bad"><b class="num" id="r-before"></b><span>wallets wrong with our own bug, before the replay</span></div>
+      <div class="good"><b class="num" id="r-after"></b><span>wallets wrong after the replay, in both stores</span></div>
+      <div class="good"><b class="num" id="r-fresh"></b><span>seconds old in the middle, written to two stores</span></div>
+    </div>
+    <p class="made"><b data-k="numbers.notebooks"></b> lab notebooks · <b data-k="numbers.tests"></b> tests · <b data-k="numbers.drills"></b> drills · <b data-k="numbers.words"></b> new words · <b data-k="numbers.planted_cases_fixed"></b> planted cases fixed</p>
+  </header>
+
+  <nav class="nav" aria-label="Sections">
+    <a href="#asked">1. Was wrong</a>
+    <a href="#why">2. Why</a>
+    <a href="#built">3. Built</a>
+    <a href="#choose">4. The answer</a>
+    <a href="#runs">5. Every run</a>
+    <a href="#scorecard">6. What changed</a>
+    <a href="#learned">7. Learned</a>
+    <a href="#words">8. Words</a>
+    <a href="#quiz">9. Quiz</a>
+    <a href="#wrong">10. Still wrong</a>
+    <a href="#setup">Set up</a>
+  </nav>
+
+  <section id="asked">
+    <p class="kicker">1 · What was still wrong</p>
+    <h2>It ran on one laptop, and nobody watched it</h2>
+    <p><b>Why this milestone exists.</b> Milestone 6 ended with this line:</p>
+    <blockquote data-k="was_wrong"></blockquote>
+    <p>The payments lead still asks: <i data-k="question"></i> This milestone answers it for a live system: new questions, a person on call, a sale day, and a bug of our own.</p>
+  </section>
+
+  <section id="why">
+    <p class="kicker">2 · Why this milestone</p>
+    <h2 data-k="headings.problems">Four problems, played on the live job</h2>
+    <p>Each one is played on the live job, and each asks for one thing.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>The problem</th><th>Before the fix</th><th>What it asks for</th><th>The word</th><th>After</th></tr></thead>
+      <tbody id="problem-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="built">
+    <p class="kicker">3 · What you built</p>
+    <h2>The same pipeline, drawn twice</h2>
+    <p>The same Flink job, with the spend alert in it. Three new stages: a serving store beside the store, a health board with its alert over the job, and a nightly batch total under the log.</p>
+    <p class="scene-title">Where milestone 6 left it. <span>One Flink job, keyed state, a side output. Nobody watching.</span></p>
+    <figure class="scene fault" id="scene-before"></figure>
+    <p class="scene-title">Where this milestone leaves it. <span>Served, watched, checked every night, and repaired by replay.</span></p>
+    <figure class="scene fixed" id="scene-after"></figure>
+    <p class="later" id="strips"></p>
+    <p style="margin-top:14px"><b>The outcome.</b> Nothing lost or counted twice on a quiet day, in Postgres and in ClickHouse; one spend alert, as the answer key says; an alert that fires when the job falls behind and clears when it catches up; and our own bug repaired with proof. Open the <a href="milestone_7_flow.html">flow page</a> to watch each problem on milestone 6, and the live system.</p>
+  </section>
+
+  <section id="choose">
+    <p class="kicker">4 · The answer</p>
+    <h2>The payments lead's question, answered</h2>
+    <p><i data-k="question"></i></p>
+    <div class="table-wrap"><table><thead><tr><th>The question</th><th>The answer, measured</th></tr></thead><tbody id="answer-rows"></tbody></table></div>
+    <h3 style="margin-top:18px">The whole scorecard</h3>
+    <p>Seven milestones, the same questions at the end of each. Every value, with its note and command, is on <a href="../../scorecard/scorecard.html">the scorecard page</a>.</p>
+    <div class="table-wrap"><table class="all"><thead><tr id="all-head"><th>The question</th></tr></thead><tbody id="all-rows"></tbody></table></div>
+    <p class="later">≈ an estimate, from published prices: the scorecard page says which. Every other value was measured on this laptop.</p>
+  </section>
+
+  <section id="runs">
+    <p class="kicker">5 · Every run of the milestone</p>
+    <h2>The same stream, through the live job</h2>
+    <p>Each row is the whole stream, played once on the cluster, as the scorecard measured it.</p>
+    <div class="table-wrap"><table><thead><tr><th>The drill</th><th class="r">Result</th></tr></thead><tbody id="run-rows"></tbody></table></div>
+  </section>
+
+  <section id="scorecard">
+    <p class="kicker">6 · What changed</p>
+    <h2>What running it live changed, and what it cost</h2>
+    <p>Milestone 6 next to milestone 7, one plain question per line. Every measurement, with its command, is on <a href="../../scorecard/scorecard.html">the scorecard page</a>.</p>
+    <div class="table-wrap"><table><thead><tr><th>The question</th><th>Milestone 6</th><th>Milestone 7</th><th></th></tr></thead><tbody id="changed-rows"></tbody></table></div>
+  </section>
+
+  <section id="learned">
+    <p class="kicker">7 · What you learned</p>
+    <h2 data-k="headings.learned">Six things</h2>
+    <ol class="learned" id="learned-list"></ol>
+  </section>
+
+  <section id="words">
+    <p class="kicker">8 · New words</p>
+    <h2>Words you can now explain</h2>
+    <div class="words" id="word-list"></div>
+    <p style="margin-top:12px">Each word has an interview line in the project's <a href="../../GLOSSARY.md">glossary</a>.</p>
+  </section>
+
+  <section id="quiz">
+    <p class="kicker">9 · <span data-k="headings.quiz">Three questions</span></p>
+    <h2>What would you say?</h2>
+    <p>Answer in your head first. Then open the answer.</p>
+    <div id="quiz-list"></div>
+  </section>
+
+  <section id="wrong">
+    <p class="kicker">10 · What is still wrong</p>
+    <h2>Nothing, within this project</h2>
+    <p>Every problem of the brief has a part that answers it, and a measurement that proves it. What is left belongs to other projects.</p>
+    <div class="wrong"><b>Still wrong</b><span data-k="still_wrong"></span></div>
+    <div class="next"><b>Next:</b> <span data-k="next"></span></div>
+  </section>
+
+  <section id="setup">
+    <p class="kicker">Set up</p>
+    <h2>What this milestone needs</h2>
+    <p>Milestone 6's containers, the Flink cluster among them, and ClickHouse, the serving store.</p>
+    <h3 style="margin-top:14px">From the project folder</h3>
+    <pre>uv sync                               # makes the virtual environment
+docker compose --profile m7 up -d     # milestone 6's containers, and ClickHouse</pre>
+    <h3 style="margin-top:14px">From this milestone's folder</h3>
+    <pre>uv run python -m marigold_pipeline play                                     # a quiet day: the spend alert, the serving store
+uv run python -m marigold_pipeline play --drill the-job-falls-behind        # the alert fires, then clears
+uv run python -m marigold_pipeline play --drill sale-day                    # ten times the traffic, one hot merchant
+uv run python -m marigold_pipeline play --drill a-bug-that-doubles-refunds  # the bug, then the replay
+uv run python -m marigold_pipeline batch                                    # the nightly batch total
+uv run pytest                                                               # this milestone's tests</pre>
+    <p style="margin-top:10px">The boards are at <code>http://localhost:3050</code>, the Flink screen at <code>http://localhost:8081</code>. When you are done: <code>docker compose --profile m7 down</code>.</p>
+  </section>
+
+  <p class="foot">Every number on this page is written by <code>marigold_pipeline/flow_data.py</code> from the scorecard, where each was measured on the real cluster. A test checks that they still match. All data is fictional.</p>
+</div>
+
+<script type="application/json" id="page-data">
+{
+ "question": "How much money moved in the last minute, how old is that number, and can I trust it?",
+ "was_wrong": "It has only run on one laptop, on a quiet day and its drills. Nobody is told when it falls behind, and nobody has seen ten times the traffic or one merchant that takes most of it.",
+ "problems": [
+  {
+   "title": "A new question scans the raw events",
+   "before": "15.48 ms on 737,280 raw events, Postgres",
+   "need": "A serving store, built to scan",
+   "word": "Serving store, pre-added table",
+   "after": "2.44 ms, ClickHouse; the board's table: 0.23 ms, Postgres"
+  },
+  {
+   "title": "Nobody is told when it falls behind",
+   "before": "no board, no alert",
+   "need": "Watch, and alert with what to do",
+   "word": "Lag, freshness promise, alert",
+   "after": "the alert fired, then cleared"
+  },
+  {
+   "title": "Sale day",
+   "before": "never tried",
+   "need": "Find the hot key; know what partitions do",
+   "word": "Hot key, skew, capacity",
+   "after": "lost 0, counted twice 0"
+  },
+  {
+   "title": "Our own bug doubles refunds",
+   "before": "36 wallets wrong",
+   "need": "Repair with proof",
+   "word": "Replay, Lambda and Kappa",
+   "after": "0 wrong after the replay, in 13.6 s"
+  }
+ ],
+ "headline": {
+  "before": "36",
+  "after": "0",
+  "fresh": "0.74"
+ },
+ "answer": {
+  "how_much": "$133.66 in 12:59, the newest minute, every category added up; ClickHouse says the same",
+  "how_old": "0.74 s in the middle",
+  "trust": "lost 0, counted twice 0, wrong minute 0: equal to the answer key, in Postgres and in ClickHouse"
+ },
+ "runs": [
+  {
+   "what": "Lost",
+   "value": 0,
+   "unit": "transactions"
+  },
+  {
+   "what": "Counted twice",
+   "value": 0,
+   "unit": "transactions"
+  },
+  {
+   "what": "Wrong minute",
+   "value": 0,
+   "unit": "transactions"
+  },
+  {
+   "what": "Spend alerts raised",
+   "value": 1,
+   "unit": "alerts"
+  },
+  {
+   "what": "The nightly batch total, against the answer key",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions"
+  },
+  {
+   "what": "Sale day: ten times the traffic, one hot merchant",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions"
+  },
+  {
+   "what": "The job stopped twenty seconds while the phones send: the alert",
+   "value": "fired, then cleared",
+   "unit": ""
+  },
+  {
+   "what": "Three partitions become six, while it runs: wallets moved",
+   "value": 47,
+   "unit": "wallets"
+  },
+  {
+   "what": "With a backlog waiting, the job counts",
+   "value": 143,
+   "unit": "transactions per second"
+  },
+  {
+   "what": "Our own bug doubles refunds; replay the log through the fix",
+   "value": "wrong wallets 36, then 0",
+   "unit": "wallets"
+  },
+  {
+   "what": "Kill the TaskManager at 12:20",
+   "value": "lost 0, counted twice 0",
+   "unit": "transactions"
+  }
+ ],
+ "all_milestones": [
+  {
+   "milestone": 1,
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 1,
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 1,
+   "label": "Wrong minute",
+   "value": 5,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 1,
+   "label": "The middle value",
+   "value": 0.59,
+   "unit": "seconds",
+   "estimate": false
+  },
+  {
+   "milestone": 1,
+   "label": "Containers",
+   "value": 0,
+   "unit": "containers",
+   "estimate": false
+  },
+  {
+   "milestone": 1,
+   "label": "Memory",
+   "value": 46,
+   "unit": "MB",
+   "estimate": false
+  },
+  {
+   "milestone": 1,
+   "label": "In a cloud, per month",
+   "value": 3.07,
+   "unit": "US dollars",
+   "estimate": true
+  },
+  {
+   "milestone": 1,
+   "label": "Lines of our own code",
+   "value": 228,
+   "unit": "lines",
+   "estimate": false
+  },
+  {
+   "milestone": 1,
+   "label": "Things on-call must check",
+   "value": 3,
+   "unit": "checks",
+   "estimate": false
+  },
+  {
+   "milestone": 2,
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 2,
+   "label": "Counted twice",
+   "value": 1,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 2,
+   "label": "Wrong minute",
+   "value": 5,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 2,
+   "label": "The middle value",
+   "value": 0.68,
+   "unit": "seconds",
+   "estimate": false
+  },
+  {
+   "milestone": 2,
+   "label": "Containers",
+   "value": 4,
+   "unit": "containers",
+   "estimate": false
+  },
+  {
+   "milestone": 2,
+   "label": "Memory",
+   "value": 1479,
+   "unit": "MB",
+   "estimate": false
+  },
+  {
+   "milestone": 2,
+   "label": "In a cloud, per month",
+   "value": 42.92,
+   "unit": "US dollars",
+   "estimate": true
+  },
+  {
+   "milestone": 2,
+   "label": "Lines of our own code",
+   "value": 319,
+   "unit": "lines",
+   "estimate": false
+  },
+  {
+   "milestone": 2,
+   "label": "Things on-call must check",
+   "value": 6,
+   "unit": "checks",
+   "estimate": false
+  },
+  {
+   "milestone": 3,
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 3,
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 3,
+   "label": "Wrong minute",
+   "value": 5,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 3,
+   "label": "The middle value",
+   "value": 0.67,
+   "unit": "seconds",
+   "estimate": false
+  },
+  {
+   "milestone": 3,
+   "label": "Containers",
+   "value": 4,
+   "unit": "containers",
+   "estimate": false
+  },
+  {
+   "milestone": 3,
+   "label": "Memory",
+   "value": 1504,
+   "unit": "MB",
+   "estimate": false
+  },
+  {
+   "milestone": 3,
+   "label": "In a cloud, per month",
+   "value": 42.92,
+   "unit": "US dollars",
+   "estimate": true
+  },
+  {
+   "milestone": 3,
+   "label": "Lines of our own code",
+   "value": 472,
+   "unit": "lines",
+   "estimate": false
+  },
+  {
+   "milestone": 3,
+   "label": "Things on-call must check",
+   "value": 7,
+   "unit": "checks",
+   "estimate": false
+  },
+  {
+   "milestone": 4,
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 4,
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 4,
+   "label": "Wrong minute",
+   "value": 5,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 4,
+   "label": "The middle value",
+   "value": 0.7,
+   "unit": "seconds",
+   "estimate": false
+  },
+  {
+   "milestone": 4,
+   "label": "Containers",
+   "value": 5,
+   "unit": "containers",
+   "estimate": false
+  },
+  {
+   "milestone": 4,
+   "label": "Memory",
+   "value": 1880,
+   "unit": "MB",
+   "estimate": false
+  },
+  {
+   "milestone": 4,
+   "label": "In a cloud, per month",
+   "value": 42.92,
+   "unit": "US dollars",
+   "estimate": true
+  },
+  {
+   "milestone": 4,
+   "label": "Lines of our own code",
+   "value": 586,
+   "unit": "lines",
+   "estimate": false
+  },
+  {
+   "milestone": 4,
+   "label": "Things on-call must check",
+   "value": 8,
+   "unit": "checks",
+   "estimate": false
+  },
+  {
+   "milestone": 5,
+   "label": "Lost",
+   "value": 4,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 5,
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 5,
+   "label": "Wrong minute",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 5,
+   "label": "The middle value",
+   "value": 2.48,
+   "unit": "seconds",
+   "estimate": false
+  },
+  {
+   "milestone": 5,
+   "label": "Containers",
+   "value": 6,
+   "unit": "containers",
+   "estimate": false
+  },
+  {
+   "milestone": 5,
+   "label": "Memory",
+   "value": 3433,
+   "unit": "MB",
+   "estimate": false
+  },
+  {
+   "milestone": 5,
+   "label": "In a cloud, per month",
+   "value": 85.85,
+   "unit": "US dollars",
+   "estimate": true
+  },
+  {
+   "milestone": 5,
+   "label": "Lines of our own code",
+   "value": 632,
+   "unit": "lines",
+   "estimate": false
+  },
+  {
+   "milestone": 5,
+   "label": "Things on-call must check",
+   "value": 11,
+   "unit": "checks",
+   "estimate": false
+  },
+  {
+   "milestone": 6,
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 6,
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 6,
+   "label": "Wrong minute",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 6,
+   "label": "The middle value",
+   "value": 0.72,
+   "unit": "seconds",
+   "estimate": false
+  },
+  {
+   "milestone": 6,
+   "label": "Containers",
+   "value": 8,
+   "unit": "containers",
+   "estimate": false
+  },
+  {
+   "milestone": 6,
+   "label": "Memory",
+   "value": 3451,
+   "unit": "MB",
+   "estimate": false
+  },
+  {
+   "milestone": 6,
+   "label": "In a cloud, per month",
+   "value": 134.9,
+   "unit": "US dollars",
+   "estimate": true
+  },
+  {
+   "milestone": 6,
+   "label": "Lines of our own code",
+   "value": 945,
+   "unit": "lines",
+   "estimate": false
+  },
+  {
+   "milestone": 6,
+   "label": "Things on-call must check",
+   "value": 12,
+   "unit": "checks",
+   "estimate": false
+  },
+  {
+   "milestone": 7,
+   "label": "Lost",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 7,
+   "label": "Counted twice",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 7,
+   "label": "Wrong minute",
+   "value": 0,
+   "unit": "transactions",
+   "estimate": false
+  },
+  {
+   "milestone": 7,
+   "label": "The middle value",
+   "value": 0.74,
+   "unit": "seconds",
+   "estimate": false
+  },
+  {
+   "milestone": 7,
+   "label": "Containers",
+   "value": 9,
+   "unit": "containers",
+   "estimate": false
+  },
+  {
+   "milestone": 7,
+   "label": "Memory",
+   "value": 4849,
+   "unit": "MB",
+   "estimate": false
+  },
+  {
+   "milestone": 7,
+   "label": "In a cloud, per month",
+   "value": 183.96,
+   "unit": "US dollars",
+   "estimate": true
+  },
+  {
+   "milestone": 7,
+   "label": "Lines of our own code",
+   "value": 1382,
+   "unit": "lines",
+   "estimate": false
+  },
+  {
+   "milestone": 7,
+   "label": "Things on-call must check",
+   "value": 15,
+   "unit": "checks",
+   "estimate": false
+  }
+ ],
+ "trigger": "",
+ "flink": {
+  "lateness_words": "two hours",
+  "checkpoint_words": "five seconds",
+  "slots": 3
+ },
+ "scene_text": {
+  "before": {
+   "aria": "Milestone 6's pipeline: the Flink job, keyed state, a side output, checkpoints, the store",
+   "note": "a watermark per partition",
+   "bad": false,
+   "sender": "send, Avro v2",
+   "reader": [
+    "1 decode, clock",
+    "2 wallet: keyed",
+    "3 minute: keyed"
+   ],
+   "store": "Postgres: totals"
+  },
+  "after": {
+   "aria": "The live pipeline: the Flink job with the spend alert, Postgres and ClickHouse, the health board and its alert, and the nightly batch total",
+   "note": "served, watched, repaired",
+   "bad": false,
+   "sender": "send, Avro v2",
+   "reader": [
+    "1 decode, clock",
+    "2 wallet: alert",
+    "3 minute: keyed"
+   ],
+   "store": "Postgres + ClickHouse"
+  }
+ },
+ "before": {
+  "phones": "sender: Avro, a registered schema",
+  "transport": "Kafka, and a dead-letter queue",
+  "processor": "one Flink job",
+  "store": "Postgres: totals, late events",
+  "dashboard": "Grafana"
+ },
+ "after": {
+  "phones": "sender: Avro, a registered schema",
+  "transport": "Kafka, and a dead-letter queue",
+  "processor": "one Flink job, and the spend alert",
+  "store": "Postgres, and ClickHouse to serve",
+  "dashboard": "Grafana: money, and the pipeline's health"
+ },
+ "strips": [],
+ "changed": [
+  {
+   "ask": "On a quiet day, lost and counted twice",
+   "before": "lost 0, twice 0",
+   "after": "lost 0, twice 0",
+   "verdict": {
+    "word": "the same",
+    "tone": "same"
+   },
+   "problem": "Correct on one store.",
+   "fix": "Correct on Postgres and on ClickHouse."
+  },
+  {
+   "ask": "Spend alerts against the answer key",
+   "before": "not built",
+   "after": "equal",
+   "verdict": {
+    "word": "better",
+    "tone": "good"
+   },
+   "problem": "The risk team's output did not exist.",
+   "fix": "W058 only, at the moment the key says."
+  },
+  {
+   "ask": "A minute added up from the raw events",
+   "before": "15.48 ms, Postgres",
+   "after": "2.44 ms, ClickHouse",
+   "verdict": {
+    "word": "better",
+    "tone": "good"
+   },
+   "problem": "737,280 raw events, on the store the job writes to.",
+   "fix": "A serving store built to scan many rows."
+  },
+  {
+   "ask": "The board's read: the pre-added table",
+   "before": "0.23 ms, Postgres",
+   "after": "0.23 ms, Postgres",
+   "verdict": {
+    "word": "the same",
+    "tone": "same"
+   },
+   "problem": "394 rows: small.",
+   "fix": "Postgres stays the board's store: ClickHouse takes 1.72 ms for so few rows."
+  },
+  {
+   "ask": "Who is told when it falls behind?",
+   "before": "nobody",
+   "after": "the health board and its alert",
+   "verdict": {
+    "word": "better",
+    "tone": "good"
+   },
+   "problem": "No board of the pipeline itself.",
+   "fix": "Lag, how far behind and how fresh, every 2 seconds; an alert past 60 seconds behind or 10 seconds stale."
+  },
+  {
+   "ask": "How old is the number?",
+   "before": "half within 0.72 s",
+   "after": "half within 0.74 s",
+   "verdict": {
+    "word": "worse: the price",
+    "tone": "bad"
+   },
+   "problem": "One store written per payment.",
+   "fix": "Two stores written per payment."
+  },
+  {
+   "ask": "A backlog: how fast is it counted?",
+   "before": "221 a second",
+   "after": "143 a second",
+   "verdict": {
+    "word": "worse: the price",
+    "tone": "bad"
+   },
+   "problem": "One store.",
+   "fix": "Two stores."
+  },
+  {
+   "ask": "What does it run?",
+   "before": "8 containers, 3,451 MB",
+   "after": "9 containers, 4,849 MB",
+   "verdict": {
+    "word": "worse: the price",
+    "tone": "bad"
+   },
+   "problem": "The cluster, the stores, the board.",
+   "fix": "And ClickHouse."
+  },
+  {
+   "ask": "What must the person on call check?",
+   "before": "12 things",
+   "after": "15 things",
+   "verdict": {
+    "word": "worse: the price",
+    "tone": "bad"
+   },
+   "problem": "The job, its checkpoints, its watermarks.",
+   "fix": "Also the serving store, the health board, and the nightly batch."
+  },
+  {
+   "ask": "How much code of our own?",
+   "before": "945 lines",
+   "after": "1382 lines",
+   "verdict": {
+    "word": "worse: the price",
+    "tone": "bad"
+   },
+   "problem": "The job and its cluster.",
+   "fix": "The serving store, the monitor, the alert check, the batch total."
+  }
+ ],
+ "learned": [
+  {
+   "title": "A dashboard reads a pre-added table.",
+   "text": "Never the raw events. The job keeps the table added up; the board asks it one small question."
+  },
+  {
+   "title": "Freshness is a promise, with a number, and someone watches it.",
+   "text": "Lag and how far behind, on a board, and an alert that says what fell behind and what to do."
+  },
+  {
+   "title": "A hot key is found in the work of each copy, not in the partitions.",
+   "text": "The wallet keeps the partitions even; the sale's minutes of one category are a few keys, and each one takes nearly all of its minute's work, on its own copy."
+  },
+  {
+   "title": "Adding partitions moves keys.",
+   "text": "A wallet's next messages go to a new partition, and its order is kept only within each."
+  },
+  {
+   "title": "A bug is repaired by replaying the log through the fixed code.",
+   "text": "Every write sets a total, so the replay overwrites every wrong row, and the result is held against the key."
+  },
+  {
+   "title": "A second, slower path is a check, at a price.",
+   "text": "The nightly batch total uses its own code; when it and the stream disagree, one is wrong."
+  }
+ ],
+ "words": [
+  {
+   "term": "Serving store",
+   "meaning": "A store built for reads that scan many rows, kept by the same job beside the store of record. Here, ClickHouse."
+  },
+  {
+   "term": "Pre-added table",
+   "meaning": "A small table the job keeps added up as events arrive, so a read never adds up the raw events."
+  },
+  {
+   "term": "Freshness promise",
+   "meaning": "How old the newest number on the board may be, said as a number, and watched. Here: under ten seconds, with an alert past it."
+  },
+  {
+   "term": "Lag",
+   "meaning": "How far the job is behind what has been sent: in messages, or in seconds of the stream."
+  },
+  {
+   "term": "Alert",
+   "meaning": "A message to a person when a number crosses its line, with what fell behind and what to do."
+  },
+  {
+   "term": "Hot key",
+   "meaning": "One key that takes most of the traffic, so one parallel copy does most of the work."
+  },
+  {
+   "term": "Skew",
+   "meaning": "Work spread unevenly between the parallel copies, because the keys are."
+  },
+  {
+   "term": "Replay",
+   "meaning": "Reading the log again from the start, through fixed code, to rebuild the results."
+  },
+  {
+   "term": "Backfill",
+   "meaning": "Running the pipeline over events from the past, to fill in results that were missing or wrong."
+  },
+  {
+   "term": "Lambda and Kappa",
+   "meaning": "Lambda: a fast stream and a slow batch path, side by side. Kappa: one stream path, replayed to repair."
+  },
+  {
+   "term": "Capacity",
+   "meaning": "How much the pipeline can take before it falls behind, measured, and what more of it would cost."
+  }
+ ],
+ "quiz": [
+  {
+   "question": "Two hundred people open the dashboard at once on a sale day. What should each of them read?",
+   "answer": "A small pre-added table, kept up to date by the job. Never the raw events: adding them up again for every reader is slow, and slower each day as they grow. The measurements on this page put the two side by side, in Postgres and in ClickHouse: ClickHouse scans the raw events far faster, and Postgres reads the small table faster."
+  },
+  {
+   "question": "The dashboard shows a number. How do you know it is not old?",
+   "answer": "You watch it: a monitor measures how far the job is behind the newest message, in the stream's own time, and an alert fires past a minute, with what fell behind and what to do. A quiet minute at night stops both clocks, so it does not fire."
+  },
+  {
+   "question": "A release counted every refund twice for a day. How do you repair it, and prove it?",
+   "answer": "Fix the code. Start the fixed job with no checkpoint, so it reads the whole log again from the start. Each write sets a total, so every wrong row is written again with the right value. Then hold the result against the answer key, and against the nightly batch total, which never had the bug."
+  }
+ ],
+ "still_wrong": "Nothing, within this project. A warehouse and its models, data quality gates on the batch side, and belong to other projects, named in the README; the same pipeline on Kinesis is this project's comparison page, after milestone 7.",
+ "next": "the comparison page: the same pipeline on Kinesis, on a local emulator, side by side with Kafka.",
+ "numbers": {
+  "notebooks": 6,
+  "tests": 20,
+  "drills": 5,
+  "planted_cases_fixed": 3,
+  "words": 11
+ },
+ "headings": {
+  "eyebrow": "Milestone 7 of 7",
+  "problems": "Four problems, played on the live job",
+  "learned": "Six things",
+  "quiz": "Three questions"
+ }
+}
+</script>
+<script>
+(function () {
+  'use strict';
+  var DATA = JSON.parse(document.getElementById('page-data').textContent);
+  function get(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, DATA); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function $(id) { return document.getElementById(id); }
+
+  // Fill every number from the data.
+  document.querySelectorAll('[data-k]').forEach(function (node) { node.textContent = get(node.dataset.k); });
+  var fmt = function (n) { return n.toLocaleString('en-US'); };
+  $('r-before').textContent = DATA.headline.before;
+  $('r-after').textContent = DATA.headline.after;
+  $('r-fresh').textContent = DATA.headline.fresh;
+  $('strips').textContent = DATA.strips.length ? 'Not built yet: ' + DATA.strips.join(', ').toLowerCase() + '.' : 'Every part of the pipeline is built and lit.';
+  [['How much money moved in the last minute?', DATA.answer.how_much], ['How old is that number?', DATA.answer.how_old], ['Can I trust it?', DATA.answer.trust]].forEach(function (a) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, a[0]));
+    tr.appendChild(el('td', 'flag', a[1]));
+    $('answer-rows').appendChild(tr);
+  });
+  var milestones = [], questions = [], cell = {};
+  DATA.all_milestones.forEach(function (r) {
+    if (milestones.indexOf(r.milestone) === -1) milestones.push(r.milestone);
+    var q = r.label + ' (' + r.unit + ')';
+    if (questions.indexOf(q) === -1) questions.push(q);
+    cell[q + '|' + r.milestone] = (r.estimate ? '≈ ' : '') + (typeof r.value === 'number' ? fmt(r.value) : String(r.value));
+  });
+  milestones.sort(function (a, b) { return a - b; }).forEach(function (m) { $('all-head').appendChild(el('th', 'r', 'M' + m)); });
+  questions.forEach(function (q) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, q));
+    milestones.forEach(function (m) { tr.appendChild(el('td', 'r', cell[q + '|' + m] || '')); });
+    $('all-rows').appendChild(tr);
+  });
+  DATA.problems.forEach(function (p) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, p.title));
+    tr.appendChild(el('td', 'flag bad-text', p.before));
+    tr.appendChild(el('td', null, p.need));
+    tr.appendChild(el('td', null, p.word));
+    tr.appendChild(el('td', 'flag', p.after));
+    $('problem-rows').appendChild(tr);
+  });
+
+  DATA.changed.forEach(function (line) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, line.ask));
+    var was = el('td', null, line.before);
+    was.appendChild(el('small', 'note-line', line.problem));
+    tr.appendChild(was);
+    var now = el('td', 'value', line.after);
+    now.appendChild(el('small', 'note-line', line.fix));
+    tr.appendChild(now);
+    tr.appendChild(el('td', 'word ' + line.verdict.tone, line.verdict.word));
+    $('changed-rows').appendChild(tr);
+  });
+
+  // The pipeline as a drawing: phones, script 1, the log, the readers, the store.
+  var NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs, text) {
+    var node = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function label(g, x, y, words, fill, more) {
+    var attrs = { x: x, y: y, fill: fill || 'var(--muted)', 'font-size': 12, 'text-anchor': 'middle' };
+    Object.keys(more || {}).forEach(function (k) { attrs[k] = more[k]; });
+    g.appendChild(svg('text', attrs, words));
+  }
+  function script(g, cx, cy, w, tag, name, lines) {
+    var h = 28 + lines.length * 16, x = cx - w / 2, y = cy - h / 2;
+    g.appendChild(svg('rect', { x: x, y: y, width: w, height: h, rx: 7, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2 }));
+    g.appendChild(svg('path', { d: 'M' + x + ' ' + (y + 20) + 'V' + (y + 7) + 'a7 7 0 0 1 7 -7H' + (x + w - 7) + 'a7 7 0 0 1 7 7V' + (y + 20) + 'Z', fill: 'var(--ink)' }));
+    label(g, cx, y + 14, name, 'var(--surface)', { 'class': 'mono', 'font-weight': 600, 'font-size': 11.5 });
+    lines.forEach(function (line, i) { label(g, x + 9, y + 35 + i * 16, line, 'var(--muted)', { 'class': 'mono', 'text-anchor': 'start', 'font-size': 11.5 }); });
+    label(g, cx, y - 7, tag, 'var(--muted)', { 'font-weight': 600, 'font-size': 11 });
+  }
+  function tape(g, x, y, cells) {
+    for (var i = 0; i < cells; i++) g.appendChild(svg('rect', { x: x + i * 15 + 1.5, y: y - 12, width: 12, height: 24, rx: 3, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.2 }));
+    g.appendChild(svg('path', { d: 'M' + (x + cells * 15) + ' ' + (y + 16) + 'l-6 11h12Z', fill: 'var(--accent)' }));
+  }
+  var SCENE_TEXT = DATA.scene_text;
+  function scene(target, kafka, parts) {
+    parts = parts || [];
+    var T = SCENE_TEXT[kafka ? 'after' : 'before'], has = function (p) { return parts.indexOf(p) !== -1; };
+    var reg = has('registry'), gated = has('dlq'), once = has('ids') || has('state'), lanes = [50, 150, 250], mid = 150;
+    // The columns, left to right. Every stage a milestone adds pushes the next ones to the right.
+    var x = { sender: 120 }, at = 196;
+    if (reg) { x.avro = at + 30; at += 64; }
+    x.kafka = at + 8; at = x.kafka + 216;
+    if (gated) { x.gate = at + 54; at += 100; }
+    x.reader = at + 100; at += 200;
+    if (once) { x.once = at + 58; at += 120; }
+    x.store = at + 46;
+    var width = at + (has('serving') || has('health') ? 140 : 100), top = reg ? -132 : -14, H = 312 + (gated ? 74 : 0);
+    var g = svg('svg', { viewBox: '0 ' + top + ' ' + width + ' ' + (H - top), role: 'img', 'aria-label': T.aria });
+    var line = function (d, colour, dash) { g.appendChild(svg('path', { d: d, stroke: colour || 'var(--line)', 'stroke-width': dash ? 1.5 : 2, fill: 'none', 'stroke-dasharray': dash ? '5 4' : 'none' })); };
+    [-54, -18, 18, 54].forEach(function (dy) {
+      line('M44 ' + (mid + dy) + 'L' + (x.sender - 74) + ' ' + mid);
+      g.appendChild(svg('rect', { x: 22, y: mid + dy - 14, width: 16, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
+    });
+    var out = reg ? x.avro + 28 : x.sender + 74;
+    if (reg) line('M' + (x.sender + 74) + ' ' + mid + 'H' + (x.avro - 28));
+    g.appendChild(svg('rect', { x: x.kafka, y: 16, width: 216, height: 276, rx: 12, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+    label(g, x.kafka + 108, 10, 'Kafka · topic: transactions', 'var(--accent)', { 'font-weight': 600 });
+    label(g, x.kafka + 108, 306, T.note, T.bad ? 'var(--neg)' : 'var(--accent)', { 'font-weight': 600 });
+    var readerIn = x.reader - 82, readerOut = x.reader + 82, storeIn = x.store - 22;
+    if (gated) {                                           // the dead-letter queue, under the gates
+      line('M' + x.gate + ' ' + lanes[0] + 'V318', 'var(--warn)', true);
+      for (var c = 0; c < 6; c++) g.appendChild(svg('rect', { x: x.gate - 43 + c * 15, y: 320, width: 12, height: 22, rx: 3, fill: 'var(--bg)', stroke: 'var(--warn)', 'stroke-width': 1.4 }));
+      label(g, x.gate, 360, 'DEAD-LETTER QUEUE', 'var(--warn)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, x.gate, 375, 'what can never be counted, with its reason', 'var(--muted)', { 'font-size': 11 });
+    }
+    if (has('ids')) {                                      // COUNT ONCE: a new id is counted, a known id is skipped
+      g.appendChild(svg('rect', { x: x.once - 55, y: 6, width: 110, height: 288, rx: 10, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      g.appendChild(svg('path', { d: 'M' + (x.once - 55) + ' 28V16a10 10 0 0 1 10 -10H' + (x.once + 45) + 'a10 10 0 0 1 10 10V28Z', fill: 'var(--accent)' }));
+      label(g, x.once, 21, 'COUNT ONCE', 'var(--surface)', { 'font-weight': 700, 'font-size': 11 });
+      label(g, x.once, 48, 'ids counted', 'var(--muted)', { 'font-weight': 600, 'font-size': 11 });
+      for (var r = 0; r < 6; r++) g.appendChild(svg('rect', { x: x.once - 42, y: 60 + r * 22, width: 84, height: 16, rx: 3, fill: 'var(--bg)', stroke: 'var(--line)', 'stroke-width': 1 }));
+      label(g, x.once, 214, 'new id: count it', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, x.once, 230, 'seen id: skip it', 'var(--warn)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, x.once, 262, 'the id and the money:', 'var(--muted)', { 'font-size': 10 });
+      label(g, x.once, 276, 'one transaction', 'var(--muted)', { 'font-size': 10 });
+      line('M' + (x.once + 55) + ' ' + mid + 'H' + storeIn);
+    }
+
+    if (has('spark')) {                                    // one Spark job around the gates and the workers
+      var fx = x.gate - 62, fw = x.reader + 92 - fx;
+      g.insertBefore(svg('rect', { x: fx, y: -24, width: fw, height: 324, rx: 12, fill: 'var(--bg)', stroke: 'var(--accent)', 'stroke-width': 2.2 }), g.firstChild.nextSibling);
+      g.appendChild(svg('path', { d: 'M' + fx + ' -4V-12a12 12 0 0 1 12 -12H' + (fx + fw - 12) + 'a12 12 0 0 1 12 12V-4Z', fill: 'var(--accent)' }));
+      label(g, fx + 12, -10, 'SPARK JOB · a micro-batch every ' + DATA.trigger, 'var(--surface)', { 'text-anchor': 'start', 'font-weight': 700, 'font-size': 11 });
+    }
+    if (has('flink')) {                                    // one Flink job around the gates and the slots
+      var gx2 = x.gate - 62, gw2 = x.reader + 92 - gx2;
+      g.insertBefore(svg('rect', { x: gx2, y: -24, width: gw2, height: 324, rx: 12, fill: 'var(--bg)', stroke: 'var(--accent)', 'stroke-width': 2.2 }), g.firstChild.nextSibling);
+      g.appendChild(svg('path', { d: 'M' + gx2 + ' -4V-12a12 12 0 0 1 12 -12H' + (gx2 + gw2 - 12) + 'a12 12 0 0 1 12 12V-4Z', fill: 'var(--accent)' }));
+      label(g, gx2 + 12, -10, 'FLINK JOB · one event at a time', 'var(--surface)', { 'text-anchor': 'start', 'font-weight': 700, 'font-size': 11 });
+    }
+    if (has('side')) {                                     // the side output: late events kept, corrected clocks
+      line('M' + x.reader + ' 294V318', 'var(--accent)', true);
+      g.appendChild(svg('rect', { x: x.reader - 62, y: 320, width: 124, height: 24, rx: 6, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      label(g, x.reader, 336, 'late kept · re-timed', 'var(--accent)', { 'font-weight': 700, 'font-size': 11 });
+      label(g, x.reader, 360, 'SIDE OUTPUT', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+    }
+    if (has('state')) {                                    // what the job remembers, and where it saves it
+      g.appendChild(svg('rect', { x: x.once - 55, y: 6, width: 110, height: 288, rx: 10, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      g.appendChild(svg('path', { d: 'M' + (x.once - 55) + ' 28V16a10 10 0 0 1 10 -10H' + (x.once + 45) + 'a10 10 0 0 1 10 10V28Z', fill: 'var(--accent)' }));
+      label(g, x.once, 21, has('flink') ? 'KEYED STATE' : 'STATE · in the job', 'var(--surface)', { 'font-weight': 700, 'font-size': 11 });
+      label(g, x.once, 48, has('flink') ? 'ids, per wallet' : 'ids it has seen', 'var(--muted)', { 'font-weight': 600, 'font-size': 11 });
+      for (var r2 = 0; r2 < 5; r2++) g.appendChild(svg('rect', { x: x.once - 42, y: 60 + r2 * 22, width: 84, height: 16, rx: 3, fill: 'var(--bg)', stroke: 'var(--line)', 'stroke-width': 1 }));
+      label(g, x.once, 192, has('flink') ? 'a balance, a hold' : 'and the sums so far', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, x.once, 226, has('flink') ? 'ids, minutes: kept' : 'ids, minutes past the', 'var(--muted)', { 'font-size': 10.5 });
+      label(g, x.once, 240, has('flink') ? 'for ' + DATA.flink.lateness_words : 'watermark: forgotten', 'var(--muted)', { 'font-size': 10.5 });
+      line('M' + (x.once + 55) + ' ' + mid + 'H' + storeIn);
+      if (has('checkpoint')) {
+        line('M' + x.once + ' 294V318', 'var(--accent)', true);
+        g.appendChild(svg('path', { d: 'M' + (x.once - 30) + ' 322H' + (x.once + 30) + 'L' + (x.once + 22) + ' 352H' + (x.once - 22) + 'Z', fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+        g.appendChild(svg('ellipse', { cx: x.once, cy: 322, rx: 30, ry: 5, fill: 'var(--accent)', stroke: 'var(--accent)', 'stroke-width': 1.5 }));
+        label(g, x.once, 344, 'S3', 'var(--accent)', { 'font-weight': 700, 'font-size': 11 });
+        label(g, x.once, 368, 'CHECKPOINT · object store', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+        label(g, x.once, 382, has('flink') ? 'offsets and state, every ' + DATA.flink.checkpoint_words : 'offsets and state, every batch', 'var(--muted)', { 'font-size': 11 });
+      }
+    }
+    lanes.forEach(function (y, i) {
+      line('M' + out + ' ' + mid + 'L' + (x.kafka + 8) + ' ' + y);
+      line('M' + (x.kafka + 214) + ' ' + y + 'H' + readerIn);
+      line(once ? 'M' + readerOut + ' ' + y + 'H' + (x.once - 55) : 'M' + readerOut + ' ' + y + 'L' + storeIn + ' ' + mid);
+      tape(g, x.kafka + 18, y, 12);
+      label(g, x.kafka + 20, y - 18, 'partition ' + i, 'var(--muted)', { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
+      if (gated) {                                         // a gate in front of each reader
+        g.appendChild(svg('path', { d: 'M' + (x.gate - 22) + ' ' + (y - 20) + 'H' + (x.gate + 22) + 'V' + (y + 2) + 'Q' + (x.gate + 22) + ' ' + (y + 16) + ' ' + x.gate + ' ' + (y + 24) + 'Q' + (x.gate - 22) + ' ' + (y + 16) + ' ' + (x.gate - 22) + ' ' + (y + 2) + 'Z', fill: 'var(--surface)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+        label(g, x.gate, y + 6, '✓', 'var(--accent)', { 'font-weight': 700, 'font-size': 16 });
+      }
+      script(g, x.reader, y, 164, (has('flink') ? 'SLOT ' : has('spark') ? 'WORKER ' : 'READER ') + (i + 1), has('spark') || has('flink') ? 'task' : 'reader.py', T.reader);
+    });
+    if (gated) label(g, x.gate, lanes[0] - 34, has('flink') ? 'DECODE + CLOCK' : has('spark') ? 'CONTRACT + CLOCK' : reg ? 'DECODE + CONTRACT' : 'CHECK', 'var(--accent)', { 'font-weight': 700, 'font-size': 11 });
+    script(g, x.sender, mid, 148, 'SCRIPT 1', 'sender.py', [T.sender]);
+    if (reg) {                                             // the Avro encoder, and the schema registry service
+      g.appendChild(svg('rect', { x: x.avro - 28, y: mid - 24, width: 56, height: 48, rx: 7, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      label(g, x.avro, mid - 30, 'AVRO', 'var(--accent)', { 'font-weight': 700, 'font-size': 11 });
+      ['0', '2', '', ''].forEach(function (v, i) {
+        g.appendChild(svg('rect', { x: x.avro - 23 + i * 12, y: mid - 12, width: 10, height: 16, rx: 2, fill: 'var(--bg)', stroke: i < 2 ? 'var(--accent)' : 'var(--muted)', 'stroke-width': 1.2 }));
+        if (v) label(g, x.avro - 18 + i * 12, mid + 1, v, 'var(--accent)', { 'class': 'mono', 'font-weight': 700, 'font-size': 10 });
+      });
+      label(g, x.avro, mid + 18, 'id 2, values', 'var(--muted)', { 'font-size': 9.5 });
+      var rw = 290, rx = x.kafka + 108 - rw / 2, ry = -120, rh = 92;
+      line('M' + (x.sender - 50) + ' ' + (mid - 26) + 'V' + (ry + rh / 2) + 'H' + rx, 'var(--accent)', true);
+      line('M' + (rx + rw) + ' ' + (ry + rh / 2) + 'H' + x.gate + 'V' + (lanes[0] - 48), 'var(--accent)', true);
+      label(g, x.sender - 44, -10, '1 the sender registers', 'var(--muted)', { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
+      label(g, x.sender - 44, 4, 'a version, before it sends', 'var(--muted)', { 'text-anchor': 'start', 'font-size': 11 });
+      label(g, x.gate + 8, ry + rh / 2 + 20, has('flink') ? '2 the job fetches it by id,' : has('spark') ? '2 the job was built with v2,' : '2 the readers fetch it by id,', 'var(--muted)', { 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
+      label(g, x.gate + 8, ry + rh / 2 + 34, has('flink') ? 'once, then keeps it' : has('spark') ? 'written into it' : 'once, then keep it', 'var(--muted)', { 'text-anchor': 'start', 'font-size': 11 });
+      g.appendChild(svg('rect', { x: rx, y: ry, width: rw, height: rh, rx: 9, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2.2 }));
+      g.appendChild(svg('path', { d: 'M' + rx + ' ' + (ry + 22) + 'V' + (ry + 9) + 'a9 9 0 0 1 9 -9H' + (rx + rw - 9) + 'a9 9 0 0 1 9 9V' + (ry + 22) + 'Z', fill: 'var(--accent)' }));
+      label(g, rx + rw / 2, ry + 15, 'SCHEMA REGISTRY · a service', 'var(--surface)', { 'font-weight': 700, 'font-size': 11 });
+      for (var u = 0; u < 3; u++) g.appendChild(svg('rect', { x: rx + 12, y: ry + 32 + u * 13, width: 30, height: 10, rx: 2, fill: 'var(--bg)', stroke: 'var(--accent)', 'stroke-width': 1.4 }));
+      label(g, rx + 54, ry + 42, 'subject  transactions-value', 'var(--ink)', { 'class': 'mono', 'text-anchor': 'start', 'font-weight': 600, 'font-size': 11 });
+      [['v1 ✓', 'var(--pos)'], ['v2 ✓', 'var(--pos)'], ['v3 ✕ refused', 'var(--neg)']].forEach(function (v, i, all) {
+        var cx = rx + 54 + [0, 48, 96][i], w = i === 2 ? 86 : 42;
+        g.appendChild(svg('rect', { x: cx, y: ry + 52, width: w, height: 18, rx: 9, fill: 'var(--surface)', stroke: v[1], 'stroke-width': 1.5 }));
+        label(g, cx + w / 2, ry + 65, v[0], v[1], { 'font-weight': 600, 'font-size': 11 });
+      });
+      label(g, rx + 54, ry + 84, 'rule: BACKWARD compatible', 'var(--muted)', { 'text-anchor': 'start', 'font-size': 11 });
+    }
+    if (has('serving')) {                                  // the serving store, under the store: many readers
+      line('M' + x.store + ' ' + (mid + 60) + 'V212', 'var(--accent)', true);
+      g.appendChild(svg('rect', { x: x.store - 52, y: 214, width: 104, height: 40, rx: 7, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      label(g, x.store, 239, 'ClickHouse', 'var(--accent)', { 'font-weight': 700, 'font-size': 12 });
+      label(g, x.store, 272, 'SERVING · built to scan', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+    }
+    if (has('health')) {                                   // the health board and its alert, over the job
+      var hx = x.once - 60, hw = x.store + 60 - hx;
+      g.appendChild(svg('rect', { x: hx, y: -112, width: hw, height: 60, rx: 9, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      label(g, hx + hw / 2, -92, 'HEALTH BOARD · and its alert', 'var(--accent)', { 'font-weight': 700, 'font-size': 11 });
+      label(g, hx + hw / 2, -76, 'lag, how far behind, errors', 'var(--muted)', { 'font-size': 11 });
+      label(g, hx + hw / 2, -61, 'the alert: past a minute behind', 'var(--muted)', { 'font-size': 11 });
+      line('M' + (hx + hw / 2) + ' -50V-26', 'var(--accent)', true);
+    }
+    if (has('batch')) {                                    // the nightly batch total: the whole log, once a day
+      line('M' + (x.kafka + 108) + ' 292V320', 'var(--accent)', true);
+      g.appendChild(svg('rect', { x: x.kafka + 18, y: 322, width: 180, height: 26, rx: 6, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 2 }));
+      label(g, x.kafka + 108, 339, 'the whole log, once a day', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+      label(g, x.kafka + 108, 364, 'NIGHTLY BATCH TOTAL', 'var(--accent)', { 'font-weight': 600, 'font-size': 11 });
+    }
+    [mid - 19, mid + 19].forEach(function (ty) {
+      g.appendChild(svg('rect', { x: x.store - 20, y: ty - 14, width: 40, height: 28, rx: 4, fill: 'var(--bg)', stroke: 'var(--muted)', 'stroke-width': 1.5 }));
+      g.appendChild(svg('path', { d: 'M' + (x.store - 20) + ' ' + (ty - 5) + 'h40M' + (x.store - 20) + ' ' + (ty + 4) + 'h40M' + (x.store - 4) + ' ' + (ty - 14) + 'v28', stroke: 'var(--muted)', 'stroke-width': 1.5, fill: 'none' }));
+    });
+    label(g, 30, H - 6, 'phones'); label(g, x.store, mid + 52, T.store);
+    $(target).appendChild(g);
+  }
+  scene('scene-before', false, ['registry', 'dlq', 'flink', 'state', 'checkpoint', 'side']);
+  scene('scene-after', true, ['registry', 'dlq', 'flink', 'state', 'checkpoint', 'side', 'serving', 'health', 'batch']);
+
+  DATA.runs.forEach(function (r) {
+    var row = el('tr');
+    row.appendChild(el('td', null, r.what));
+    row.appendChild(el('td', 'r flag', typeof r.value === 'number' ? fmt(r.value) + ' ' + r.unit : String(r.value)));
+    $('run-rows').appendChild(row);
+  });
+
+  DATA.learned.forEach(function (item) {
+    var li = el('li');
+    li.appendChild(el('b', null, item.title));
+    li.appendChild(el('span', null, item.text));
+    $('learned-list').appendChild(li);
+  });
+  DATA.words.forEach(function (w) {
+    var card = el('div', 'word');
+    card.appendChild(el('b', null, w.term));
+    card.appendChild(el('span', null, w.meaning.replace(/`/g, '')));
+    $('word-list').appendChild(card);
+  });
+  DATA.quiz.forEach(function (q, i) {
+    var box = el('details', 'quiz');
+    box.appendChild(el('summary', null, (i + 1) + '. ' + q.question));
+    box.appendChild(el('p', null, q.answer));
+    $('quiz-list').appendChild(box);
+  });
+
+  if ('IntersectionObserver' in window) {
+    // Mark the section you are reading in the jump links.
+    var links = document.querySelectorAll('.nav a');
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + entry.target.id); });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('section[id]').forEach(function (s) { spy.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>

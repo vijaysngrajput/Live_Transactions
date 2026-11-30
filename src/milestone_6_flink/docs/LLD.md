@@ -1,6 +1,6 @@
 # LLD: Milestone 6, the same job in Apache Flink
 
-**Status:** Draft; being built
+**Status:** Final; built
 **Satisfies:** [HLD](HLD.md)
 
 ## 1. Files

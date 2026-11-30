@@ -30,6 +30,8 @@ It plays one real lunchtime of a wallet app through the pipeline. You see the bu
 | [Milestone 5, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_recap.html) | The watermark after every five minutes, what it costs, and what Spark changed |
 | [**Milestone 6, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_flow.html) | Milestone 5 broken four ways: late payments dropped, a slow partition, a wrong clock, a number a batch old. Then one Flink job, one event at a time, a watermark per partition, keyed state and timers |
 | [Milestone 6, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_recap.html) | Spark or Flink: when to choose which, measured on the same stream |
+| [**Milestone 7, running**](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html) | Milestone 6's job, asked four things: serve new questions, be watched, take a sale day, be repaired after our own bug. Then the live system, its proof, its price, and the answer to the payments lead |
+| [Milestone 7, the recap](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_recap.html) | The whole scorecard, seven milestones on one page |
 | [The business](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | One payment, from the tap of a phone to the dashboard, and who is hurt by a wrong number |
 | [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | Six factors, measured at the end of every milestone |
 
@@ -38,7 +40,7 @@ It plays one real lunchtime of a wallet app through the pipeline. You see the bu
 | **Who it is for** | You know Python and SQL, and you have used Docker once. You have never built a streaming pipeline. You do not need to know Kafka, Spark or Flink |
 | **What you need** | Git, Python 3.12 or later, and [uv](https://docs.astral.sh/uv/). **Milestone 1 needs no Docker.** Milestones 2 to 7 need Docker with 8 GB of memory |
 | **What it costs** | Nothing. No API key, no cloud account, no AI. Everything runs on your computer |
-| **Status** | Milestones 1 to 6 of 7 are complete. Milestone 7 is being built |
+| **Status** | All seven milestones are complete |
 
 It is the fourth project of the [D8Loop Data Engineering Projects](https://www.d8loop.com/modules/knowledge-corner/data-engineering-projects) series, in the **Streaming and real-time** category. The first three are [Retail Profit Stack](https://github.com/vijaysngrajput/retail-profit-stack), [Daily Orders: API to Warehouse](https://github.com/vijaysngrajput/daily-orders-api-to-warehouse) and [Quality Gates on a Running Pipeline](https://github.com/vijaysngrajput/quality-gates-on-a-running-pipeline).
 
@@ -125,11 +127,12 @@ Open [the business page](https://vijaysngrajput.github.io/Live_Transactions/unde
 
 ## The pipeline diagram
 
-Every milestone draws the same five boxes in the same places, so you see which box changed. This is the finished pipeline, as milestone 7 will leave it.
+Every milestone draws the same five boxes in the same places, so you see which box changed. This is the finished pipeline, as milestone 7 leaves it.
 
 ```mermaid
 flowchart LR
-    P["Phones<br/><b>generator</b>"] --> T["Transport<br/><b>Kafka</b>"] --> R["Processor<br/><b>Flink</b>"] --> S[("Store<br/><b>ClickHouse</b>")] --> D["Dashboard<br/><b>Grafana</b>"]
+    P["Phones<br/><b>generator</b>"] --> T["Transport<br/><b>Kafka</b>"] --> R["Processor<br/><b>Flink</b>"] --> S[("Store<br/><b>Postgres</b>")] --> D["Dashboard<br/><b>Grafana</b>"]
+    R --> V[("Serving store<br/><b>ClickHouse</b>")]
     subgraph SIDE["Side strips"]
         direction LR
         Q["Dead-letter queue"] ~~~ G["Schema registry"] ~~~ C["State and checkpoints"] ~~~ M["Monitoring"]
@@ -146,9 +149,7 @@ And the pipeline as it grows. One row is one milestone. A box in **bold** is the
 | 4. Schemas | generator | **Kafka, with schemas** | plain Python | Postgres | Grafana | Schema registry |
 | 5. Spark | generator | Kafka | **PySpark Structured Streaming** | Postgres | Grafana | State and checkpoints |
 | 6. Flink | generator | Kafka | **Apache Flink** | Postgres | Grafana | |
-| 7. Live | generator | Kafka | Flink | **ClickHouse** | Grafana | Monitoring |
-
-Row 7 is the plan. It is not built yet.
+| 7. Live | generator | Kafka | Flink, **and the spend alert** | Postgres, **and ClickHouse to serve** | Grafana, **and a health board** | **Monitoring, two alerts, a nightly batch total** |
 
 ## Milestones
 
@@ -162,28 +163,28 @@ Seven milestones. Each one opens with what is **still wrong** in the one before 
 | [4. The message changes shape](src/milestone_4_schemas/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html) | A schema and a schema registry. Which changes are safe. A contract between two teams | A phone that was offline lands its money in the wrong minute | **Done** |
 | [5. Time, with PySpark Structured Streaming](src/milestone_5_spark/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html) | Event time, windows, the watermark, state and checkpoints. One Spark job in place of three readers | A very late event is dropped in silence. A slow partition loses its late messages. The answer is a micro-batch old | **Done** |
 | [6. The same job in Flink](src/milestone_6_flink/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_flow.html) | One event at a time. A watermark per partition, late events kept, keyed state and timers, savepoints. Spark and Flink side by side | It has only run on one laptop, on a quiet day. Nobody is told when it falls behind | **Done** |
-| 7. Run it live | Serve, watch, load, recover, cost | Nothing | Planned |
+| [7. Run it live](src/milestone_7_live/)<br/>[▶ live page](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html) | A serving store, ClickHouse, for questions that scan the raw events. Watch the job: a monitor, a health board, two alerts. A sale day with hot keys, partitions added while it runs, our own bug repaired by replaying the log, and a nightly batch total | Nothing, within this project. A warehouse, batch-side quality gates and Kinesis belong elsewhere: see *What this project is not* | **Done** |
 
 You practise the five things this category is made of: **event streams, windows, late events, exactly-once output and state**.
 
-After milestone 6 a comparison page sets Kafka and Kinesis side by side, on a local emulator. A first test of that emulator is written up in [docs/spike_emulator.md](docs/spike_emulator.md).
+After milestone 7 a comparison page sets Kafka and Kinesis side by side, on a local emulator. A first test of that emulator is written up in [docs/spike_emulator.md](docs/spike_emulator.md).
 
 ## The scorecard
 
 The same six factors are measured at the end of every milestone. A milestone is allowed to make a factor worse. When it does, the scorecard says so, and says why we pay it.
 
-| Factor | The question it answers | Milestone 1: two scripts | Milestone 2: Kafka | Milestone 3: counted once | Milestone 4: schemas | Milestone 5: Spark | Milestone 6: Flink |
-|---|---|---|---|---|---|---|---|
-| **Correct** | Does the dashboard equal the answer key? | lost 0, counted twice 0, wrong minute 5 | lost 0, counted twice **1**, wrong minute 5 | lost 0, counted twice **0**, wrong minute 5 | lost 0, counted twice 0. The rename refused; cents caught by the contract: 0 wrong cells | lost **4**, counted twice 0, wrong minute **0**. The four lost: two late payments dropped past the watermark, two set aside by the clock rule | lost **0**, counted twice 0, wrong minute 0. Late payments kept; a wrong clock with no rule: 0 lost; a quiet partition: 0 lost |
-| **Fresh** | How old is the number on the dashboard? | 0.59 seconds in the middle | 0.68 seconds in the middle | 0.67 seconds in the middle | 0.7 seconds in the middle | **2.48** seconds in the middle: a micro-batch every two seconds | **0.72** seconds in the middle: one event at a time |
-| **Fast** | How many transactions per second before it falls behind? | Keeps up at 2,000 | Keeps up at 3,000, with three readers | Keeps up at 3,000. One reader with a backlog: 1,561 a second, where milestone 2 did 1,789 | Keeps up at 3,000. One reader with a backlog: 1,499 a second | Keeps up at 8,000, the fastest step. With a backlog: **9,571** a second | Keeps up at **250**, falls behind at 500. With a backlog: **221** a second: one write at a time |
-| **Survives** | What happens when a part is stopped? | Stop the reader: lost 0. Three crashes: counted twice 3 | Stop a broker: lost 0. Three crashes: counted twice **63**. One broken message: 254 never counted | Three crashes: counted twice **0**. Store down 23 s: lost 0, twice 0. Broken message: set aside, 0 never counted | The same drills as milestone 3: counted twice **0** | Stopped and started from its checkpoint: counted twice 0. A crashed write: counted twice 0. A wrong clock with no rule: **926** lost | Savepoint and a new job: lost 0, counted twice 0. TaskManager killed: lost 0, counted twice 0. Store down: lost 0, counted twice 0 |
-| **Cost** | What does it use? | 0 containers, 46 MB. In a cloud: about $3 a month, an estimate | 4 containers, **1,479 MB**. In a cloud: about $43 a month, an estimate | The same 4 containers, 1,504 MB. About $43 a month, an estimate | **5** containers, 1,880 MB. A message is 92 bytes in Avro, 223 in JSON | **6** containers, **3,433 MB**: Spark alone is 1,543 MB. About $86 a month, an estimate | **8** containers, 3,451 MB. About $135 a month, an estimate |
-| **Effort** | What must a person know and do to run it? | 4 moving parts, 228 lines, 3 things to check | 6 moving parts, 319 lines, 6 things to check | 6 moving parts, **472** lines, 7 things to check | 7 moving parts, **586** lines, 8 things to check | 8 moving parts, 632 lines, **11** things to check | 9 moving parts, **945** lines, **12** things to check |
+| Factor | The question it answers | Milestone 1: two scripts | Milestone 2: Kafka | Milestone 3: counted once | Milestone 4: schemas | Milestone 5: Spark | Milestone 6: Flink | Milestone 7: live |
+|---|---|---|---|---|---|---|---|---|
+| **Correct** | Does the dashboard equal the answer key? | lost 0, counted twice 0, wrong minute 5 | lost 0, counted twice **1**, wrong minute 5 | lost 0, counted twice **0**, wrong minute 5 | lost 0, counted twice 0. The rename refused; cents caught by the contract: 0 wrong cells | lost **4**, counted twice 0, wrong minute **0**. The four lost: two late payments dropped past the watermark, two set aside by the clock rule | lost **0**, counted twice 0, wrong minute 0. Late payments kept; a wrong clock with no rule: 0 lost; a quiet partition: 0 lost | lost 0, counted twice 0, wrong minute 0, in Postgres and in ClickHouse. The spend alert equals the key; the nightly batch total: lost 0, counted twice 0 |
+| **Fresh** | How old is the number on the dashboard? | 0.59 seconds in the middle | 0.68 seconds in the middle | 0.67 seconds in the middle | 0.7 seconds in the middle | **2.48** seconds in the middle: a micro-batch every two seconds | **0.72** seconds in the middle: one event at a time | 0.74 seconds in the middle. A new question on 737,280 raw events: **2.44** ms in ClickHouse, 15.48 ms in Postgres |
+| **Fast** | How many transactions per second before it falls behind? | Keeps up at 2,000 | Keeps up at 3,000, with three readers | Keeps up at 3,000. One reader with a backlog: 1,561 a second, where milestone 2 did 1,789 | Keeps up at 3,000. One reader with a backlog: 1,499 a second | Keeps up at 8,000, the fastest step. With a backlog: **9,571** a second | Keeps up at **250**, falls behind at 500. With a backlog: **221** a second: one write at a time | With a backlog: **143** a second, written to two stores. Sale day: lost 0, counted twice 0, at worst 84 seconds of the stream behind. Three partitions become six: 47 wallets moved, nothing lost |
+| **Survives** | What happens when a part is stopped? | Stop the reader: lost 0. Three crashes: counted twice 3 | Stop a broker: lost 0. Three crashes: counted twice **63**. One broken message: 254 never counted | Three crashes: counted twice **0**. Store down 23 s: lost 0, twice 0. Broken message: set aside, 0 never counted | The same drills as milestone 3: counted twice **0** | Stopped and started from its checkpoint: counted twice 0. A crashed write: counted twice 0. A wrong clock with no rule: **926** lost | Savepoint and a new job: lost 0, counted twice 0. TaskManager killed: lost 0, counted twice 0. Store down: lost 0, counted twice 0 | Stopped twenty seconds: the alert **fired, then cleared**. TaskManager killed: lost 0, counted twice 0. Our own bug: wrong wallets 36, then 0 after the replay |
+| **Cost** | What does it use? | 0 containers, 46 MB. In a cloud: about $3 a month, an estimate | 4 containers, **1,479 MB**. In a cloud: about $43 a month, an estimate | The same 4 containers, 1,504 MB. About $43 a month, an estimate | **5** containers, 1,880 MB. A message is 92 bytes in Avro, 223 in JSON | **6** containers, **3,433 MB**: Spark alone is 1,543 MB. About $86 a month, an estimate | **8** containers, 3,451 MB. About $135 a month, an estimate | **9** containers, **4,849 MB**. About $184 a month, an estimate |
+| **Effort** | What must a person know and do to run it? | 4 moving parts, 228 lines, 3 things to check | 6 moving parts, 319 lines, 6 things to check | 6 moving parts, **472** lines, 7 things to check | 7 moving parts, **586** lines, 8 things to check | 8 moving parts, 632 lines, **11** things to check | 9 moving parts, **945** lines, **12** things to check | **11** moving parts, **1,382** lines, **15** things to check |
 
 A milestone is allowed to make a factor worse, and milestone 2 does: it needs four containers, and a crash costs more, because the reader commits less often. That is what a log that survives a dead machine costs.
 
-Measured on macOS, Apple silicon, on 2026-11-28 and 2026-11-29. Every row, with its note and the command that measures it, is on [the scorecard page](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) and in [scorecard/scorecard.json](scorecard/scorecard.json).
+Measured on macOS, Apple silicon, from 2026-11-28 to 2026-11-30. Every row, with its note and the command that measures it, is on [the scorecard page](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) and in [scorecard/scorecard.json](scorecard/scorecard.json).
 
 ## The planted cases
 
@@ -216,8 +217,8 @@ The pages ending in `.html` are animated. GitHub shows only their source, so ope
 | Page | What it shows |
 |---|---|
 | [One payment, from the tap to the dashboard](https://vijaysngrajput.github.io/Live_Transactions/understand_business/marigold_pay.html) | The message, the five boxes, the three groups, and what a wrong number does to each |
-| Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html) · [5](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html) · [6](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
-| Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_recap.html) · [5](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_recap.html) · [6](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
+| Flow pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_flow.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_flow.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_flow.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_flow.html) · [5](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_flow.html) · [6](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_flow.html) · [7](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_flow.html) | The business, then the whole pipeline running on real transactions, then each fault and its fix. The same five boxes every time, so you see what changed |
+| Recap pages: [1](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_1_two_scripts/milestone_1_recap.html) · [2](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_2_kafka/milestone_2_recap.html) · [3](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_3_counted_once/milestone_3_recap.html) · [4](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_4_schemas/milestone_4_recap.html) · [5](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_5_spark/milestone_5_recap.html) · [6](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_6_flink/milestone_6_recap.html) · [7](https://vijaysngrajput.github.io/Live_Transactions/src/milestone_7_live/milestone_7_recap.html) | What was wrong, what you built, the scorecard, the words, three questions, what is still wrong |
 | [The scorecard](https://vijaysngrajput.github.io/Live_Transactions/scorecard/scorecard.html) | All seven milestones in one table, growing as the project goes on |
 | [The live page](pipeline_live/) | The stream playing, the dashboard beside the answer key, and a button that stops the reader. It needs a small local server, so it is not online |
 
@@ -307,6 +308,7 @@ docker compose --profile m2 up -d   # from milestone 2: two Kafka brokers, Postg
 docker compose --profile m4 up -d   # from milestone 4: the same, and the schema registry
 docker compose --profile m5 up -d   # from milestone 5: the same, and an emulated S3 for Spark's checkpoints. Spark needs Java 17
 docker compose --profile m6 up -d   # from milestone 6: the same without Spark, and a Flink cluster; its image is built the first time
+docker compose --profile m7 up -d   # milestone 7: the same, and ClickHouse, the serving store
 ```
 
 | Port | Used by |
@@ -319,6 +321,7 @@ docker compose --profile m6 up -d   # from milestone 6: the same without Spark, 
 | 8091 | The schema registry, from milestone 4 |
 | 4566 | The object store: an emulated S3, from milestone 5 |
 | 8081 | The Flink screen, from milestone 6 |
+| 8124 | ClickHouse, the serving store of milestone 7 (HTTP) |
 
 ## Shut everything down
 
@@ -363,8 +366,9 @@ Python 3.12, [uv](https://docs.astral.sh/uv/), SQLite, pandas in the notebooks, 
 | PySpark (from milestone 5) | 4.3.0, with Java 17 | The real software, on your computer: `local[3]`, three workers |
 | Floci (from milestone 5) | 2.5.0 | **An emulator** of S3, in Docker, for Spark's and Flink's checkpoints. A copy of S3's interface, not S3 |
 | Apache Flink, with PyFlink (from milestone 6) | 2.3.0 | The real software, in Docker: a JobManager and a TaskManager, built from `docker/flink/Dockerfile` |
+| ClickHouse (milestone 7) | 26.10.17.2 | The real software, in Docker. Apache 2.0 licence |
 
-The object store is the only part that is emulated. The version of ClickHouse is pinned, and listed here, when its milestone is built.
+The object store is the only part that is emulated.
 
 ## What this project is not
 
@@ -375,6 +379,9 @@ The object store is the only part that is emulated. The version of ClickHouse is
 | A cloud account, a real bill, or a deploy to a cloud | |
 | Kubernetes | |
 | Batch pipelines, dbt and Airflow | Daily Orders, and Quality Gates |
+| A warehouse and its models | Daily Orders: API to Warehouse |
+| Data quality gates on the batch side | Quality Gates on a Running Pipeline |
+| The same pipeline on Kinesis | The comparison page, after the seven milestones |
 | AI | Retail Profit Stack |
 
 ## About the data

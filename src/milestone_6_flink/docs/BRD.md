@@ -1,6 +1,6 @@
 # BRD: Milestone 6, the same job in Apache Flink
 
-**Status:** Draft; being built
+**Status:** Final; built
 **Milestone:** 6 of 7 (see the project [README](../../../README.md#milestones))
 
 > **What this document is.** A business requirements document (BRD) says what the business needs and why, in business words. Read it first, then the [HLD](HLD.md).

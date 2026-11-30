@@ -4,6 +4,7 @@
 #   docker compose --profile m4 up -d      the same, and the schema registry (milestone 4 on)
 #   docker compose --profile m5 up -d      the same, and an emulated S3 for Spark's checkpoints (milestone 5 on)
 #   docker compose --profile m6 up -d      the same, and a Flink cluster (milestone 6 on); the first time it builds its image
+#   docker compose --profile m7 up -d      the same, and ClickHouse, the serving store (milestone 7)
 #   docker compose --profile m2 down       stop it, and keep the data
 #   docker compose --profile m2 down -v    stop it, and delete the data
 #
@@ -13,7 +14,7 @@ name: marigold
 
 x-kafka: &kafka
   image: apache/kafka:4.4.0
-  profiles: ["m2", "m4", "m5", "m6"]
+  profiles: ["m2", "m4", "m5", "m6", "m7"]
   restart: unless-stopped
 
 x-kafka-env: &kafka-env
@@ -75,7 +76,7 @@ services:
   store:
     image: postgres:18.7
     container_name: marigold-store
-    profiles: ["m2", "m4", "m5", "m6"]
+    profiles: ["m2", "m4", "m5", "m6", "m7"]
     restart: unless-stopped
     ports: ["${MARIGOLD_PG_PORT:-5460}:5432"]
     environment:
@@ -93,7 +94,7 @@ services:
   dashboard:
     image: grafana/grafana:13.3.2
     container_name: marigold-dashboard
-    profiles: ["m2", "m4", "m5", "m6"]
+    profiles: ["m2", "m4", "m5", "m6", "m7"]
     restart: unless-stopped
     ports: ["${MARIGOLD_GRAFANA_PORT:-3050}:3000"]
     depends_on: [store]
@@ -115,7 +116,7 @@ services:
   schema-registry:
     image: confluentinc/cp-schema-registry:8.4.1
     container_name: marigold-schemas
-    profiles: ["m4", "m5", "m6"]
+    profiles: ["m4", "m5", "m6", "m7"]
     restart: unless-stopped
     ports: ["${MARIGOLD_REGISTRY_PORT:-8091}:8081"]
     depends_on: [kafka-1, kafka-2]
@@ -139,7 +140,7 @@ services:
   object-store:
     image: floci/floci:2.5.0
     container_name: marigold-s3
-    profiles: ["m5", "m6"]
+    profiles: ["m5", "m6", "m7"]
     restart: unless-stopped
     ports: ["${MARIGOLD_S3_PORT:-4566}:4566"]
 
@@ -151,7 +152,7 @@ services:
     build: ./docker/flink
     image: marigold-flink:2.3.0
     container_name: marigold-flink-jm
-    profiles: ["m6"]
+    profiles: ["m6", "m7"]
     restart: unless-stopped
     command: jobmanager
     ports: ["${MARIGOLD_FLINK_PORT:-8081}:8081"]
@@ -169,7 +170,7 @@ services:
         s3.path.style.access: true
         s3.access-key: test
         s3.secret-key: test
-    volumes: ["./src/milestone_6_flink:/opt/marigold:ro"]
+    volumes: ["./src/milestone_6_flink:/opt/marigold:ro", "./src/milestone_7_live:/opt/marigold_live:ro"]
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8081/overview > /dev/null"]
       interval: 5s
@@ -179,12 +180,30 @@ services:
   flink-taskmanager:
     image: marigold-flink:2.3.0
     container_name: marigold-flink-tm
-    profiles: ["m6"]
+    profiles: ["m6", "m7"]
     restart: unless-stopped
     command: taskmanager
     depends_on: [flink-jobmanager]
     environment: *flink-env
-    volumes: ["./src/milestone_6_flink:/opt/marigold:ro"]
+    volumes: ["./src/milestone_6_flink:/opt/marigold:ro", "./src/milestone_7_live:/opt/marigold_live:ro"]
+
+  # ClickHouse: the serving store of milestone 7. A database built to scan many rows at once.
+  # Apache 2.0 licence. HTTP on port 8124 of this computer.
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.10.17.2
+    container_name: marigold-clickhouse
+    profiles: ["m7"]
+    restart: unless-stopped
+    ports: ["${MARIGOLD_CLICKHOUSE_PORT:-8124}:8123"]
+    environment:
+      CLICKHOUSE_SKIP_USER_SETUP: "1"   # the default user, no password: a laptop, not a server
+    ulimits:
+      nofile: {soft: 262144, hard: 262144}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8123/ping > /dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
 volumes:
   kafka-1:

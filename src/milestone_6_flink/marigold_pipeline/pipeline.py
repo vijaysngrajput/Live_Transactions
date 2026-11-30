@@ -137,8 +137,7 @@ def play(
     stopped_at = planted.READER_DOWN_FROM
     for message in messages:
         due = (message.sent_time - first).total_seconds() / speed
-        if due > time.monotonic() - began:
-            time.sleep(due - (time.monotonic() - began))
+        time.sleep(max(0.0, due - (time.monotonic() - began)))
         if (
             drill in ("stop-with-a-savepoint", "kill-the-taskmanager")
             and stopped_at

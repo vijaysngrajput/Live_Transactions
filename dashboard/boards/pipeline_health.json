@@ -1,0 +1,283 @@
+{
+  "uid": "marigold-health",
+  "title": "Marigold Pay: pipeline health",
+  "tags": [
+    "marigold"
+  ],
+  "timezone": "utc",
+  "editable": true,
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "space",
+        "label": "Run (schema in the store)",
+        "type": "textbox",
+        "query": "m7",
+        "current": {
+          "text": "m7",
+          "value": "m7"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "m7",
+            "value": "m7"
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Lag: messages the job has not committed",
+      "description": "Messages in Kafka the Flink job has not committed yet. Flink commits at every checkpoint, every five seconds, so a few hundred is normal at speed. Growing: the job is behind.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "marigold-store"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "marigold-store"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT to_timestamp(at_ms / 1000.0) AS \"time\", lag FROM \"${space}\".health ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Behind: how far the job is behind the newest message, in the stream's seconds",
+      "description": "The newest message sent, less the newest message the job has written, in the stream's own time. Over a minute: the alert fires. A quiet minute stops both, so it stays quiet.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "marigold-store"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "marigold-store"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT to_timestamp(at_ms / 1000.0) AS \"time\", behind_seconds FROM \"${space}\".health ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Set aside: the dead-letter queue",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "marigold-store"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "marigold-store"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT set_aside FROM \"${space}\".health ORDER BY at_ms DESC LIMIT 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Late payments, kept and counted",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "marigold-store"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "marigold-store"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT late FROM \"${space}\".health ORDER BY at_ms DESC LIMIT 1",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Spend alerts",
+      "description": "A wallet that spent more than $150.00 inside five minutes of event time. The risk team's output.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "marigold-store"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "marigold-store"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT what::json->>'wallet_id' AS wallet, round((what::json->>'spent_cents')::numeric / 100, 2) AS spent_dollars, to_timestamp((what::json->>'at_ms')::bigint / 1000.0) AS at FROM \"${space}\".spend_alerts ORDER BY 3",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Fresh: how old the newest number on the board is, in seconds",
+      "description": "Now, less when the job last wrote a total, while messages wait in Kafka; 0 when none wait. The freshness promise: under ten seconds while the run is live. Over it: the second alert fires.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "marigold-store"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "marigold-store"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT to_timestamp(at_ms / 1000.0) AS \"time\", fresh_seconds FROM \"${space}\".health ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "text",
+      "title": "When an alert fires",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**The pipeline is behind** (more than a minute of the stream), or **the newest number is stale** (more than ten seconds old). Each alert names the run. Then:\n\n1. Open the Flink screen, http://localhost:8081. Is the job RUNNING? Has it restarted? A failing checkpoint?\n2. Backpressure: which step is slow? Most often the writes to the store.\n3. Is one copy of *Money per minute* doing most of the work? A hot key: one merchant takes most of the traffic.\n4. Is the store up? Is the serving store up?\n5. When it has caught up, lag falls back and freshness is under ten seconds: both alerts clear by themselves."
+      }
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+# The two alerts of milestone 7: the pipeline is behind (config.BEHIND_ALERT_SECONDS of the stream), and the
+# newest number is stale (config.FRESH_PROMISE_SECONDS). Both read the monitor's samples of every run.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: Marigold pipeline
+    folder: Marigold
+    interval: 10s
+    rules:
+      - uid: marigold-behind
+        title: The pipeline is behind
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: marigold-store
+            model:
+              refId: A
+              editorMode: code
+              format: table
+              rawQuery: true
+              rawSql: >-
+                SELECT space, max(behind_seconds) AS behind FROM public.health
+                WHERE at_ms > extract(epoch from now()) * 1000 - 20000 GROUP BY space
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [60]}  # behind by more than a minute of the stream: config.BEHIND_ALERT_SECONDS
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {team: on-call}
+        annotations:
+          summary: "Run {{ $labels.space }} is behind: {{ $values.B }} seconds of the stream not yet counted"
+          description: >-
+            What fell behind: the Flink job of run {{ $labels.space }}. What to do: open the Flink screen,
+            look for a restart, a failing checkpoint or backpressure; check one copy of Money per minute
+            is not doing most of the work (a hot key); check the store and the serving store are up.
+            It clears by itself when the job is less than a minute of the stream behind.
+      - uid: marigold-stale
+        title: The newest number is stale
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: marigold-store
+            model:
+              refId: A
+              editorMode: code
+              format: table
+              rawQuery: true
+              rawSql: >-
+                SELECT space, max(fresh_seconds) AS stale FROM public.health
+                WHERE at_ms > extract(epoch from now()) * 1000 - 20000 GROUP BY space
+          - refId: B
+            datasourceUid: __expr__
+            model: {refId: B, type: reduce, expression: A, reducer: last}
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [10]}  # the freshness promise: config.FRESH_PROMISE_SECONDS
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {team: on-call}
+        annotations:
+          summary: "Run {{ $labels.space }}: the newest number on the board is {{ $values.B }} seconds old"
+          description: >-
+            The freshness promise is broken: nothing new was written for more than ten seconds while
+            messages wait in Kafka. What to do: open the Flink screen and look for a stopped or restarting
+            job; check the store and the serving store are up. It clears by itself once the last 20 seconds
+            of samples are under ten seconds.
+
