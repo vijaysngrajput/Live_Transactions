@@ -353,7 +353,7 @@ cd src/milestone_3_counted_once && uv run pytest        # milestone 3: about fiv
 cd src/milestone_4_schemas && uv run pytest            # milestone 4: about five minutes. The m4 containers
 cd src/milestone_5_spark && uv run pytest              # milestone 5: about ten minutes. The m5 containers and Java 17
 cd src/milestone_6_flink && uv run pytest              # milestone 6: about thirty-five minutes. The m6 containers
-cd src/milestone_7_live && uv run pytest               # milestone 7: about forty minutes. The m7 containers
+cd src/milestone_7_live && uv run pytest -m "not drill"  # milestone 7: about three minutes, one quiet day. The m7 containers; plain pytest adds every drill, about thirty-five minutes
 cd kinesis_swap && uv run pytest                       # the comparison page: about fifteen seconds. The m5 containers; -m engines adds Spark and Flink
 uv run pytest pipeline_live                            # the live page, from the project folder
 ```

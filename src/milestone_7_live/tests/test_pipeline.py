@@ -31,11 +31,6 @@ def _most_behind(run) -> float:
     return max(s[3] for s in run.samples if s[3] is not None)
 
 
-@pytest.fixture(scope="module")
-def quiet():
-    return _played()
-
-
 def _busiest_share(run) -> float:
     return max(run.busiest.values()) / sum(run.busiest.values())
 
@@ -49,6 +44,7 @@ def test_the_spend_alert_is_raised_for_w058_only_as_the_answer_key_says(quiet):
     assert found["equal"], found["text"]
 
 
+@pytest.mark.drill
 def test_sale_day_loses_nothing_each_hot_key_takes_its_minute_and_its_alerts_are_kept_apart(quiet):
     sale = _watched("sale-day")
     run = sale["run"]
@@ -70,11 +66,13 @@ def test_sale_day_loses_nothing_each_hot_key_takes_its_minute_and_its_alerts_are
         assert not sale["alert_fired"]
 
 
+@pytest.mark.drill
 def test_adding_partitions_while_it_runs_moves_wallets_and_loses_nothing():
     run = _played(drill="add-partitions")
     assert run.moved and run.result["lost"] == 0 and run.result["doubled"] == 0
 
 
+@pytest.mark.drill
 def test_the_refund_bug_is_repaired_by_replaying_the_log():
     run = _played(drill="a-bug-that-doubles-refunds")
     assert not run.result["equal"]  # the bug: refunds given back twice
@@ -87,6 +85,7 @@ def test_the_refund_bug_is_repaired_by_replaying_the_log():
     )  # the wait was for the replay, not the old run's rows
 
 
+@pytest.mark.drill
 def test_the_job_stopped_twenty_seconds_falls_behind_past_the_alert_and_catches_up():
     behind = _watched("the-job-falls-behind")
     run = behind["run"]
@@ -99,6 +98,7 @@ def test_the_job_stopped_twenty_seconds_falls_behind_past_the_alert_and_catches_
     assert (run.result["lost"], run.result["doubled"], run.served["lost"]) == (0, 0, 0)
 
 
+@pytest.mark.drill
 def test_a_killed_taskmanager_loses_and_doubles_nothing_in_either_store():
     run = _played(drill="kill-the-taskmanager")
     assert run.restarts >= 1

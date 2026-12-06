@@ -31,7 +31,7 @@ Each problem below is shown on the live job before its fix, then after it:
 
 ## Do this milestone, step by step
 
-> 1. Check your tools (2 minutes) · 2. Get the project ready (once) · 3. Start the containers (about a minute; several the first time) · 4. Work through the six notebooks · 5. Run the tests · 6. Open the pages · 7. Stop everything · 8. Next
+> 1. Check your tools (2 minutes) · 2. Get the project ready (once) · 3. Start the containers (about a minute; several the first time) · 4. Work through the six notebooks · 5. Run the tests (about three minutes) · 6. Open the pages · 7. Stop everything · 8. Next
 
 The notebooks are the guided part. This section gets you to notebook 01, then picks up after notebook 06.
 
@@ -149,16 +149,57 @@ Then open `notebooks/01_serve.ipynb`, run the cells from top to bottom with Shif
 
 ### Step 5. Run the tests
 
-The tests prove the job's answers against the answer key on the live cluster, the same way the notebooks did.
+The tests check the job's answers against the answer key on the live cluster, the same way the notebooks did. You already watched every drill in the notebooks, so you do not need to play them all again: two short runs are enough.
 
-From this milestone's folder, `src/milestone_7_live`:
+**5a. The checks that need nothing running.** From this milestone's folder, `src/milestone_7_live`:
 
 ```sh
-uv run pytest
+uv run pytest -m needs_nothing
 ```
 
-**Wait until:** the last line. About forty minutes: each run plays the stream on the cluster.
-**You should see:** `21 passed` as the last line, with its time.
+**Wait until:** the last line. Under a second.
+**You should see:**
+
+```
+tests/test_flow_page.py ..                                               [ 25%]
+tests/test_notebook_parity.py .                                          [ 37%]
+tests/test_settings.py ..                                                [ 62%]
+tests/test_words.py ...                                                  [100%]
+
+======================= 8 passed, 13 deselected in 0.25s =======================
+```
+
+These hold the README, the pages, the glossary and the notebooks to each other: every notebook ran without an error, and every word means the same thing everywhere.
+
+**5b. One quiet day through the live job.** From the same folder:
+
+```sh
+uv run pytest -m "not drill"
+```
+
+**Wait until:** the last line. About three minutes: the 90-minute stream is played once, at thirty times real speed, and every test here reads that one run.
+**You should see:**
+
+```
+tests/test_batch.py .                                                    [  6%]
+tests/test_flow_page.py .......                                          [ 50%]
+tests/test_notebook_parity.py .                                          [ 56%]
+tests/test_pipeline.py ..                                                [ 68%]
+tests/test_settings.py ..                                                [ 81%]
+tests/test_words.py ...                                                  [100%]
+
+================= 16 passed, 5 deselected in 194.78s (0:03:14) =================
+```
+
+The two dots of `test_pipeline.py` are the proof: Postgres and ClickHouse both equal the answer key, and the spend alert is raised for W058 only. `test_batch.py` adds the whole log up again with the nightly batch's own code.
+
+**5c. Only if you change the job's code: every drill again.** The five tests marked `drill` play the stream again, once each, with its drill: sale day, more partitions, the refund bug and its replay, the job stopped, the TaskManager killed. Notebooks 02 to 04 already ran them in front of you, so you do not need this to finish the milestone. Run it when you change `job.py`, before you trust the change:
+
+```sh
+uv run pytest                    # all 21 tests: about thirty-five minutes
+uv run pytest -k refund_bug      # or one drill: a few minutes
+```
+
 **If it goes wrong:** every test says "skipped": the containers are down. Its one line says what to type: from the project folder, `docker compose --profile m7 up -d`, then run the tests again.
 **Next:** open the pages.
 
@@ -211,7 +252,9 @@ uv run python -m marigold_pipeline play --drill a-bug-that-doubles-refunds  # th
 uv run python -m marigold_pipeline batch                                    # the nightly batch total, from the log
 uv run python -m marigold_pipeline alerts                                   # the spend alerts, against the answer key
 uv run python -m marigold_pipeline compare                                  # Postgres and ClickHouse, against the answer key
-uv run pytest                                                               # the tests; needs the m7 containers; about forty minutes
+uv run pytest -m needs_nothing                                              # the checks that need no container; under a second
+uv run pytest -m "not drill"                                                # one quiet day through the live job; about three minutes
+uv run pytest                                                               # every drill too, after a change to the job; about thirty-five minutes
 uv run python -m scorecard measure --milestone 7                            # the scorecard row, about an hour and a half
 ```
 
