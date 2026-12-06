@@ -174,30 +174,31 @@ These hold the README, the pages, the glossary and the notebooks to each other: 
 **5b. One quiet day through the live job.** From the same folder:
 
 ```sh
-uv run pytest -m "not drill"
+uv run pytest
 ```
 
 **Wait until:** the last line. About three minutes: the 90-minute stream is played once, at thirty times real speed, and every test here reads that one run.
 **You should see:**
 
 ```
-tests/test_batch.py .                                                    [  6%]
-tests/test_flow_page.py .......                                          [ 50%]
-tests/test_notebook_parity.py .                                          [ 56%]
-tests/test_pipeline.py ..                                                [ 68%]
-tests/test_settings.py ..                                                [ 81%]
+tests/test_batch.py .                                                    [  4%]
+tests/test_flow_page.py .......                                          [ 38%]
+tests/test_notebook_parity.py .                                          [ 42%]
+tests/test_pipeline.py ..sssss                                           [ 76%]
+tests/test_settings.py ..                                                [ 85%]
 tests/test_words.py ...                                                  [100%]
 
-================= 16 passed, 5 deselected in 194.78s (0:03:14) =================
+5 drills not played: a drill plays the whole stream again: uv run pytest --drills plays every drill, about thirty-five minutes
+================== 16 passed, 5 skipped in 194.71s (0:03:14) ===================
 ```
 
-The two dots of `test_pipeline.py` are the proof: Postgres and ClickHouse both equal the answer key, and the spend alert is raised for W058 only. `test_batch.py` adds the whole log up again with the nightly batch's own code.
+The two dots of `test_pipeline.py` are the proof, and its five `s` are the drills, not played: Postgres and ClickHouse both equal the answer key, and the spend alert is raised for W058 only. `test_batch.py` adds the whole log up again with the nightly batch's own code.
 
-**5c. Only if you change the job's code: every drill again.** The five tests marked `drill` play the stream again, once each, with its drill: sale day, more partitions, the refund bug and its replay, the job stopped, the TaskManager killed. Notebooks 02 to 04 already ran them in front of you, so you do not need this to finish the milestone. Run it when you change `job.py`, before you trust the change:
+**5c. Only if you change the job's code: every drill again.** The five drill tests play the stream again, once each, with its drill: sale day, more partitions, the refund bug and its replay, the job stopped, the TaskManager killed. Notebooks 02 to 04 already ran them in front of you, so you do not need this to finish the milestone. Run it when you change `job.py`, before you trust the change:
 
 ```sh
-uv run pytest                    # all 21 tests: about thirty-five minutes
-uv run pytest -k refund_bug      # or one drill: a few minutes
+uv run pytest --drills                    # all 21 tests: about thirty-five minutes
+uv run pytest --drills -k refund_bug      # or one drill, after the quiet day: a few minutes
 ```
 
 **If it goes wrong:** every test says "skipped": the containers are down. Its one line says what to type: from the project folder, `docker compose --profile m7 up -d`, then run the tests again.
@@ -253,8 +254,8 @@ uv run python -m marigold_pipeline batch                                    # th
 uv run python -m marigold_pipeline alerts                                   # the spend alerts, against the answer key
 uv run python -m marigold_pipeline compare                                  # Postgres and ClickHouse, against the answer key
 uv run pytest -m needs_nothing                                              # the checks that need no container; under a second
-uv run pytest -m "not drill"                                                # one quiet day through the live job; about three minutes
-uv run pytest                                                               # every drill too, after a change to the job; about thirty-five minutes
+uv run pytest                                                               # one quiet day through the live job; about three minutes
+uv run pytest --drills                                                      # every drill too, after a change to the job; about thirty-five minutes
 uv run python -m scorecard measure --milestone 7                            # the scorecard row, about an hour and a half
 ```
 

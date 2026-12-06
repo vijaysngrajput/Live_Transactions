@@ -5,7 +5,9 @@ checkpoints and ClickHouse database, removed after it. No test touches `m7`.
 The tests need the m7 containers: the Flink cluster and ClickHouse among them. If they are not running, every
 test is skipped, with one line that says what to type. Each run plays the stream through the
 Flink job at thirty times real speed: about three and a half minutes, and more with its start and its wait.
-A test marked `drill` plays the stream again, with its drill: `-m "not drill"` keeps to the one quiet day.
+
+So `uv run pytest` plays the quiet day only: about three minutes. A test marked `drill` plays the stream
+again, with its drill, and runs only with `--drills`: about thirty-five minutes in all, after a change to the job.
 """
 
 import json
@@ -20,21 +22,45 @@ from marigold_pipeline.config import STORE, Space
 
 PROJECT_DIR = Path(__file__).resolve().parents[3]
 START = "Kafka, the registry, the object store, the Flink cluster, ClickHouse or Grafana is not running. From the project folder: docker compose --profile m7 up -d"
+DRILLS = "a drill plays the whole stream again: uv run pytest --drills plays every drill, about thirty-five minutes"
 
 
-def pytest_collection_modifyitems(config, items):
-    if (
+def pytest_addoption(parser):
+    parser.addoption(
+        "--drills",
+        action="store_true",
+        help="also play every drill: about thirty-five minutes in all, after a change to the job",
+    )
+
+
+def _containers_up() -> bool:
+    return (
         kafka_tools.is_up()
         and registry.is_up()
         and objectstore.is_up()
         and flink.is_up()
         and serving.is_up()
         and measure.grafana_is_up()
-    ):
-        return
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    up = None
     for item in items:
-        if "needs_nothing" not in item.keywords:
+        if "needs_nothing" in item.keywords:
+            continue
+        if up is None:
+            up = _containers_up()
+        if not up:
             item.add_marker(pytest.mark.skip(reason=START))
+        elif "drill" in item.keywords and not config.getoption("--drills"):
+            item.add_marker(pytest.mark.skip(reason=DRILLS))
+
+
+def pytest_terminal_summary(terminalreporter, config):
+    skipped = [r for r in terminalreporter.stats.get("skipped", []) if DRILLS in str(r.longrepr)]
+    if skipped:
+        terminalreporter.write_line(f"{len(skipped)} drills not played: {DRILLS}")
 
 
 def pytest_configure(config):
