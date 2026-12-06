@@ -4,13 +4,15 @@ checkpoints and ClickHouse database, removed after it. No test touches `m7`.
 
 The tests need the m7 containers: the Flink cluster and ClickHouse among them. If they are not running, every
 test is skipped, with one line that says what to type. Each run plays the stream through the
-Flink job at thirty times real speed: about three and a half minutes, and more with its start and its wait.
+Flink job: at thirty times real speed for a drill, about three and a half minutes, and more with its start and
+its wait; the quiet day plays at fifty times, about two minutes, and shows each message as it is sent.
 
-So `uv run pytest` plays the quiet day only: about three minutes. A test marked `drill` plays the stream
+So `uv run pytest` plays the quiet day only: about two minutes. A test marked `drill` plays the stream
 again, with its drill, and runs only with `--drills`: about thirty-five minutes in all, after a change to the job.
 """
 
 import json
+import time
 import uuid
 from pathlib import Path
 
@@ -71,11 +73,28 @@ def pytest_configure(config):
 
 
 @pytest.fixture(scope="session")
-def quiet():
-    """The quiet day, played once for every test that reads it: the same run the pages are built from."""
+def quiet(pytestconfig):
+    """The quiet day, played once for every test that reads it: the same run the pages are built from.
+    Each message is shown as it is sent, past pytest's capture, so the wait can be watched."""
     from marigold_pipeline import flow_data
+    from marigold_pipeline.pipeline import shown
 
-    return flow_data.quiet()
+    capture = pytestconfig.pluginmanager.getplugin("capturemanager")
+
+    def show(line: str) -> None:
+        with capture.global_and_fixture_disabled():
+            print(line, flush=True)
+
+    began = time.monotonic()
+    show(
+        f"\n\nThe quiet day: 11:30 to 13:00, sent at {flow_data.QUIET_SPEED} times real speed, about two minutes."
+        "\n  sent      transaction  kind       amount  merchant"
+    )
+    run = flow_data.quiet(sent=lambda message: show(shown(message)))
+    show(
+        f"Sent {run.sent} messages, and waited for Flink's last totals. {time.monotonic() - began:.0f} s in all.\n"
+    )
+    return run
 
 
 def new_space() -> Space:

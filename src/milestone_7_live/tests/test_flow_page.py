@@ -6,7 +6,8 @@ from marigold_pipeline import flow_data
 
 
 @pytest.fixture(scope="module")
-def built():
+def built(quiet):
+    """The page, built from the quiet day that conftest played and showed once."""
     return flow_data.build()
 
 

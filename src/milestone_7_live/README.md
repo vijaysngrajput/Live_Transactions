@@ -31,7 +31,7 @@ Each problem below is shown on the live job before its fix, then after it:
 
 ## Do this milestone, step by step
 
-> 1. Check your tools (2 minutes) · 2. Get the project ready (once) · 3. Start the containers (about a minute; several the first time) · 4. Work through the six notebooks · 5. Run the tests (about three minutes) · 6. Open the pages · 7. Stop everything · 8. Next
+> 1. Check your tools (2 minutes) · 2. Get the project ready (once) · 3. Start the containers (about a minute; several the first time) · 4. Work through the six notebooks · 5. Run the tests (about two minutes) · 6. Open the pages · 7. Stop everything · 8. Next
 
 The notebooks are the guided part. This section gets you to notebook 01, then picks up after notebook 06.
 
@@ -177,22 +177,38 @@ These hold the README, the pages, the glossary and the notebooks to each other: 
 uv run pytest
 ```
 
-**Wait until:** the last line. About three minutes: the 90-minute stream is played once, at thirty times real speed, and every test here reads that one run.
-**You should see:**
+**Wait until:** the last line. About two minutes: the 90-minute lunchtime is played once into the Flink job, at fifty times real speed, and every test here reads that one run. While it plays, each message is shown as it is sent, about fourteen a second: the time the phone sent it, the transaction, its kind, its amount and its merchant. The answer key's planted cases say what they are: a payment sent long after it happened, a phone whose clock is wrong, the same transaction sent twice.
+**You should see:** 1,562 messages scroll by, then the tests' dots. Shortened here:
 
 ```
 tests/test_batch.py .                                                    [  4%]
-tests/test_flow_page.py .......                                          [ 38%]
+tests/test_flow_page.py
+
+The quiet day: 11:30 to 13:00, sent at 50 times real speed, about two minutes.
+  sent      transaction  kind       amount  merchant
+  11:30:10  W038-0001    top_up     $50.00
+  11:30:11  W032-0001    top_up     $40.00
+  ...
+  12:10:00  W102-0001    top_up     $50.00                    its clock says 14:10:00: 120 min ahead
+  ...
+  12:18:21  W031-0002    payment     $4.80  M06 cafe          happened 12:14:40: 4 min late
+  ...
+  12:33:20  W077-0002    payment    $31.00  M17 restaurant    happened 11:53:20: 40 min late
+  ...
+  12:59:49  W020-0004    top_up     $40.00
+Sent 1562 messages, and waited for Flink's last totals. 119 s in all.
+
+.......                                          [ 38%]
 tests/test_notebook_parity.py .                                          [ 42%]
 tests/test_pipeline.py ..sssss                                           [ 76%]
 tests/test_settings.py ..                                                [ 85%]
 tests/test_words.py ...                                                  [100%]
 
 5 drills not played: a drill plays the whole stream again: uv run pytest --drills plays every drill, about thirty-five minutes
-================== 16 passed, 5 skipped in 194.71s (0:03:14) ===================
+================== 16 passed, 5 skipped in 120.19s (0:02:00) ===================
 ```
 
-The two dots of `test_pipeline.py` are the proof, and its five `s` are the drills, not played: Postgres and ClickHouse both equal the answer key, and the spend alert is raised for W058 only. `test_batch.py` adds the whole log up again with the nightly batch's own code.
+The two dots of `test_pipeline.py` are the proof: Postgres and ClickHouse both equal the answer key, and the spend alert is raised for W058 only. Its five `s` are the drills, not played. `test_batch.py` adds the whole log up again with the nightly batch's own code.
 
 **5c. Only if you change the job's code: every drill again.** The five drill tests play the stream again, once each, with its drill: sale day, more partitions, the refund bug and its replay, the job stopped, the TaskManager killed. Notebooks 02 to 04 already ran them in front of you, so you do not need this to finish the milestone. Run it when you change `job.py`, before you trust the change:
 
@@ -254,7 +270,7 @@ uv run python -m marigold_pipeline batch                                    # th
 uv run python -m marigold_pipeline alerts                                   # the spend alerts, against the answer key
 uv run python -m marigold_pipeline compare                                  # Postgres and ClickHouse, against the answer key
 uv run pytest -m needs_nothing                                              # the checks that need no container; under a second
-uv run pytest                                                               # one quiet day through the live job; about three minutes
+uv run pytest                                                               # one quiet day through the live job; about two minutes, each message shown
 uv run pytest --drills                                                      # every drill too, after a change to the job; about thirty-five minutes
 uv run python -m scorecard measure --milestone 7                            # the scorecard row, about an hour and a half
 ```

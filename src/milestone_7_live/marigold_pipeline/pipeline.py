@@ -154,8 +154,9 @@ def play(
     speed: float = SPEED,
     idle: bool = True,
     say=lambda *a: None,
+    sent=lambda message: None,
 ) -> Run:
-    """One run of the whole stream through the Flink job."""
+    """One run of the whole stream through the Flink job. `sent` is told of every message, as it goes."""
     where = where if isinstance(where, Space) else space(where)
     drill = drill_name(drill)
     if drill not in DRILLS:
@@ -251,6 +252,7 @@ def play(
                 run.closed_while_quiet = len(quiet_minutes)
                 for held in run.held:  # partition 0 wakes up: ten minutes of its messages at once
                     sender.send(held)
+                    sent(held)
                     run.sent += 1
         if (
             drill == "add-partitions"
@@ -264,11 +266,13 @@ def play(
         if drill == "sale-day" and sale_from <= message.sent_time < sale_until:
             for extra in _sale(message, len(run.sale.get("ids", []))):
                 sender.send(extra)
+                sent(extra)
                 run.sale.setdefault("ids", []).append(extra.transaction_id)
                 run.sale.setdefault("minutes", {})[extra.transaction_id] = (
                     message.sent_time.strftime("%Y-%m-%dT%H:%M")
                 )
         sender.send(message)
+        sent(message)
         run.sent += 1
     sender.flush()
     run.seconds = round(time.monotonic() - began, 1)
@@ -337,6 +341,27 @@ def play(
             len(batch_total.run(where)["wallets_differ_from_stream"]),
         )
     return run
+
+
+def shown(message) -> str:
+    """One message as it is sent, on one line: when, which, what, and anything the answer key planted in it."""
+    try:
+        event = json.loads(message.text)
+    except ValueError:
+        return f"  {message.sent_time:%H:%M:%S}  {message.transaction_id:<11}  cut off in the middle: no schema at all"
+    cents = round(float(event["amount"]) * 100)
+    where = f"{event['merchant_id']} {event['merchant_category']}" if event["merchant_id"] else ""
+    amount = f"${cents / 100:.2f}"
+    line = f"  {message.sent_time:%H:%M:%S}  {message.transaction_id:<11}  {event['kind']:<8} {amount:>8}  {where:<16}"
+    happened = datetime.fromisoformat(event["event_time"])
+    late = (message.sent_time - happened).total_seconds()
+    if message.extra == "resend":
+        line += "  sent again: the same transaction twice"
+    elif late > 60:
+        line += f"  happened {happened:%H:%M:%S}: {late / 60:.0f} min late"
+    elif late < -60:
+        line += f"  its clock says {happened:%H:%M:%S}: {-late / 60:.0f} min ahead"
+    return line.rstrip()
 
 
 SALE_WALLETS = 40

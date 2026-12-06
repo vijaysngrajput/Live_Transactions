@@ -57,6 +57,10 @@ SCORECARD = PROJECT_DIR / "scorecard" / "scorecard.json"
 PLANTED = PROJECT_DIR / "answer_key" / "planted_cases.json"
 MARKER = re.compile(r'(<script type="application/json" id="page-data">)(.*?)(</script>)', re.DOTALL)
 SPACE = "m7_pages"
+# The quiet day the pages and the tests read: fifty times real speed, ninety minutes in under two. The pages
+# use only what event time decides (the alerts, the late events, the clocks corrected, the partitions), the
+# same at thirty times; the lab and `play` keep to thirty, and the latency is measured on its own.
+QUIET_SPEED = 50
 
 SAY = {
     1: "one",
@@ -184,9 +188,14 @@ def hms(ms_epoch: int) -> str:
     return datetime.fromtimestamp(ms_epoch / 1000, timezone.utc).strftime("%H:%M:%S")
 
 
-@lru_cache(maxsize=1)
-def quiet():
-    return play(where=SPACE)
+_QUIET: list = []
+
+
+def quiet(sent=lambda message: None):
+    """The quiet day, played once and kept: `sent` is told of every message, on the one play."""
+    if not _QUIET:
+        _QUIET.append(play(where=SPACE, speed=QUIET_SPEED, sent=sent))
+    return _QUIET[0]
 
 
 CELLS = 8
